@@ -1,3 +1,66 @@
+import { useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+
 export default function Login() {
-    return <div>Login</div>
+    const navigate = useNavigate()
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
+    const [error, setError] = useState("")
+
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault()
+        //API 
+        navigate("/app")
+    }
+
+    return (
+        <div className="flex items-center justify-center min-h-screen bg-gray-900">
+            <div className="bg-gray-800 p-8 rounded-lg w-full max-w-md">
+                <h1 className="text-white text-2xl font-bold mb-2">Welcome back</h1>
+                <p className="text-gray-400 mb-6">Login to Kaminari</p>
+
+                {error && <p className="text-red-400 mb-4">{error}</p>}
+
+                <form onSubmit={handleLogin} className="flex flex-col gap-4">
+                    <div>
+                        <label className="text-gray-300 text-sm mb-1 block">Email</label>
+                        <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full bg-gray-700 text-white rounded px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="you@example.com"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="text-gray-300 text-sm mb-1 block">Password</label>
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="w-full bg-gray-700 text-white rounded px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="••••••••"
+                            required
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded transition"
+                    >
+                        Login
+                    </button>
+                </form>
+
+                <p className="text-gray-400 text-sm mt-4">
+                    Don't have an account?{" "}
+                    <Link to="/register" className="text-indigo-400 hover:underline">
+                        Register
+                    </Link>
+                </p>
+            </div>
+        </div>
+    )
 }
