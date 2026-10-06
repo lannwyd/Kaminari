@@ -15,6 +15,10 @@ export default function Login() {
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-gray-900">
+            <div className="absolute top-2 left-2 flex flex-row gap-2 w-fit h-fit">
+                <img src="/logo/kaminarilogocropped.png" alt="logo" className="h-10"/>
+                <p className="text-2xl text-white">Kaminari</p>
+            </div>
             <div className="bg-gray-800 p-8 rounded-lg w-full max-w-md">
                 <h1 className="text-white text-2xl font-bold mb-2">Welcome back</h1>
                 <p className="text-gray-400 mb-6">Login to Kaminari</p>
