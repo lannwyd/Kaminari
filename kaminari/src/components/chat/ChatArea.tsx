@@ -1,26 +1,63 @@
-import { UsersRound, Plus } from "lucide-react"
+import { Send } from "lucide-react";
+const messages = [
+    { id: 1, username: "dali", content: "yo so i was thinking about the architecture for the app and i think we should go with a microservices approach but then again for our scale it might be overkill because we literally have like 5 users and spinning up multiple services just adds unnecessary complexity and deployment headaches so maybe a monolith is actually the right call here", time: "8:45 PM" },
+    { id: 2, username: "ryuk", content: "bro just build it and stop overthinking", time: "8:46 PM" },
+    { id: 3, username: "kira", content: "yeah honestly microservices for 5 users is insane lmao", time: "8:46 PM" },
+    { id: 4, username: "dali", content: "you're right honestly", time: "8:47 PM" },
+    { id: 5, username: "ryuk", content: "just ship it", time: "8:47 PM" },
+    { id: 6, username: "kira", content: "also can we please add dark mode i'm going blind", time: "8:48 PM" },
+    { id: 7, username: "dali", content: "bro it's already dark mode what are you on about", time: "8:48 PM" },
+    { id: 8, username: "kira", content: "DARKER", time: "8:49 PM" },
+    { id: 9, username: "ryuk", content: "💀", time: "8:49 PM" },
+    { id: 10, username: "dali", content: "ok one more thing i was also thinking about using websockets for real time but then i saw some people using server sent events and apparently for a chat app websockets are still the way to go especially since we need bidirectional communication for typing indicators and presence", time: "8:52 PM" },
+    { id: 11, username: "ryuk", content: "bro i said stop overthinking", time: "8:52 PM" },
+    { id: 12, username: "dali", content: "this is valid though", time: "8:53 PM" },
+    { id: 13, username: "kira", content: "just use socket.io and call it a day", time: "8:53 PM" },
+    { id: 14, username: "dali", content: "yeah that's what i'm doing", time: "8:54 PM" },
+    { id: 15, username: "ryuk", content: "so why were you overthinking it", time: "8:54 PM" },
+]
 
 const ChatArea = () => {
   return (<>
-          <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 px-2 py-1.5  w-full">
-              <UsersRound color="#ffffff" className="h-8" />
-              <p className="  text-lg ">Friends</p>
-          </div>
-          <div className="p-px w-[60%] bg-gray-700 my-2"></div>
-
-          <div className="w-full flex flex-row items-center justify-between px-2">
-              <p className="text-sm">Direct Messages</p>
-              <Plus size={16} />
-          </div>
-          <div id="friends-list" className="w-full pt-1  ">
-              {Array.from({ length: 20 }).map((_) => (
-                  <div className="w-full flex flex-row hover:bg-gray-700  rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2 ">
-                      <div className="bg-white rounded-[50%] w-8 h-8"></div>
-                      <p className="">User name</p>
-                  </div>
-              ))}
-
-          </div>
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4">
+            <div className="flex flex-col justify-center items-center py-6">
+                <p className="text-3xl w-[50%] text-center p-2">Welcome to channel name</p>
+                <p className="text-xl w-[50%] text-center text-gray-400">abdaw tchaikhou</p>
+            </div>
+            <div className="flex flex-row items-center gap-2 py-2">
+                <div className="flex-1 h-px bg-gray-500"></div>
+                <p className="text-xs text-gray-500 whitespace-nowrap">25 october 2025</p>
+                <div className="flex-1 h-px bg-gray-500"></div>
+            </div>
+            <div className="flex flex-col gap-4 pb-4">
+                {messages.map((msg) => (
+                    <div key={msg.id} className="flex flex-row">
+                        <div className="w-16 shrink-0">
+                            <div className="h-10 w-10 rounded-full bg-gray-600"></div>
+                        </div>
+                        <div className="flex flex-col gap-0.5 py-0.5">
+                            <div className="flex flex-row items-baseline gap-2">
+                                <p className="text-sm font-semibold">{msg.username}</p>
+                                <p className="text-xs text-gray-500">today at {msg.time}</p>
+                            </div>
+                            <p className="text-sm text-gray-300 leading-relaxed">{msg.content}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+        <div className="px-4 py-3">
+            <div className="flex flex-row items-center gap-2 bg-gray-700 rounded-xl px-4 py-3">
+                <input
+                    type="text"
+                    placeholder="Message #general"
+                    className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500"
+                />
+                <button className="text-gray-400 hover:text-indigo-400 transition">
+                    <Send size={18} />
+                </button>
+            </div>
+        </div>
       </>
   )
 }
