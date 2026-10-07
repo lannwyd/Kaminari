@@ -1,8 +1,7 @@
 import { UsersRound, Plus } from "lucide-react"
 
 const ChatArea = () => {
-  return (
-      <div className="w-44 p-2 flex flex-col items-center overflow-scroll no-scrollbar">
+  return (<>
           <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 px-2 py-1.5  w-full">
               <UsersRound color="#ffffff" className="h-8" />
               <p className="  text-lg ">Friends</p>
@@ -22,7 +21,7 @@ const ChatArea = () => {
               ))}
 
           </div>
-      </div>
+      </>
   )
 }
 
