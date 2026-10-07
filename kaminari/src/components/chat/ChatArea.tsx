@@ -1,4 +1,4 @@
-import { Send } from "lucide-react";
+import { Send, UsersRound, Pencil, Search } from "lucide-react";
 const messages = [
     { id: 1, username: "dali", content: "yo so i was thinking about the architecture for the app and i think we should go with a microservices approach but then again for our scale it might be overkill because we literally have like 5 users and spinning up multiple services just adds unnecessary complexity and deployment headaches so maybe a monolith is actually the right call here", time: "8:45 PM" },
     { id: 2, username: "ryuk", content: "bro just build it and stop overthinking", time: "8:46 PM" },
@@ -18,8 +18,28 @@ const messages = [
 ]
 
 const ChatArea = () => {
-  return (<>
+    return (<>
+        <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2">
+            <div className="flex flex-row gap-2.5 items-center  rounded-lg p-2 ">
+                <Pencil size={20} color="#ffffff" />
+                <p className="text-white text-sm ">Channel name</p>
+            </div>
+            <div className="flex items-center gap-4">
+                <div className="p-1 bg-gray-700 rounded-lg">
+                    <UsersRound />
+                </div>
+                <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
+                    <Search className="w-4 h-4 text-gray-500 shrink-0" />
+                    <input
+                        type="text"
+                        placeholder="Search..."
+                        className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500"
+                    />
+                </div>
+            </div>
+        </div>
         <div className="flex-1 overflow-y-auto no-scrollbar px-4">
+
             <div className="flex flex-col justify-center items-center py-6">
                 <p className="text-3xl w-[50%] text-center p-2">Welcome to channel name</p>
                 <p className="text-xl w-[50%] text-center text-gray-400">abdaw tchaikhou</p>
@@ -58,8 +78,8 @@ const ChatArea = () => {
                 </button>
             </div>
         </div>
-      </>
-  )
+    </>
+    )
 }
 
 export default ChatArea

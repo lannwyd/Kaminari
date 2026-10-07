@@ -1,3 +1,4 @@
+import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 
 export default function Main() {
@@ -8,6 +9,7 @@ export default function Main() {
                 <div className="w-44 p-2 flex flex-col overflow-hidden">
                 </div>
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
+                    <ChatArea/>
                 </div>
             </div>
         </div>
