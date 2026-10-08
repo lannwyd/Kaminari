@@ -1,4 +1,4 @@
-import { UserRoundPlus, ChevronRight, Plus, Pencil, Volume2 } from "lucide-react";
+import { UserRoundPlus, ChevronRight, Plus, ScrollText, Volume2 } from "lucide-react";
 
 const textChannels = Array.from({ length: 10 }, () => "general")
 const voiceChannels = Array.from({ length: 10 }, () => "General Voice")
@@ -23,7 +23,7 @@ const ChannelList = () => {
                   </div>
                   {textChannels.map((channel, index) => (
                       <div key={index} className="flex flex-row gap-2.5 items-center rounded-lg p-1 hover:bg-gray-700 cursor-pointer">
-                          <Pencil size={20} color="#ffffff" />
+                          <ScrollText size={20} color="#ffffff" />
                           <p className="text-white text-sm truncate w-3/4">{channel}</p>
                       </div>
                   ))}
