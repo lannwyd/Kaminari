@@ -1,6 +1,7 @@
 import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
+import { FriendsList } from "../components/User/FriendsList";
 
 export default function Main() {
     return (
@@ -11,7 +12,7 @@ export default function Main() {
                 <ChannelList/>
                 </div>
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    <ChatArea/>
+                    <FriendsList/>
                 </div>
             </div>
         </div>

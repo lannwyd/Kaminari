@@ -7,10 +7,19 @@ export const FriendsList = () => {
                 <UsersRound className="h-8" />
                 <p>Friends</p>
                 <div className="w-1 h-1 bg-gray-400 rounded-[50%]"></div>
+                <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
+                    All
+                </button>
+                <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
+                    Pending
+                </button>
+                <button className="h-10 bg-indigo-700 rounded-lg px-3">
+                    Add Friend
+                </button>
             </div>
-            <button className="h-10 bg-indigo-700 rounded-lg px-3">
-                Add Friend
-            </button>
+            
+
+
         </div>
         <div className="p-3 flex flex-col gap-4 flex-1 overflow-hidden">
             <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
