@@ -1,7 +1,7 @@
 import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
-import { FriendsList } from "../components/User/FriendsList";
+import { FriendsList } from "../components/User/FriendsSection";
 
 export default function Main() {
     return (

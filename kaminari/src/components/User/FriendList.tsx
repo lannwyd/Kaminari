@@ -1,27 +1,8 @@
-import { UsersRound, Search } from "lucide-react"
+import { Search } from "lucide-react"
 
-export const FriendsList = () => {
-    return (<>
-        <div className="flex flex-row p-2 items-center justify-between border-b-2 border-gray-600">
-            <div className="gap-1.5 flex flex-row items-center p-1.5">
-                <UsersRound className="h-8" />
-                <p>Friends</p>
-                <div className="w-1 h-1 bg-gray-400 rounded-[50%]"></div>
-                <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
-                    All
-                </button>
-                <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
-                    Pending
-                </button>
-                <button className="h-10 bg-indigo-700 rounded-lg px-3">
-                    Add Friend
-                </button>
-            </div>
-            
-
-
-        </div>
-        <div className="p-3 flex flex-col gap-4 flex-1 overflow-hidden">
+const FriendList = () => {
+    return (
+        <>
             <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
                 <Search className="w-4 h-4 text-gray-500 shrink-0" />
                 <input
@@ -46,7 +27,8 @@ export const FriendsList = () => {
                     </div>
                 ))}
             </div>
-        </div>
-    </>
+        </>
     )
 }
+
+export default FriendList
