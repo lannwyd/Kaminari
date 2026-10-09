@@ -1,19 +1,21 @@
 import { UsersRound } from "lucide-react"
 
 export const FriendsList = () => {
-    return (<>
+    return (
+    <>
         <div className="flex flex-row p-2 items-center justify-between border-b-2 border-gray-600">
             <div className="w-full gap-1.5 flex flex-row justify-between items-center p-1.5">
-                <div className="flex flex-row items-center">
+                <div className="flex flex-row gap-2 items-center">
                     <div className="flex items-center gap-2 flex-row">
                         <UsersRound className="h-8" />
                         <p>Friends</p>
                         <div className="w-1 h-1 bg-gray-400 rounded-[50%]"></div>
-
                     </div>
+
                     <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
                         All
                     </button>
+
                     <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
                         Pending
                     </button>

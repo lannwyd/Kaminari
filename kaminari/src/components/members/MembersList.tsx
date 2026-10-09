@@ -1,10 +1,10 @@
 const MembersList = () => {
     const members = [
-        { id: 1, username: "dali", role: "ADMIN", online: true },
-        { id: 2, username: "ryuk", role: "MEMBER", online: true },
+        { id: 1, username: "dali", role: "ADMIN" , online: true  },
+        { id: 2, username: "ryuk", role: "MEMBER", online: true  },
         { id: 3, username: "kira", role: "MEMBER", online: false },
-        { id: 4, username: "L", role: "MEMBER", online: false },
-        { id: 5, username: "near", role: "MEMBER", online: true },
+        { id: 4, username: "L"   , role: "MEMBER", online: false },
+        { id: 5, username: "near", role: "MEMBER", online: true  },
     ]
 
     const online = members.filter(m => m.online)
