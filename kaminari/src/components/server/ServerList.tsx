@@ -1,21 +1,93 @@
-const ServerList = () => {
+import { useState } from "react"
+import { Plus, X } from "lucide-react"
+import ServerItem from "./ServerItem"
+
+const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
+    const [name, setName] = useState("")
+
     return (
-        <div className="w-16 flex flex-col items-center py-2">
-            <div className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl">
-                <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-8 h-8" />
-            </div>
-            <div className="p-px w-[60%] bg-gray-700 my-2"></div>
-            <div className="relative flex-1 overflow-hidden">
-                <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full">
-                    {Array.from({ length: 20 }).map((_, index) => (
-                        <div key={index} className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl">
-                            <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-8 h-8" />
-                        </div>
-                    ))}
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+                <div className="flex flex-row items-center justify-between">
+                    <p className="text-white font-semibold text-lg">Create a Server</p>
+                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                        <X size={18} />
+                    </button>
                 </div>
-                <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-gray-900 to-transparent pointer-events-none" />
+
+                <div className="flex flex-col items-center gap-3">
+                    <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center cursor-pointer hover:bg-gray-600 transition border-2 border-dashed border-gray-500">
+                        <Plus size={24} className="text-gray-400" />
+                    </div>
+                    <p className="text-xs text-gray-500">Click to upload server icon</p>
+                </div>
+
+                <div>
+                    <label className="text-gray-400 text-xs mb-1 block">Server Name</label>
+                    <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="My awesome server"
+                        className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
+                    />
+                </div>
+
+                <div className="flex flex-row gap-2">
+                    <button
+                        onClick={onClose}
+                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={onClose}
+                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition"
+                    >
+                        Create
+                    </button>
+                </div>
             </div>
         </div>
+    )
+}
+
+const servers = Array.from({ length: 20 }, (_, i) => ({ id: i, name: `Server ${i + 1}` }))
+
+const ServerList = () => {
+    const [createOpen, setCreateOpen] = useState(false)
+    const [active, setActive] = useState<number | null>(null)
+
+    return (
+        <>
+            {createOpen && <CreateServerModal onClose={() => setCreateOpen(false)} />}
+            <div className="w-16 flex flex-col items-center py-2 gap-2">
+                <div className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl">
+                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-8 h-8" />
+                </div>
+                <div className="p-px w-[60%] bg-gray-700"></div>
+                <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
+                    <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full">
+                        {servers.map((server) => (
+                            <ServerItem
+                                key={server.id}
+                                name="test" 
+                                icon="/logo/kaminarilogocropped.png"
+                                active={active === server.id}
+                            />
+                        ))}
+                    </div>
+                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-gray-900 to-transparent pointer-events-none" />
+                </div>
+                <div className="p-px w-[60%] bg-gray-700"></div>
+                <button
+                    onClick={() => setCreateOpen(true)}
+                    className="flex items-center justify-center bg-gray-700 hover:bg-green-600 p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                >
+                    <Plus size={20} className="text-green-400 group-hover:text-white transition" />
+                </button>
+            </div>
+        </>
     )
 }
 

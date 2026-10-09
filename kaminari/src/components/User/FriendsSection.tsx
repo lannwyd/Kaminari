@@ -1,4 +1,5 @@
 import { UsersRound } from "lucide-react"
+import FriendList from './FriendList';
 
 export const FriendsList = () => {
     return (
@@ -27,7 +28,7 @@ export const FriendsList = () => {
             </div>
         </div>
         <div className="p-3 flex flex-col gap-4 flex-1 overflow-hidden">
-            
+            <FriendList/>
         </div>
     </>
     )
