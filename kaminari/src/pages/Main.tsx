@@ -2,7 +2,7 @@ import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
 import { FriendsList } from "../components/User/FriendsSection";
-import MiniProfile from '../components/User/MiniProfile';
+import MiniProfile from '../components/User/Profile';
 export default function Main() {
     return (
         <div className="flex flex-row h-screen bg-gray-900 py-3 pr-3 text-gray-300">
