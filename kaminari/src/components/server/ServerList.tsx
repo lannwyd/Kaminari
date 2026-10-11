@@ -69,12 +69,7 @@ const ServerList = () => {
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
                     <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full">
                         {servers.map((server) => (
-                            <ServerItem
-                                key={server.id}
-                                name="test" 
-                                icon="/logo/kaminarilogocropped.png"
-                                active={active === server.id}
-                            />
+                            <ServerItem key={server.id} id={String(server.id)} name={server.name} active={active === server.id} />
                         ))}
                     </div>
                     <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-gray-900 to-transparent pointer-events-none" />

@@ -89,7 +89,7 @@ const ChannelList = () => {
                         </button>
                     </div>
                     {textChannels.map((channel, index) => (
-                        <ChannelItem key={index} name={channel} type="text" />
+                        <ChannelItem key={index} id={String(index)} name={channel} type="text" />
                     ))}
                 </div>
                 <div className="mt-4">
@@ -103,7 +103,7 @@ const ChannelList = () => {
                         </button>
                     </div>
                     {voiceChannels.map((channel, index) => (
-                        <ChannelItem key={index} name={channel.name} type="voice" users={channel.users} />
+                        <ChannelItem key={index} id={String(index)} name={channel.name} type="voice" users={channel.users} />
                     ))}
                 </div>
             </div>

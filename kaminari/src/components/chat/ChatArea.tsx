@@ -1,6 +1,10 @@
 import { Send, UsersRound, ScrollText, Search } from "lucide-react";
 import MembersList from '../members/MembersList';
 
+interface ChatAreaProps {
+    isDM?: boolean
+}
+
 const messages = [
     { id: 1, username: "dali", content: "yo so i was thinking about the architecture for the app and i think we should go with a microservices approach but then again for our scale it might be overkill because we literally have like 5 users and spinning up multiple services just adds unnecessary complexity and deployment headaches so maybe a monolith is actually the right call here", time: "8:45 PM" },
     { id: 2, username: "ryuk", content: "bro just build it and stop overthinking", time: "8:46 PM" },
@@ -19,18 +23,22 @@ const messages = [
     { id: 15, username: "ryuk", content: "so why were you overthinking it", time: "8:54 PM" },
 ]
 
-const ChatArea = () => {
+const ChatArea = ({ isDM }: ChatAreaProps) => {
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
             <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2 shrink-0">
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
                     <ScrollText size={20} color="#ffffff" />
-                    <p className="text-white text-sm">Channel name</p>
+                    <p className="text-white text-sm">
+                        {isDM ? "Direct Message" : "Channel name"}
+                    </p>
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className="p-1 bg-gray-700 rounded-lg">
-                        <UsersRound />
-                    </div>
+                    {!isDM && (
+                        <div className="p-1 bg-gray-700 rounded-lg">
+                            <UsersRound />
+                        </div>
+                    )}
                     <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
                         <Search className="w-4 h-4 text-gray-500 shrink-0" />
                         <input
@@ -46,8 +54,12 @@ const ChatArea = () => {
                 <div className="flex-1 flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto no-scrollbar px-4">
                         <div className="flex flex-col justify-center items-center py-6">
-                            <p className="text-3xl w-[50%] text-center p-2">Welcome to channel name</p>
-                            <p className="text-xl w-[50%] text-center text-gray-400">abdaw tchaikhou</p>
+                            <p className="text-3xl w-[50%] text-center p-2">
+                                {isDM ? "Start of your DM" : "Welcome to channel name"}
+                            </p>
+                            <p className="text-xl w-[50%] text-center text-gray-400">
+                                {isDM ? "Just the two of you" : "abdaw tchaikhou"}
+                            </p>
                         </div>
                         <div className="flex flex-row items-center gap-2 py-2">
                             <div className="flex-1 h-px bg-gray-500"></div>
@@ -75,7 +87,7 @@ const ChatArea = () => {
                         <div className="flex flex-row items-center gap-2 bg-gray-700 rounded-xl px-4 py-3">
                             <input
                                 type="text"
-                                placeholder="Message #general"
+                                placeholder={isDM ? "Message user" : "Message #general"}
                                 className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500"
                             />
                             <button className="text-gray-400 hover:text-indigo-400 transition">
@@ -84,8 +96,7 @@ const ChatArea = () => {
                         </div>
                     </div>
                 </div>
-
-                <MembersList />
+                {!isDM && <MembersList />}
             </div>
         </div>
     )

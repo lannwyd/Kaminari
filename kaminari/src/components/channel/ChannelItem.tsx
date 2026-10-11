@@ -1,18 +1,29 @@
-import { ScrollText, Volume2, Pencil, Trash2, Copy } from "lucide-react";
+import { ScrollText, Volume2, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useStore } from "../../store/useStore";
 
 interface ChannelItemProps {
+    id: string
     name: string
     type: "text" | "voice"
     users?: string[]
 }
 
-const ChannelItem = ({ name, type, users = [] }: ChannelItemProps) => {
+const ChannelItem = ({ id, name, type, users = [] }: ChannelItemProps) => {
     const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+    const { setSelectedChannel, joinVoiceChannel } = useStore()
 
     const handleRightClick = (e: React.MouseEvent) => {
         e.preventDefault()
         setMenu({ x: e.clientX, y: e.clientY })
+    }
+
+    const handleClick = () => {
+        if (type === "text") {
+            setSelectedChannel({ id, name, type })
+        } else {
+            joinVoiceChannel({ id, name, type })
+        }
     }
 
     const closeMenu = () => setMenu(null)
@@ -36,7 +47,7 @@ const ChannelItem = ({ name, type, users = [] }: ChannelItemProps) => {
                 </>
             )}
 
-            <div onContextMenu={handleRightClick}>
+            <div onContextMenu={handleRightClick} onClick={handleClick}>
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-1 hover:bg-gray-700 cursor-pointer">
                     {type === "text"
                         ? <ScrollText size={20} color="#ffffff" />
