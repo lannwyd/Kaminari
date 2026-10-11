@@ -13,7 +13,7 @@ export default function Main() {
                     <MiniProfile/>
                 </div>
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    <ChatArea />
+                    <FriendsList />
                 </div>
             </div>
         </div>

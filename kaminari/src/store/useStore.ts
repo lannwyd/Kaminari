@@ -1,0 +1,76 @@
+import { create } from "zustand"
+
+type View = "friends" | "dm" | "channel" | "voice"
+
+interface Server {
+    id: string
+    name: string
+    icon?: string
+}
+
+interface Channel {
+    id: string
+    name: string
+    type: "text" | "voice"
+}
+
+interface User {
+    id: string
+    username: string
+    avatar?: string
+}
+
+interface AppState {
+    view: View
+
+    selectedServer: Server | null
+    selectedChannel: Channel | null
+    selectedDM: User | null
+
+    inVoiceChannel: Channel | null
+
+    setView: (view: View) => void
+    setSelectedServer: (server: Server | null) => void
+    setSelectedChannel: (channel: Channel) => void
+    openDM: (user: User) => void
+    joinVoiceChannel: (channel: Channel) => void
+    leaveVoiceChannel: () => void
+}
+
+export const useStore = create<AppState>((set) => ({
+    view: "friends",
+    selectedServer: null,
+    selectedChannel: null,
+    selectedDM: null,
+    inVoiceChannel: null,
+
+    setView: (view) => set({ view }),
+
+    setSelectedServer: (server) => set({
+        selectedServer: server,
+        selectedChannel: null,
+        view: server ? "channel" : "friends"
+    }),
+
+    setSelectedChannel: (channel) => set({
+        selectedChannel: channel,
+        view: "channel"
+    }),
+
+    openDM: (user) => set({
+        selectedDM: user,
+        selectedServer: null,
+        selectedChannel: null,
+        view: "dm"
+    }),
+
+    joinVoiceChannel: (channel) => set({
+        inVoiceChannel: channel,
+        view: "voice"
+    }),
+
+    leaveVoiceChannel: () => set({
+        inVoiceChannel: null,
+        view: "channel"
+    }),
+}))
