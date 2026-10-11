@@ -1,6 +1,6 @@
 import { Search } from "lucide-react"
 
-const FriendList = () => {
+const FriendsList = () => {
     return (
         <>
             <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
@@ -31,4 +31,4 @@ const FriendList = () => {
     )
 }
 
-export default FriendList
+export default FriendsList

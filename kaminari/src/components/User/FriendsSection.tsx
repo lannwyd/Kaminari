@@ -1,5 +1,5 @@
 import { UsersRound } from "lucide-react"
-import FriendList from './FriendList';
+import FriendList from './FriendsList';
 
 export const FriendsList = () => {
     return (

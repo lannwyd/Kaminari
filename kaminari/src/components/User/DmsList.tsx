@@ -1,6 +1,6 @@
 import { UsersRound, Plus } from "lucide-react"
 
-const Dms = () => {
+const DmsList = () => {
     return (<>
         <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 px-2 py-1.5  w-full">
             <UsersRound color="#ffffff" className="h-8" />
@@ -25,4 +25,4 @@ const Dms = () => {
     )
 }
 
-export default Dms
+export default DmsList
