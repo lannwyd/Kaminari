@@ -3,6 +3,8 @@ import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
 import { FriendsList } from "../components/User/FriendsSection";
 import MiniProfile from '../components/User/Profile';
+import { FriendRequest } from "../components/User/FriendRequest";
+import VoiceChat from "../components/channel/VoiceChannel";
 export default function Main() {
     return (
         <div className="flex flex-row h-screen bg-gray-900 py-3 pr-3 text-gray-300">
@@ -13,7 +15,7 @@ export default function Main() {
                     <MiniProfile/>
                 </div>
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    <FriendsList />
+                    <VoiceChat />
                 </div>
             </div>
         </div>
