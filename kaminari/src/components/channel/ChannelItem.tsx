@@ -1,4 +1,4 @@
-import { ScrollText, Volume2, Pencil, Trash2, Copy } from "lucide-react";
+import { ScrollText, Volume2, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 interface ChannelItemProps {
