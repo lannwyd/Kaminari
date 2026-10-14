@@ -1,7 +1,9 @@
+import { TopFriendsSection } from './TopFriendsSection';
 
 export const FriendRequest = () => {
     return (
         <>
+            <TopFriendsSection />
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
                     <p className="text-2xl">Add a friend</p>

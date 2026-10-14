@@ -1,7 +1,7 @@
 import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
-import { FriendsList } from "../components/User/FriendsSection";
+import  FriendsList  from "../components/User/FriendList";
 import MiniProfile from '../components/User/Profile';
 import { FriendRequest } from "../components/User/FriendRequest";
 import VoiceChat from "../components/channel/VoiceChannel";
@@ -12,11 +12,11 @@ export default function Main() {
             <ServerList />
             <div className="flex flex-1 rounded-lg border border-gray-800 overflow-hidden">
                 <div className="w-48 p-2 flex flex-col overflow-hidden">
-                    <Dms/>
+                    <ChannelList/>
                     <MiniProfile/>
                 </div>
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    <VoiceChat />
+                    <FriendRequest />
                 </div>
             </div>
         </div>
