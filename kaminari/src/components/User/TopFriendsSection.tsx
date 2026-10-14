@@ -1,11 +1,9 @@
 import { UsersRound } from "lucide-react"
-import FriendList from './FriendsList';
 
-export const FriendsList = () => {
+export const TopFriendsSection = () => {
     return (
-    <>
-        <div className="flex flex-row p-2 items-center justify-between border-b-2 border-gray-600">
-            <div className="w-full gap-1.5 flex flex-row justify-between items-center p-1.5">
+        <>
+            <div className="flex flex-row p-1 items-center justify-between border-b-2 border-gray-700 shrink-0">            <div className="w-full gap-1.5 flex flex-row justify-between items-center p-1.5">
                 <div className="flex flex-row gap-2 items-center">
                     <div className="flex items-center gap-2 flex-row">
                         <UsersRound className="h-8" />
@@ -26,10 +24,7 @@ export const FriendsList = () => {
                     Add Friend
                 </button>
             </div>
-        </div>
-        <div className="p-3 flex flex-col gap-4 flex-1 overflow-hidden">
-            <FriendList/>
-        </div>
-    </>
+            </div>
+        </>
     )
 }

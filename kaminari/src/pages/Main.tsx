@@ -1,12 +1,10 @@
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
+import  FriendsList  from "../components/User/FriendList";
 import MiniProfile from '../components/User/Profile';
-import ChatArea from "../components/chat/ChatArea";
-import FriendsList  from "../components/User/FriendsList";
-import VoicePanel from "../components/voice/VoicePanel";
-import { useStore } from "../store/useStore";
-import DmsList from "../components/User/DmsList";
-
+import { FriendRequest } from "../components/User/FriendRequest";
+import VoiceChat from "../components/channel/VoiceChannel";
+import Dms from "../components/User/DmsList";
 export default function Main() {
     const { view, selectedServer, inVoiceChannel } = useStore()
 
@@ -25,10 +23,7 @@ export default function Main() {
                 </div>
 
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    {view === "friends" && <FriendsList />}
-                    {view === "dm" && <ChatArea isDM />}
-                    {view === "channel" && <ChatArea />}
-                    {view === "voice" && <ChatArea />}
+                    <FriendRequest />
                 </div>
 
             </div>
