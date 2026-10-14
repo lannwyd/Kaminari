@@ -1,7 +1,6 @@
 import { create } from "zustand"
 
-type View = "friends" | "dm" | "channel" | "voice"
-
+type View = "friends" | "dm" | "channel" | "voice" | "request"
 interface Server {
     id: string
     name: string

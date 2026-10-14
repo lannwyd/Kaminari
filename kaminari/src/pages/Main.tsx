@@ -1,12 +1,15 @@
+import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
-import  FriendsList  from "../components/User/FriendList";
-import MiniProfile from '../components/User/Profile';
+import DmsList from '../components/User/DmsList';
+import  FriendsList  from "../components/User/FriendsList";
 import { FriendRequest } from "../components/User/FriendRequest";
-import VoiceChat from "../components/channel/VoiceChannel";
-import Dms from "../components/User/DmsList";
+import VoiceView from "../components/voice/VoiceView";
+import MiniProfile from '../components/User/Profile';
+import { useStore } from "../store/useStore";
+
 export default function Main() {
-    const { view, selectedServer, inVoiceChannel } = useStore()
+    const { view, selectedServer } = useStore()
 
     return (
         <div className="flex flex-row h-screen bg-gray-900 py-3 pr-3 text-gray-300">
@@ -14,16 +17,16 @@ export default function Main() {
             <div className="flex flex-1 rounded-lg border border-gray-800 overflow-hidden">
 
                 <div className="w-48 flex flex-col overflow-hidden">
-                    {selectedServer
-                        ? <ChannelList />
-                        : <DmsList />
-                    }
-                    {inVoiceChannel && <VoicePanel />}
+                    {selectedServer ? <ChannelList /> : <DmsList />}
                     <MiniProfile />
                 </div>
 
                 <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
-                    <FriendRequest />
+                    {view === "friends" && <FriendsList />}
+                    {view === "request" && <FriendRequest />}
+                    {view === "dm" && <ChatArea isDM />}
+                    {view === "channel" && <ChatArea />}
+                    {view === "voice" && <VoiceView />}
                 </div>
 
             </div>

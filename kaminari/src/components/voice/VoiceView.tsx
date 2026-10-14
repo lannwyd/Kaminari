@@ -1,7 +1,7 @@
 import { Mic, Headphones, PhoneOff } from "lucide-react"
 import { useStore } from "../../store/useStore"
 
-const VoicePanel = () => {
+const VoiceView = () => {
     const { inVoiceChannel, leaveVoiceChannel } = useStore()
 
     return (
@@ -43,4 +43,4 @@ const VoicePanel = () => {
     )
 }
 
-export default VoicePanel
+export default VoiceView

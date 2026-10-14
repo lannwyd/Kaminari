@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Plus, X } from "lucide-react"
 import ServerItem from "./ServerItem"
-
+import { useStore } from "../../store/useStore"
 const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
     const [name, setName] = useState("")
 
@@ -57,12 +57,15 @@ const servers = Array.from({ length: 20 }, (_, i) => ({ id: i, name: `Server ${i
 const ServerList = () => {
     const [createOpen, setCreateOpen] = useState(false)
     const [active, setActive] = useState<number | null>(null)
-
+    const { setSelectedServer, setView } = useStore()
     return (
         <>
             {createOpen && <CreateServerModal onClose={() => setCreateOpen(false)} />}
             <div className="w-16 flex flex-col items-center py-2 gap-2">
-                <div className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl">
+                <div
+                    onClick={() => { setSelectedServer(null); setView("friends") }}
+                    className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl cursor-pointer hover:bg-gray-600 transition"
+                >
                     <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-8 h-8" />
                 </div>
                 <div className="p-px w-[60%] bg-gray-700"></div>
