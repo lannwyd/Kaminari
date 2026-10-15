@@ -2,6 +2,9 @@ import { useState } from "react"
 import { Plus, X } from "lucide-react"
 import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
+
+
+
 const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
     const [name, setName] = useState("")
 
@@ -52,8 +55,11 @@ const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
     )
 }
 
-const servers = Array.from({ length: 20 }, (_, i) => ({ id: i, name: `Server ${i + 1}` }))
-
+const servers = Array.from({ length: 2 }, (_, i) => ({
+    id: i,
+    icon: `/servers/server${i}.png`,
+    name: `Server ${i + 1}`
+}))
 const ServerList = () => {
     const [createOpen, setCreateOpen] = useState(false)
     const [active, setActive] = useState<number | null>(null)
@@ -64,15 +70,15 @@ const ServerList = () => {
             <div className="w-16 flex flex-col items-center py-2 gap-2">
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
-                    className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl cursor-pointer hover:bg-gray-600 transition"
+                    className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl cursor-pointer hover:bg-gray-600 transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
                 >
-                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-8 h-8" />
+                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-full h-full object-cover" />
                 </div>
                 <div className="p-px w-[60%] bg-gray-700"></div>
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
                     <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full">
                         {servers.map((server) => (
-                            <ServerItem key={server.id} id={String(server.id)} name={server.name} active={active === server.id} />
+                            <ServerItem key={server.id} id={String(server.id)} icon={server.icon} name={server.name} active={active === server.id} />
                         ))}
                     </div>
                     <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-gray-900 to-transparent pointer-events-none" />
