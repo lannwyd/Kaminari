@@ -1,6 +1,12 @@
 import { UsersRound, Plus } from "lucide-react"
+import { useStore } from "../../store/useStore"
 
 const DmsList = () => {
+    const openDM = useStore((s) => s.openDM)
+
+    const handleClick = (i: number) => openDM({ id: String(i), username: `user_${i}` })
+
+
     return (
         <>
             <div className=" rounded-lg flex justify-start items-center gap-2 px-2 pt-4 w-full shrink-0">
@@ -17,6 +23,7 @@ const DmsList = () => {
                 {Array.from({ length: 20 }).map((_, i) => (
                     <div
                         key={i}
+                        onClick={() => handleClick(i)}
                         className="w-full flex flex-row hover:bg-gray-700 hover:cursor-pointer rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2"
                     >
                         <div className="bg-white rounded-[50%] w-8 h-8 shrink-0"></div>
