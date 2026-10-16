@@ -35,7 +35,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 </div>
                 <div className="flex items-center gap-4">
                     {!isDM && (
-                        <div className="p-1 bg-gray-700 rounded-lg">
+                        <div className="p-1.5 bg-gray-800 rounded-lg hover:bg-gray-700 hover:cursor-pointer">
                             <UsersRound />
                         </div>
                     )}

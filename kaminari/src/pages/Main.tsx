@@ -4,7 +4,7 @@ import ChannelList from '../components/channel/ChannelList';
 import DmsList from '../components/User/DmsList';
 import  FriendsList  from "../components/User/FriendsList";
 import { FriendRequest } from "../components/User/FriendRequest";
-import VoiceView from "../components/voice/VoiceView";
+import VoiceChat from "../components/channel/VoiceChannel";
 import MiniProfile from '../components/User/Profile';
 import { useStore } from "../store/useStore";
 
@@ -26,7 +26,7 @@ export default function Main() {
                     {view === "request" && <FriendRequest />}
                     {view === "dm" && <ChatArea isDM />}
                     {view === "channel" && <ChatArea />}
-                    {view === "voice" && <VoiceView />}
+                    {view === "voice" && <VoiceChat />}
                 </div>
 
             </div>

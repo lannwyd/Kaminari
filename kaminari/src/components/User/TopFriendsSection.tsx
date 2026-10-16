@@ -11,11 +11,11 @@ export const TopFriendsSection = () => {
                         <div className="w-1 h-1 bg-gray-400 rounded-[50%]"></div>
                     </div>
 
-                    <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
+                    <button className="h-10 hover:bg-gray-700 rounded-lg px-3 hover:text-white hover:cursor-pointer">
                         All
                     </button>
 
-                    <button className="h-10 hover:bg-gray-700 rounded-lg px-3">
+                    <button className="h-10 hover:bg-gray-700 hover:cursor-pointer hover:text-white rounded-lg px-3">
                         Pending
                     </button>
                 </div>

@@ -86,7 +86,7 @@ const ServerList = () => {
                 <div className="p-px w-[60%] bg-gray-700"></div>
                 <button
                     onClick={() => setCreateOpen(true)}
-                    className="flex items-center justify-center bg-gray-700 hover:bg-green-600 p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                    className="flex items-center justify-center bg-gray-700 hover:cursor-pointer hover:bg-green-600 p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
                 >
                     <Plus size={20} className="text-green-400 group-hover:text-white transition" />
                 </button>

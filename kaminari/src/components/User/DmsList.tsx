@@ -11,13 +11,13 @@ const DmsList = () => {
 
             <div className="w-full flex flex-row items-center justify-between px-2 shrink-0">
                 <p className="text-sm">Direct Messages</p>
-                <Plus size={16} />
+                <Plus size={16} className="hover:text-white hover:cursor-pointer"/>
             </div>
             <div id="friends-list" className="flex-1 min-h-0 overflow-y-auto no-scrollbar w-full pt-1">
                 {Array.from({ length: 20 }).map((_, i) => (
                     <div
                         key={i}
-                        className="w-full flex flex-row hover:bg-gray-700 rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2"
+                        className="w-full flex flex-row hover:bg-gray-700 hover:cursor-pointer rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2"
                     >
                         <div className="bg-white rounded-[50%] w-8 h-8 shrink-0"></div>
                         <p className="truncate">User name</p>

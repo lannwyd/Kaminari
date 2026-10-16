@@ -83,7 +83,7 @@ const ChannelList = () => {
                         <p className="text-sm">Text channels</p>
                         <button
                             onClick={() => setModal("text")}
-                            className="hover:text-white text-gray-400 transition"
+                            className="hover:text-white hover:cursor-pointer text-gray-400 transition"
                         >
                             <Plus size={18} />
                         </button>
@@ -97,7 +97,7 @@ const ChannelList = () => {
                         <p className="text-sm">Voice channels</p>
                         <button
                             onClick={() => setModal("voice")}
-                            className="hover:text-white text-gray-400 transition"
+                            className="hover:text-white text-gray-400 transition hover:cursor-pointer"
                         >
                             <Plus size={18} />
                         </button>
