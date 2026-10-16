@@ -81,7 +81,7 @@ const ServerList = () => {
                             <ServerItem key={server.id} id={String(server.id)} icon={server.icon} name={server.name} active={active === server.id} />
                         ))}
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-gray-900 to-transparent pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-gray-900 to-transparent pointer-events-none" />
                 </div>
                 <div className="p-px w-[60%] bg-gray-700"></div>
                 <button
