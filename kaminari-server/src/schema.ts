@@ -1,0 +1,61 @@
+import { pgTable, text, timestamp, pgEnum } from 'drizzle-orm/pg-core'
+
+export const roleEnum = pgEnum('role', ['ADMIN', 'MEMBER'])
+export const channelTypeEnum = pgEnum('channel_type', ['TEXT', 'VOICE'])
+export const friendStatusEnum = pgEnum('friend_status', ['PENDING', 'ACCEPTED', 'BLOCKED'])
+
+export const users = pgTable('users', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    username: text('username').notNull().unique(),
+    email: text('email').notNull().unique(),
+    password: text('password').notNull(),
+    avatar: text('avatar'),
+    createdAt: timestamp('created_at').defaultNow()
+})
+
+export const servers = pgTable('servers', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    name: text('name').notNull(),
+    icon: text('icon'),
+    ownerId: text('owner_id').notNull().references(() => users.id),
+    createdAt: timestamp('created_at').defaultNow()
+})
+
+export const serverMembers = pgTable('server_members', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: text('user_id').notNull().references(() => users.id),
+    serverId: text('server_id').notNull().references(() => servers.id),
+    role: roleEnum('role').default('MEMBER')
+})
+
+export const channels = pgTable('channels', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    name: text('name').notNull(),
+    type: channelTypeEnum('type').default('TEXT'),
+    serverId: text('server_id').notNull().references(() => servers.id),
+    createdAt: timestamp('created_at').defaultNow()
+})
+
+export const messages = pgTable('messages', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    content: text('content').notNull(),
+    userId: text('user_id').notNull().references(() => users.id),
+    channelId: text('channel_id').notNull().references(() => channels.id),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+})
+
+export const directMessages = pgTable('direct_messages', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    content: text('content').notNull(),
+    senderId: text('sender_id').notNull().references(() => users.id),
+    receiverId: text('receiver_id').notNull().references(() => users.id),
+    createdAt: timestamp('created_at').defaultNow()
+})
+
+export const friends = pgTable('friends', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    senderId: text('sender_id').notNull().references(() => users.id),
+    receiverId: text('receiver_id').notNull().references(() => users.id),
+    status: friendStatusEnum('status').default('PENDING')
+})
