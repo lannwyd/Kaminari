@@ -1,17 +1,22 @@
-import express, { type Request, type Response } from 'express';
-import dotenv from 'dotenv';
+import express, { type Request, type Response } from 'express'
+import dotenv from 'dotenv'
+import cors from 'cors'
+import authRouter from './routes/auth.js'
 
-dotenv.config();
+dotenv.config()
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+const app = express()
+const PORT = process.env.PORT || 3000
 
-app.use(express.json());
+app.use(cors())
+app.use(express.json())
+
+app.use('/api/auth', authRouter)
 
 app.get('/', (req: Request, res: Response) => {
-    res.json({ message: 'Server is running smoothly with native TypeScript!' });
-});
+    res.json({ message: 'Kaminari server running' })
+})
 
 app.listen(PORT, () => {
-    console.log(`⚡️ Server is running at http://localhost:${PORT}`);
-});
+    console.log(`⚡️ Server running at http://localhost:${PORT}`)
+})
