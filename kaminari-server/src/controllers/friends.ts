@@ -1,0 +1,162 @@
+import type { Response } from 'express'
+import { db } from '../db.js'
+import { friends, users } from '../schema.js'
+import { eq, or, and } from 'drizzle-orm'
+import type { AuthRequest } from '../middleware/auth.js'
+
+export const getFriends = async (req: AuthRequest, res: Response) => {
+    const userId = req.userId!
+
+    try {
+        const friendships = await db
+            .select()
+            .from(friends)
+            .where(
+                and(
+                    or(eq(friends.senderId, userId), eq(friends.receiverId, userId)),
+                    eq(friends.status, 'ACCEPTED')
+                )
+            )
+
+        const friendIds = friendships.map(f => (f.senderId === userId ? f.receiverId : f.senderId))
+
+        if (friendIds.length === 0) {
+            res.json([])
+            return
+        }
+
+        const friendList = await db
+            .select({
+                id: users.id,
+                username: users.username,
+                avatar: users.avatar,
+                email: users.email
+            })
+            .from(users)
+            .where(or(...friendIds.map(id => eq(users.id, id))))
+
+        res.json(friendList)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch friends' })
+    }
+}
+
+export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
+    const { username } = req.body
+    const userId = req.userId!
+
+    if (!username?.trim()) {
+        res.status(400).json({ message: 'Username is required' })
+        return
+    }
+
+    try {
+        const [targetUser] = await db
+            .select()
+            .from(users)
+            .where(eq(users.username, username.trim()))
+
+        if (!targetUser) {
+            res.status(404).json({ message: 'User not found' })
+            return
+        }
+
+        if (targetUser.id === userId) {
+            res.status(400).json({ message: 'You cannot friend yourself' })
+            return
+        }
+
+        const [existing] = await db
+            .select()
+            .from(friends)
+            .where(
+                or(
+                    and(eq(friends.senderId, userId), eq(friends.receiverId, targetUser.id)),
+                    and(eq(friends.senderId, targetUser.id), eq(friends.receiverId, userId))
+                )
+            )
+
+        if (existing) {
+            res.status(409).json({ message: 'Friend relationship already exists' })
+            return
+        }
+
+        const [request] = await db
+            .insert(friends)
+            .values({
+                senderId: userId,
+                receiverId: targetUser.id,
+                status: 'PENDING'
+            })
+            .returning()
+
+        res.status(201).json(request)
+    } catch {
+        res.status(500).json({ message: 'Failed to send friend request' })
+    }
+}
+
+export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
+    const { requestId } = req.params
+    const { status } = req.body // 'ACCEPTED' or 'BLOCKED'
+    const userId = req.userId!
+
+    if (!['ACCEPTED', 'BLOCKED'].includes(status)) {
+        res.status(400).json({ message: 'Invalid status update' })
+        return
+    }
+
+    try {
+        const [request] = await db
+            .select()
+            .from(friends)
+            .where(eq(friends.id, requestId))
+
+        if (!request) {
+            res.status(404).json({ message: 'Friend request not found' })
+            return
+        }
+
+        if (request.receiverId !== userId && request.senderId !== userId) {
+            res.status(403).json({ message: 'Unauthorized' })
+            return
+        }
+
+        const [updated] = await db
+            .update(friends)
+            .set({ status })
+            .where(eq(friends.id, requestId))
+            .returning()
+
+        res.json(updated)
+    } catch {
+        res.status(500).json({ message: 'Failed to update friend request' })
+    }
+}
+
+export const removeFriend = async (req: AuthRequest, res: Response) => {
+    const { friendshipId } = req.params
+    const userId = req.userId!
+
+    try {
+        const [request] = await db
+            .select()
+            .from(friends)
+            .where(eq(friends.id, friendshipId))
+
+        if (!request) {
+            res.status(404).json({ message: 'Friendship not found' })
+            return
+        }
+
+        if (request.receiverId !== userId && request.senderId !== userId) {
+            res.status(403).json({ message: 'Unauthorized' })
+            return
+        }
+
+        await db.delete(friends).where(eq(friends.id, friendshipId))
+        res.json({ message: 'Friend removed' })
+    } catch {
+        res.status(500).json({ message: 'Failed to remove friend' })
+    }
+}
