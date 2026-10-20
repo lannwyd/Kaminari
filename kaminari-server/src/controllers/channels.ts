@@ -1,0 +1,181 @@
+import type { Response } from 'express'
+import { db } from '../db.js'
+import { channels, serverMembers } from '../schema.js'
+import { eq, and } from 'drizzle-orm'
+import type { AuthRequest } from '../middleware/auth.js'
+
+export const getServerChannels = async (req: AuthRequest, res: Response) => {
+    const { serverId } = req.params
+    const userId = req.userId!
+
+    try {
+        const membership = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (membership.length === 0) {
+            res.status(403).json({ message: 'You are not a member of this server' })
+            return
+        }
+
+        const serverChannels = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.serverId, serverId))
+
+        res.json(serverChannels)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch channels' })
+    }
+}
+
+export const getChannel = async (req: AuthRequest, res: Response) => {
+    const { channelId } = req.params
+    const userId = req.userId!
+
+    try {
+        const [channel] = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.id, channelId))
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        const membership = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+        if (membership.length === 0) {
+            res.status(403).json({ message: 'You are not a member of this server' })
+            return
+        }
+
+        res.json(channel)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch channel' })
+    }
+}
+
+export const createChannel = async (req: AuthRequest, res: Response) => {
+    const { serverId } = req.params
+    const { name, type } = req.body
+    const userId = req.userId!
+
+    if (!name?.trim()) {
+        res.status(400).json({ message: 'Channel name is required' })
+        return
+    }
+
+    if (type && !['TEXT', 'VOICE'].includes(type)) {
+        res.status(400).json({ message: 'Invalid channel type' })
+        return
+    }
+
+    try {
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can create channels' })
+            return
+        }
+
+        const [channel] = await db.insert(channels)
+            .values({
+                name: name.trim().toLowerCase().replace(/\s+/g, '-'),
+                type: type || 'TEXT',
+                serverId
+            })
+            .returning()
+
+        res.status(201).json(channel)
+    } catch {
+        res.status(500).json({ message: 'Failed to create channel' })
+    }
+}
+
+export const updateChannel = async (req: AuthRequest, res: Response) => {
+    const { channelId } = req.params
+    const { name, type } = req.body
+    const userId = req.userId!
+
+    if (type && !['TEXT', 'VOICE'].includes(type)) {
+        res.status(400).json({ message: 'Invalid channel type' })
+        return
+    }
+
+    try {
+        const [channel] = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.id, channelId))
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can update channels' })
+            return
+        }
+
+        const [updated] = await db
+            .update(channels)
+            .set({
+                ...(name?.trim() && { name: name.trim().toLowerCase().replace(/\s+/g, '-') }),
+                ...(type && { type })
+            })
+            .where(eq(channels.id, channelId))
+            .returning()
+
+        res.json(updated)
+    } catch {
+        res.status(500).json({ message: 'Failed to update channel' })
+    }
+}
+
+export const deleteChannel = async (req: AuthRequest, res: Response) => {
+    const { channelId } = req.params
+    const userId = req.userId!
+
+    try {
+        const [channel] = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.id, channelId))
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can delete channels' })
+            return
+        }
+
+        await db.delete(channels).where(eq(channels.id, channelId))
+
+        res.json({ message: 'Channel deleted' })
+    } catch {
+        res.status(500).json({ message: 'Failed to delete channel' })
+    }
+}
