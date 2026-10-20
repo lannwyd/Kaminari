@@ -1,17 +1,19 @@
 import { Router } from 'express'
-import { verifyAuth } from '../middleware/auth.js'
+import { authMiddleware } from '../middleware/auth.js'
 import {
     getFriends,
     sendFriendRequest,
     updateFriendRequest,
-    removeFriend
+    removeFriend, 
+    getPendingRequests
 } from '../controllers/friends.js'
 
 const router = Router()
 
-router.use(verifyAuth)
+router.use(authMiddleware)
 
 router.get('/friends', getFriends)
+router.get('/pending', getPendingRequests)
 router.post('/friends', sendFriendRequest)
 router.patch('/friends/:requestId', updateFriendRequest)
 router.delete('/friends/:friendshipId', removeFriend)

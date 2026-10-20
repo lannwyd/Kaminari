@@ -1,0 +1,134 @@
+@baseUrl = http://localhost:3000/api
+@token = YOUR_JWT_TOKEN_HERE
+
+### 1. Auth - Register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "testuser",
+    "email": "test@example.com",
+    "password": "password123"
+}
+
+### 2. Auth - Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "test@example.com",
+    "password": "password123"
+}
+
+### 3. Servers - Create Server[cite: 1]
+POST {{baseUrl}}/servers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "My Gaming Server"
+}
+
+### 4. Servers - Get User Servers[cite: 1]
+GET {{baseUrl}}/servers
+Authorization: Bearer {{token}}
+
+### 5. Servers - Get Single Server[cite: 1]
+GET {{baseUrl}}/servers/SERVER_ID
+Authorization: Bearer {{token}}
+
+### 6. Servers - Update Server[cite: 1]
+PATCH {{baseUrl}}/servers/SERVER_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "Updated Server Name"
+}
+
+### 7. Channels - Create Channel
+POST {{baseUrl}}/servers/SERVER_ID/channels
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "general",
+    "type": "TEXT"
+}
+
+### 8. Channels - Get Server Channels
+GET {{baseUrl}}/servers/SERVER_ID/channels
+Authorization: Bearer {{token}}
+
+### 9. Channels - Get Single Channel
+GET {{baseUrl}}/channels/CHANNEL_ID
+Authorization: Bearer {{token}}
+
+### 10. Messages - Send Message
+POST {{baseUrl}}/channels/CHANNEL_ID/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "Hello everyone!"
+}
+
+### 11. Messages - Get Channel Messages
+GET {{baseUrl}}/channels/CHANNEL_ID/messages
+Authorization: Bearer {{token}}
+
+### 12. Messages - Update Message
+PATCH {{baseUrl}}/messages/MESSAGE_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "Updated message content"
+}
+
+### 13. Messages - Delete Message
+DELETE {{baseUrl}}/messages/MESSAGE_ID
+Authorization: Bearer {{token}}
+
+### 14. Friends - Send Friend Request[cite: 2]
+POST {{baseUrl}}/friends
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "username": "friendusername"
+}
+
+### 15. Friends - Get Friends List[cite: 2]
+GET {{baseUrl}}/friends
+Authorization: Bearer {{token}}
+
+### 16. Friends - Update Friend Request (Accept/Block)[cite: 2]
+PATCH {{baseUrl}}/friends/REQUEST_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "status": "ACCEPTED"
+}
+
+### 17. Direct Messages - Send DM[cite: 2]
+POST {{baseUrl}}/users/USER_ID/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "Hey, how are you?"
+}
+
+### 18. Direct Messages - Get Conversation[cite: 2]
+GET {{baseUrl}}/users/USER_ID/messages
+Authorization: Bearer {{token}}
+
+### 19. Servers - Leave Server[cite: 1]
+POST {{baseUrl}}/servers/SERVER_ID/leave
+Authorization: Bearer {{token}}
+
+### 20. Servers - Delete Server[cite: 1]
+DELETE {{baseUrl}}/servers/SERVER_ID
+Authorization: Bearer {{token}}

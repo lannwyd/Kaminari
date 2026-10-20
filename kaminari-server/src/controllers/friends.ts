@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
 import { friends, users } from '../schema.js'
-import { eq, or, and } from 'drizzle-orm'
+import { eq, or, and, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 
 export const getFriends = async (req: AuthRequest, res: Response) => {
@@ -29,15 +29,45 @@ export const getFriends = async (req: AuthRequest, res: Response) => {
             .select({
                 id: users.id,
                 username: users.username,
-                avatar: users.avatar,
-                email: users.email
+                avatar: users.avatar
             })
             .from(users)
-            .where(or(...friendIds.map(id => eq(users.id, id))))
+            .where(inArray(users.id, friendIds))
 
-        res.json(friendList)
+        const result = friendList.map(u => ({
+            ...u,
+            friendshipId: friendships.find(
+                f => f.senderId === u.id || f.receiverId === u.id
+            )!.id
+        }))
+
+        res.json(result)
     } catch {
         res.status(500).json({ message: 'Failed to fetch friends' })
+    }
+}
+
+export const getPendingRequests = async (req: AuthRequest, res: Response) => {
+    const userId = req.userId!
+
+    try {
+        const pending = await db
+            .select({
+                id: friends.id,
+                status: friends.status,
+                sender: {
+                    id: users.id,
+                    username: users.username,
+                    avatar: users.avatar
+                }
+            })
+            .from(friends)
+            .innerJoin(users, eq(friends.senderId, users.id))
+            .where(and(eq(friends.receiverId, userId), eq(friends.status, 'PENDING')))
+
+        res.json(pending)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch pending requests' })
     }
 }
 
@@ -98,7 +128,7 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
 
 export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
     const { requestId } = req.params
-    const { status } = req.body // 'ACCEPTED' or 'BLOCKED'
+    const { status } = req.body
     const userId = req.userId!
 
     if (!['ACCEPTED', 'BLOCKED'].includes(status)) {
@@ -122,9 +152,29 @@ export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
             return
         }
 
+        if (request.status === 'BLOCKED') {
+            res.status(400).json({ message: 'Remove the block first' })
+            return
+        }
+
+        if (status === 'ACCEPTED') {
+            if (request.receiverId !== userId) {
+                res.status(403).json({ message: 'Only the receiver can accept friend requests' })
+                return
+            }
+            if (request.status !== 'PENDING') {
+                res.status(400).json({ message: 'Request is not pending' })
+                return
+            }
+        }
+
+        const otherId = request.senderId === userId ? request.receiverId : request.senderId
+
         const [updated] = await db
             .update(friends)
-            .set({ status })
+            .set(status === 'BLOCKED'
+                ? { status, senderId: userId, receiverId: otherId }
+                : { status })
             .where(eq(friends.id, requestId))
             .returning()
 
@@ -151,6 +201,11 @@ export const removeFriend = async (req: AuthRequest, res: Response) => {
 
         if (request.receiverId !== userId && request.senderId !== userId) {
             res.status(403).json({ message: 'Unauthorized' })
+            return
+        }
+
+        if (request.status === 'BLOCKED' && request.senderId !== userId) {
+            res.status(403).json({ message: 'Only the user who blocked can unblock' })
             return
         }
 

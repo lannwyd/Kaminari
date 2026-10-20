@@ -106,8 +106,18 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
     const { name, type } = req.body
     const userId = req.userId!
 
+    const changes = {
+        ...(name?.trim() && { name: name.trim().toLowerCase().replace(/\s+/g, '-') }),
+        ...(type && { type })
+    }
+
     if (type && !['TEXT', 'VOICE'].includes(type)) {
         res.status(400).json({ message: 'Invalid channel type' })
+        return
+    }
+
+    if (Object.keys(changes).length === 0) {
+        res.status(400).json({ message: 'Nothing to update' })
         return
     }
 
@@ -134,10 +144,7 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
 
         const [updated] = await db
             .update(channels)
-            .set({
-                ...(name?.trim() && { name: name.trim().toLowerCase().replace(/\s+/g, '-') }),
-                ...(type && { type })
-            })
+            .set(changes)
             .where(eq(channels.id, channelId))
             .returning()
 

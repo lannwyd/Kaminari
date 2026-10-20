@@ -24,7 +24,7 @@ export const servers = pgTable('servers', {
 export const serverMembers = pgTable('server_members', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     userId: text('user_id').notNull().references(() => users.id),
-    serverId: text('server_id').notNull().references(() => servers.id),
+    serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
     role: roleEnum('role').default('MEMBER')
 })
 
@@ -32,7 +32,7 @@ export const channels = pgTable('channels', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     name: text('name').notNull(),
     type: channelTypeEnum('type').default('TEXT'),
-    serverId: text('server_id').notNull().references(() => servers.id),
+    serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at').defaultNow()
 })
 
@@ -40,7 +40,7 @@ export const messages = pgTable('messages', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     content: text('content').notNull(),
     userId: text('user_id').notNull().references(() => users.id),
-    channelId: text('channel_id').notNull().references(() => channels.id),
+    channelId: text('channel_id').notNull().references(() => channels.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 })

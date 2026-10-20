@@ -14,15 +14,19 @@ export const createServer = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-        const [server] = await db.insert(servers)
-            .values({ name: name.trim(), icon, ownerId: userId })
-            .returning()
+        const server = await db.transaction(async (tx) => {
+            const [s] = await tx.insert(servers)
+                .values({ name: name.trim(), icon, ownerId: userId })
+                .returning()
 
-        await db.insert(serverMembers)
-            .values({ userId, serverId: server.id, role: 'ADMIN' })
+            await tx.insert(serverMembers)
+                .values({ userId, serverId: s.id, role: 'ADMIN' })
 
-        await db.insert(channels)
-            .values({ name: 'general', type: 'TEXT', serverId: server.id })
+            await tx.insert(channels)
+                .values({ name: 'general', type: 'TEXT', serverId: s.id })
+
+            return s
+        })
 
         res.status(201).json(server)
     } catch {
@@ -92,6 +96,16 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
     const { name, icon } = req.body
     const userId = req.userId!
 
+    const changes = {
+        ...(name?.trim() && { name: name.trim() }),
+        ...(icon !== undefined && { icon })
+    }
+
+    if (Object.keys(changes).length === 0) {
+        res.status(400).json({ message: 'Nothing to update' })
+        return
+    }
+
     try {
         const [server] = await db
             .select()
@@ -110,10 +124,7 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
 
         const [updated] = await db
             .update(servers)
-            .set({
-                ...(name?.trim() && { name: name.trim() }),
-                ...(icon !== undefined && { icon })
-            })
+            .set(changes)
             .where(eq(servers.id, serverId))
             .returning()
 
@@ -122,6 +133,10 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Failed to update server' })
     }
 }
+
+
+
+
 
 export const deleteServer = async (req: AuthRequest, res: Response) => {
     const { serverId } = req.params
@@ -143,8 +158,6 @@ export const deleteServer = async (req: AuthRequest, res: Response) => {
             return
         }
 
-        await db.delete(serverMembers).where(eq(serverMembers.serverId, serverId))
-        await db.delete(channels).where(eq(channels.serverId, serverId))
         await db.delete(servers).where(eq(servers.id, serverId))
 
         res.json({ message: 'Server deleted' })
@@ -220,12 +233,12 @@ export const getServerMembers = async (req: AuthRequest, res: Response) => {
     const userId = req.userId!
 
     try {
-        const membership = await db
+        const [me] = await db
             .select()
             .from(serverMembers)
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
 
-        if (membership.length === 0) {
+        if (!me) {
             res.status(403).json({ message: 'You are not a member of this server' })
             return
         }
@@ -234,9 +247,11 @@ export const getServerMembers = async (req: AuthRequest, res: Response) => {
             .select({
                 id: serverMembers.id,
                 role: serverMembers.role,
-                userId: users.id,
-                username: users.username,
-                avatar: users.avatar,
+                user: {
+                    id: users.id,
+                    username: users.username,
+                    avatar: users.avatar
+                }
             })
             .from(serverMembers)
             .innerJoin(users, eq(serverMembers.userId, users.id))
@@ -251,6 +266,7 @@ export const getServerMembers = async (req: AuthRequest, res: Response) => {
 export const kickMember = async (req: AuthRequest, res: Response) => {
     const { serverId, memberId } = req.params
     const userId = req.userId!
+    const [server] = await db.select().from(servers).where(eq(servers.id, serverId))
 
     try {
         const [requester] = await db
@@ -260,6 +276,11 @@ export const kickMember = async (req: AuthRequest, res: Response) => {
 
         if (!requester || requester.role !== 'ADMIN') {
             res.status(403).json({ message: 'Only admins can kick members' })
+            return
+        }
+
+        if (server?.ownerId === memberId) {
+            res.status(400).json({ message: 'You cannot kick the owner' })
             return
         }
 
@@ -287,6 +308,7 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
         res.status(400).json({ message: 'Invalid role' })
         return
     }
+    
 
     try {
         const [server] = await db
@@ -296,6 +318,11 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
 
         if (!server || server.ownerId !== userId) {
             res.status(403).json({ message: 'Only the owner can change roles' })
+            return
+        }
+
+        if (memberId === server.ownerId) {
+            res.status(400).json({ message: 'You cannot change the owner role' })
             return
         }
 

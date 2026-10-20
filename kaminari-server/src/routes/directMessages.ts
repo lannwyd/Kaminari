@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { verifyAuth } from '../middleware/auth.js'
+import { authMiddleware } from '../middleware/auth.js'
 import {
     getConversation,
     sendDirectMessage
@@ -7,7 +7,7 @@ import {
 
 const router = Router()
 
-router.use(verifyAuth)
+router.use(authMiddleware)
 
 router.get('/users/:userId/messages', getConversation)
 router.post('/users/:userId/messages', sendDirectMessage)

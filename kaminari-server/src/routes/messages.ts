@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { verifyAuth } from '../middleware/auth.js'
+import { authMiddleware } from '../middleware/auth.js'
 import {
     getChannelMessages,
     createMessage,
@@ -9,7 +9,7 @@ import {
 
 const router = Router()
 
-router.use(verifyAuth)
+router.use(authMiddleware)
 
 router.get('/channels/:channelId/messages', getChannelMessages)
 router.post('/channels/:channelId/messages', createMessage)
