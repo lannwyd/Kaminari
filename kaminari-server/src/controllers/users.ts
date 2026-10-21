@@ -1,0 +1,74 @@
+import type { Response } from 'express'
+import bcrypt from 'bcrypt'
+import { db } from '../db.js'
+import { users } from '../schema.js'
+import { eq } from 'drizzle-orm'
+import type { AuthRequest } from '../middleware/auth.js'
+
+export const updateMe = async (req: AuthRequest, res: Response) => {
+    const { username, avatar } = req.body
+    const userId = req.userId!
+
+    if (username !== undefined && (typeof username !== 'string' || !username.trim() || username.trim().length > 32)) {
+        res.status(400).json({ message: 'Username must be 1 to 32 characters' })
+        return
+    }
+
+    const changes = {
+        ...(username !== undefined && { username: username.trim() }),
+        ...(avatar !== undefined && { avatar })
+    }
+
+    if (Object.keys(changes).length === 0) {
+        res.status(400).json({ message: 'Nothing to update' })
+        return
+    }
+
+    try {
+        const [updated] = await db
+            .update(users)
+            .set(changes)
+            .where(eq(users.id, userId))
+            .returning({
+                id: users.id,
+                username: users.username,
+                email: users.email,
+                avatar: users.avatar
+            })
+
+        res.json(updated)
+    } catch (error) {
+        const code = (error as any)?.cause?.code ?? (error as any)?.code
+        if (code === '23505') {
+            res.status(409).json({ message: 'Username already used' })
+            return
+        }
+        res.status(500).json({ message: 'Failed to update profile' })
+    }
+}
+
+export const changePassword = async (req: AuthRequest, res: Response) => {
+    const { currentPassword, newPassword } = req.body
+    const userId = req.userId!
+
+    if (!currentPassword || !newPassword || newPassword.length < 6 || newPassword.length > 72) {
+        res.status(400).json({ message: 'New password must be 6 to 72 characters' })
+        return
+    }
+
+    try {
+        const [user] = await db.select().from(users).where(eq(users.id, userId))
+
+        if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+            res.status(401).json({ message: 'Current password is wrong' })
+            return
+        }
+
+        const hashed = await bcrypt.hash(newPassword, 10)
+        await db.update(users).set({ password: hashed }).where(eq(users.id, userId))
+
+        res.json({ message: 'Password changed' })
+    } catch {
+        res.status(500).json({ message: 'Failed to change password' })
+    }
+}

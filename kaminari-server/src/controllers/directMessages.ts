@@ -1,10 +1,54 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
 import { directMessages, users, friends } from '../schema.js'
-import { eq, or, and, desc } from 'drizzle-orm'
+import { eq, or, and, desc, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 
 const MAX_LENGTH = 2000
+
+
+
+
+export const getDmList = async (req: AuthRequest, res: Response) => {
+    const userId = req.userId!
+
+    try {
+        const rows = await db
+            .select()
+            .from(directMessages)
+            .where(or(eq(directMessages.senderId, userId), eq(directMessages.receiverId, userId)))
+            .orderBy(desc(directMessages.createdAt))
+            .limit(500)
+
+        // keep only the newest message for each person
+        const lastByUser = new Map<string, (typeof rows)[number]>()
+        for (const m of rows) {
+            const otherId = m.senderId === userId ? m.receiverId : m.senderId
+            if (!lastByUser.has(otherId)) lastByUser.set(otherId, m)
+        }
+
+        const ids = [...lastByUser.keys()]
+        if (ids.length === 0) {
+            res.json([])
+            return
+        }
+
+        const people = await db
+            .select({ id: users.id, username: users.username, avatar: users.avatar })
+            .from(users)
+            .where(inArray(users.id, ids))
+
+        const result = [...lastByUser.entries()].map(([id, m]) => ({
+            user: people.find(p => p.id === id)!,
+            lastMessage: { content: m.content, createdAt: m.createdAt }
+        }))
+
+        res.json(result)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch conversations' })
+    }
+}
+
 
 export const getConversation = async (req: AuthRequest, res: Response) => {
     const { userId: targetUserId } = req.params

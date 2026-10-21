@@ -3,6 +3,12 @@ import dotenv from 'dotenv'
 import cors from 'cors'
 import authRouter from './routes/auth.js'
 import serverRouter from './routes/server.js'
+import channelsRouter from './routes/channels.js'
+import directMessagesRouter from './routes/directMessages.js'
+import friendsRouter from './routes/friends.js'
+import messagesRouter from './routes/messages.js'
+import usersRouter from './routes/users.js'
+
 dotenv.config()
 
 const app = express()
@@ -13,7 +19,11 @@ app.use(express.json())
 
 app.use('/api/auth', authRouter)
 app.use('/api/servers', serverRouter)
-
+app.use('/api/channels', channelsRouter)
+app.use('/api/directMessages', directMessagesRouter)
+app.use('/api/friends', friendsRouter)
+app.use('/api/messages', messagesRouter)
+app.use('/api/users', usersRouter)
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'Kaminari server running' })
 })
