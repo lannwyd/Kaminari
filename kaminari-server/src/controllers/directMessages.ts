@@ -1,8 +1,10 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
-import { directMessages, users } from '../schema.js'
-import { eq, or, and, asc } from 'drizzle-orm'
+import { directMessages, users, friends } from '../schema.js'
+import { eq, or, and, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+
+const MAX_LENGTH = 2000
 
 export const getConversation = async (req: AuthRequest, res: Response) => {
     const { userId: targetUserId } = req.params
@@ -18,9 +20,10 @@ export const getConversation = async (req: AuthRequest, res: Response) => {
                     and(eq(directMessages.senderId, targetUserId), eq(directMessages.receiverId, userId))
                 )
             )
-            .orderBy(asc(directMessages.createdAt))
+            .orderBy(desc(directMessages.createdAt))
+            .limit(50)
 
-        res.json(messagesList)
+        res.json(messagesList.reverse())
     } catch {
         res.status(500).json({ message: 'Failed to fetch direct messages' })
     }
@@ -36,6 +39,16 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
         return
     }
 
+    if (content.length > MAX_LENGTH) {
+        res.status(400).json({ message: `Message is too long (max ${MAX_LENGTH})` })
+        return
+    }
+
+    if (targetUserId === userId) {
+        res.status(400).json({ message: 'You cannot message yourself' })
+        return
+    }
+
     try {
         const [targetUser] = await db
             .select()
@@ -44,6 +57,22 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
 
         if (!targetUser) {
             res.status(404).json({ message: 'User not found' })
+            return
+        }
+
+        const [blocked] = await db
+            .select()
+            .from(friends)
+            .where(and(
+                eq(friends.status, 'BLOCKED'),
+                or(
+                    and(eq(friends.senderId, userId), eq(friends.receiverId, targetUserId)),
+                    and(eq(friends.senderId, targetUserId), eq(friends.receiverId, userId))
+                )
+            ))
+
+        if (blocked) {
+            res.status(403).json({ message: 'You cannot message this user' })
             return
         }
 

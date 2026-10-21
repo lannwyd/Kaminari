@@ -4,6 +4,13 @@ import { channels, serverMembers } from '../schema.js'
 import { eq, and } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 
+const MAX_NAME_LENGTH = 100
+
+const cleanChannelName = (name: string, type: 'TEXT' | 'VOICE') =>
+    type === 'TEXT'
+        ? name.trim().toLowerCase().replace(/\s+/g, '-')
+        : name.trim()
+
 export const getServerChannels = async (req: AuthRequest, res: Response) => {
     const { serverId } = req.params
     const userId = req.userId!
@@ -76,6 +83,14 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
         return
     }
 
+    const channelType: 'TEXT' | 'VOICE' = type || 'TEXT'
+    const cleanName = cleanChannelName(name, channelType)
+
+    if (cleanName.length > MAX_NAME_LENGTH) {
+        res.status(400).json({ message: `Name is too long (max ${MAX_NAME_LENGTH})` })
+        return
+    }
+
     try {
         const [requester] = await db
             .select()
@@ -89,8 +104,8 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
 
         const [channel] = await db.insert(channels)
             .values({
-                name: name.trim().toLowerCase().replace(/\s+/g, '-'),
-                type: type || 'TEXT',
+                name: cleanName,
+                type: channelType,
                 serverId
             })
             .returning()
@@ -103,20 +118,10 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
 
 export const updateChannel = async (req: AuthRequest, res: Response) => {
     const { channelId } = req.params
-    const { name, type } = req.body
+    const { name } = req.body
     const userId = req.userId!
 
-    const changes = {
-        ...(name?.trim() && { name: name.trim().toLowerCase().replace(/\s+/g, '-') }),
-        ...(type && { type })
-    }
-
-    if (type && !['TEXT', 'VOICE'].includes(type)) {
-        res.status(400).json({ message: 'Invalid channel type' })
-        return
-    }
-
-    if (Object.keys(changes).length === 0) {
+    if (!name?.trim()) {
         res.status(400).json({ message: 'Nothing to update' })
         return
     }
@@ -142,9 +147,16 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
             return
         }
 
+        const cleanName = cleanChannelName(name, channel.type)
+
+        if (cleanName.length > MAX_NAME_LENGTH) {
+            res.status(400).json({ message: `Name is too long (max ${MAX_NAME_LENGTH})` })
+            return
+        }
+
         const [updated] = await db
             .update(channels)
-            .set(changes)
+            .set({ name: cleanName })
             .where(eq(channels.id, channelId))
             .returning()
 

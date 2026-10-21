@@ -1,8 +1,10 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
 import { messages, channels, serverMembers, users } from '../schema.js'
-import { eq, and, asc } from 'drizzle-orm'
+import { eq, and, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+
+const MAX_LENGTH = 2000
 
 export const getChannelMessages = async (req: AuthRequest, res: Response) => {
     const { channelId } = req.params
@@ -16,6 +18,11 @@ export const getChannelMessages = async (req: AuthRequest, res: Response) => {
 
         if (!channel) {
             res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        if (channel.type !== 'TEXT') {
+            res.status(400).json({ message: 'Not a text channel' })
             return
         }
 
@@ -44,9 +51,10 @@ export const getChannelMessages = async (req: AuthRequest, res: Response) => {
             .from(messages)
             .innerJoin(users, eq(messages.userId, users.id))
             .where(eq(messages.channelId, channelId))
-            .orderBy(asc(messages.createdAt))
+            .orderBy(desc(messages.createdAt))
+            .limit(50)
 
-        res.json(channelMessages)
+        res.json(channelMessages.reverse())
     } catch {
         res.status(500).json({ message: 'Failed to fetch messages' })
     }
@@ -62,6 +70,11 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
         return
     }
 
+    if (content.length > MAX_LENGTH) {
+        res.status(400).json({ message: `Message is too long (max ${MAX_LENGTH})` })
+        return
+    }
+
     try {
         const [channel] = await db
             .select()
@@ -70,6 +83,11 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
 
         if (!channel) {
             res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        if (channel.type !== 'TEXT') {
+            res.status(400).json({ message: 'Not a text channel' })
             return
         }
 
@@ -110,6 +128,11 @@ export const updateMessage = async (req: AuthRequest, res: Response) => {
 
     if (!content?.trim()) {
         res.status(400).json({ message: 'Message content is required' })
+        return
+    }
+
+    if (content.length > MAX_LENGTH) {
+        res.status(400).json({ message: `Message is too long (max ${MAX_LENGTH})` })
         return
     }
 

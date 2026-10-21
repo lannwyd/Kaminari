@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, pgEnum } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, pgEnum, unique } from 'drizzle-orm/pg-core'
 
 export const roleEnum = pgEnum('role', ['ADMIN', 'MEMBER'])
 export const channelTypeEnum = pgEnum('channel_type', ['TEXT', 'VOICE'])
@@ -25,13 +25,14 @@ export const serverMembers = pgTable('server_members', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     userId: text('user_id').notNull().references(() => users.id),
     serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
-    role: roleEnum('role').default('MEMBER')
-})
+    role: roleEnum('role').notNull().default('MEMBER')
+}, (t) => [unique().on(t.userId, t.serverId)])
+
 
 export const channels = pgTable('channels', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     name: text('name').notNull(),
-    type: channelTypeEnum('type').default('TEXT'),
+    type: channelTypeEnum('type').notNull().default('TEXT'),
     serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at').defaultNow()
 })
@@ -57,5 +58,5 @@ export const friends = pgTable('friends', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     senderId: text('sender_id').notNull().references(() => users.id),
     receiverId: text('receiver_id').notNull().references(() => users.id),
-    status: friendStatusEnum('status').default('PENDING')
-})
+    status: friendStatusEnum('status').notNull().default('PENDING')
+}, (t) => [unique().on(t.senderId, t.receiverId)])

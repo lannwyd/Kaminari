@@ -4,12 +4,19 @@ import { servers, serverMembers, channels, users } from '../schema.js'
 import { eq, and, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 
+const MAX_NAME_LENGTH = 100
+
 export const createServer = async (req: AuthRequest, res: Response) => {
     const { name, icon } = req.body
     const userId = req.userId!
 
     if (!name?.trim()) {
         res.status(400).json({ message: 'Server name is required' })
+        return
+    }
+
+    if (name.trim().length > MAX_NAME_LENGTH) {
+        res.status(400).json({ message: `Name is too long (max ${MAX_NAME_LENGTH})` })
         return
     }
 
@@ -106,6 +113,11 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
         return
     }
 
+    if (name && name.trim().length > MAX_NAME_LENGTH) {
+        res.status(400).json({ message: `Name is too long (max ${MAX_NAME_LENGTH})` })
+        return
+    }
+
     try {
         const [server] = await db
             .select()
@@ -133,10 +145,6 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Failed to update server' })
     }
 }
-
-
-
-
 
 export const deleteServer = async (req: AuthRequest, res: Response) => {
     const { serverId } = req.params
@@ -214,7 +222,7 @@ export const leaveServer = async (req: AuthRequest, res: Response) => {
         }
 
         if (server.ownerId === userId) {
-            res.status(400).json({ message: 'Owner cannot leave — transfer ownership or delete the server' })
+            res.status(400).json({ message: 'Owner cannot leave. Delete the server instead.' })
             return
         }
 
@@ -266,26 +274,45 @@ export const getServerMembers = async (req: AuthRequest, res: Response) => {
 export const kickMember = async (req: AuthRequest, res: Response) => {
     const { serverId, memberId } = req.params
     const userId = req.userId!
-    const [server] = await db.select().from(servers).where(eq(servers.id, serverId))
 
     try {
+        const [server] = await db
+            .select()
+            .from(servers)
+            .where(eq(servers.id, serverId))
+
         const [requester] = await db
             .select()
             .from(serverMembers)
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
 
-        if (!requester || requester.role !== 'ADMIN') {
+        if (!server || !requester || requester.role !== 'ADMIN') {
             res.status(403).json({ message: 'Only admins can kick members' })
             return
         }
 
-        if (server?.ownerId === memberId) {
+        if (memberId === server.ownerId) {
             res.status(400).json({ message: 'You cannot kick the owner' })
             return
         }
 
         if (memberId === userId) {
             res.status(400).json({ message: 'You cannot kick yourself' })
+            return
+        }
+
+        const [target] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
+
+        if (!target) {
+            res.status(404).json({ message: 'Member not found' })
+            return
+        }
+
+        if (target.role === 'ADMIN' && server.ownerId !== userId) {
+            res.status(403).json({ message: 'Only the owner can kick an admin' })
             return
         }
 
@@ -308,7 +335,6 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
         res.status(400).json({ message: 'Invalid role' })
         return
     }
-    
 
     try {
         const [server] = await db
@@ -331,6 +357,11 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
             .set({ role })
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
             .returning()
+
+        if (!updated) {
+            res.status(404).json({ message: 'Member not found' })
+            return
+        }
 
         res.json(updated)
     } catch {
