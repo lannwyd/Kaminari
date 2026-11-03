@@ -4,6 +4,8 @@ import { messages, channels, serverMembers, users } from '../schema.js'
 import { eq, and, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 
+import { getIO } from '../socket.js'
+
 const MAX_LENGTH = 2000
 
 export const getChannelMessages = async (req: AuthRequest, res: Response) => {
