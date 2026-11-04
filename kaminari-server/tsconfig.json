@@ -27,6 +27,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "src/test-socket.ts"],
   "exclude": ["node_modules", "dist", "drizzle.config.ts"]
 }
