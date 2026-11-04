@@ -11,6 +11,7 @@ import directMessagesRouter from './routes/directMessages.js'
 import friendsRouter from './routes/friends.js'
 import messagesRouter from './routes/messages.js'
 import usersRouter from './routes/users.js'
+import invitesRouter from './routes/invites.js'
 
 dotenv.config()
 
@@ -30,6 +31,7 @@ app.use('/api', channelsRouter)
 app.use('/api', messagesRouter)
 app.use('/api', friendsRouter)
 app.use('/api', directMessagesRouter)
+app.use('/api/invites', invitesRouter)
 
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'Kaminari server running' })

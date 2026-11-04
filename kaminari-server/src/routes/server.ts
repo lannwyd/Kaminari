@@ -5,12 +5,14 @@ import {
     getServer,
     updateServer,
     deleteServer,
-    joinServer,
     leaveServer,
     getServerMembers,
     kickMember,
-    updateMemberRole
+    updateMemberRole, 
 } from '../controllers/server.js'
+
+import { createInvite } from '../controllers/invites.js'
+
 import { authMiddleware } from '../middleware/auth.js'
 
 const router = Router()
@@ -23,8 +25,8 @@ router.get('/:serverId', getServer)
 router.patch('/:serverId', updateServer)
 router.delete('/:serverId', deleteServer)
 
-router.post('/:serverId/join', joinServer)
 router.delete('/:serverId/leave', leaveServer)
+router.post('/:serverId/invites', createInvite)
 
 router.get('/:serverId/members', getServerMembers)
 router.delete('/:serverId/members/:memberId', kickMember)
