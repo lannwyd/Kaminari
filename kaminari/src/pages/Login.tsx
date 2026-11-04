@@ -1,16 +1,25 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { api } from "../lib/api"
+import { useAuth } from "../store/useAuth"
 
 export default function Login() {
     const navigate = useNavigate()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [error, setError] = useState("")
+    const setAuth = useAuth((s) => s.setAuth)
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
-        //API 
-        navigate("/app")
+        setError("")
+        try {
+            const { data } = await api.post("/auth/login", { email, password })
+            setAuth(data.user, data.token)
+            navigate("/app")
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Cannot reach the server")
+        }
     }
 
     return (

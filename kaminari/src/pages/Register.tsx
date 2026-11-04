@@ -1,5 +1,8 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { api } from "../lib/api"
+import { useAuth } from "../store/useAuth"
+
 
 export default function Register() {
     const navigate = useNavigate()
@@ -8,15 +11,25 @@ export default function Register() {
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
     const [error, setError] = useState("")
+    const setAuth = useAuth((s) => s.setAuth)
 
+    
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault()
+        setError("")
+
         if (password !== confirmPassword) {
             setError("Passwords do not match")
             return
         }
-        // API 
-        navigate("/login")
+
+        try {
+            const { data } = await api.post("/auth/register", { username, email, password })
+            setAuth(data.user, data.token)
+            navigate("/app")
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Cannot reach the server")
+        }
     }
 
     return (
