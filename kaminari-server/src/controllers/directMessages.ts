@@ -3,11 +3,9 @@ import { db } from '../db.js'
 import { directMessages, users, friends } from '../schema.js'
 import { eq, or, and, desc, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getIO } from '../socket.js'
 
 const MAX_LENGTH = 2000
-
-
-
 
 export const getDmList = async (req: AuthRequest, res: Response) => {
     const userId = req.userId!
@@ -20,7 +18,6 @@ export const getDmList = async (req: AuthRequest, res: Response) => {
             .orderBy(desc(directMessages.createdAt))
             .limit(500)
 
-        // keep only the newest message for each person
         const lastByUser = new Map<string, (typeof rows)[number]>()
         for (const m of rows) {
             const otherId = m.senderId === userId ? m.receiverId : m.senderId
@@ -48,7 +45,6 @@ export const getDmList = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Failed to fetch conversations' })
     }
 }
-
 
 export const getConversation = async (req: AuthRequest, res: Response) => {
     const { userId: targetUserId } = req.params
@@ -128,6 +124,8 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
                 receiverId: targetUserId
             })
             .returning()
+
+        getIO().to(`user:${targetUserId}`).to(`user:${userId}`).emit('dm:new', message)
 
         res.status(201).json(message)
     } catch {

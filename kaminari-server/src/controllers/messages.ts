@@ -3,7 +3,6 @@ import { db } from '../db.js'
 import { messages, channels, serverMembers, users } from '../schema.js'
 import { eq, and, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-
 import { getIO } from '../socket.js'
 
 const MAX_LENGTH = 2000
@@ -117,7 +116,11 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
             .from(users)
             .where(eq(users.id, userId))
 
-        res.status(201).json({ ...newMessage, user: userRecord })
+        const full = { ...newMessage, user: userRecord }
+
+        getIO().to(`channel:${channelId}`).emit('message:new', full)
+
+        res.status(201).json(full)
     } catch {
         res.status(500).json({ message: 'Failed to send message' })
     }
@@ -160,6 +163,8 @@ export const updateMessage = async (req: AuthRequest, res: Response) => {
             .where(eq(messages.id, messageId))
             .returning()
 
+        getIO().to(`channel:${message.channelId}`).emit('message:update', updated)
+
         res.json(updated)
     } catch {
         res.status(500).json({ message: 'Failed to update message' })
@@ -187,6 +192,12 @@ export const deleteMessage = async (req: AuthRequest, res: Response) => {
         }
 
         await db.delete(messages).where(eq(messages.id, messageId))
+
+        getIO().to(`channel:${message.channelId}`).emit('message:delete', {
+            id: messageId,
+            channelId: message.channelId
+        })
+
         res.json({ message: 'Message deleted' })
     } catch {
         res.status(500).json({ message: 'Failed to delete message' })

@@ -14,7 +14,6 @@ export const getOnlineUserIds = () => [...online.keys()]
 export const initSocket = (httpServer: HttpServer) => {
     io = new Server(httpServer, { cors: { origin: '*' } })
 
-    // check the token (same as your test)
     io.use((socket, next) => {
         try {
             const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET!) as { userId: string }
@@ -28,27 +27,30 @@ export const initSocket = (httpServer: HttpServer) => {
     io.on('connection', (socket) => {
         const userId = socket.data.userId as string
 
-        // online list (same as your test)
-        if (!online.has(userId)) online.set(userId, new Set())
+        const isFirstTab = !online.has(userId)
+        if (isFirstTab) online.set(userId, new Set())
         online.get(userId)!.add(socket.id)
-        socket.emit('presence:list', getOnlineUserIds())
-        socket.broadcast.emit('presence:online', userId)
 
-        // a private room for this user (used for DMs)
+        socket.emit('presence:list', getOnlineUserIds())
+        if (isFirstTab) socket.broadcast.emit('presence:online', userId)
+
         socket.join(`user:${userId}`)
 
-        // join a channel, but only if the user is a member
         socket.on('channel:join', async (channelId: string) => {
-            const [channel] = await db.select().from(channels).where(eq(channels.id, channelId))
-            if (!channel) return
+            try {
+                const [channel] = await db.select().from(channels).where(eq(channels.id, channelId))
+                if (!channel || channel.type !== 'TEXT') return
 
-            const [member] = await db
-                .select()
-                .from(serverMembers)
-                .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
-            if (!member) return
+                const [member] = await db
+                    .select()
+                    .from(serverMembers)
+                    .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+                if (!member) return
 
-            socket.join(`channel:${channelId}`)
+                socket.join(`channel:${channelId}`)
+            } catch (error) {
+                console.error('channel:join failed', error)
+            }
         })
 
         socket.on('channel:leave', (channelId: string) => {
