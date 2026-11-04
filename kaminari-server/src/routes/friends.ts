@@ -13,7 +13,7 @@ const router = Router()
 router.use(authMiddleware)
 
 router.get('/friends', getFriends)
-router.get('/pending', getPendingRequests)
+router.get('/friends/pending', getPendingRequests) 
 router.post('/friends', sendFriendRequest)
 router.patch('/friends/:requestId', updateFriendRequest)
 router.delete('/friends/:friendshipId', removeFriend)

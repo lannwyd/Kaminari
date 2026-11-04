@@ -25,11 +25,11 @@ app.use(express.json())
 
 app.use('/api/auth', authRouter)
 app.use('/api/servers', serverRouter)
-app.use('/api/channels', channelsRouter)
-app.use('/api/dms', directMessagesRouter)
-app.use('/api/friends', friendsRouter)
-app.use('/api/messages', messagesRouter)
 app.use('/api/users', usersRouter)
+app.use('/api', channelsRouter)
+app.use('/api', messagesRouter)
+app.use('/api', friendsRouter)
+app.use('/api', directMessagesRouter)
 
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'Kaminari server running' })
