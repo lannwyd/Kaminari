@@ -11,6 +11,18 @@ const online = new Map<string, Set<string>>()
 export const getIO = () => io
 export const getOnlineUserIds = () => [...online.keys()]
 
+const getMemberChannel = async (channelId: string, userId: string) => {
+    const [channel] = await db.select().from(channels).where(eq(channels.id, channelId))
+    if (!channel) return null
+
+    const [member] = await db
+        .select()
+        .from(serverMembers)
+        .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+    return member ? channel : null
+}
+
 export const initSocket = (httpServer: HttpServer) => {
     io = new Server(httpServer, { cors: { origin: '*' } })
 
@@ -36,16 +48,11 @@ export const initSocket = (httpServer: HttpServer) => {
 
         socket.join(`user:${userId}`)
 
+
         socket.on('channel:join', async (channelId: string) => {
             try {
-                const [channel] = await db.select().from(channels).where(eq(channels.id, channelId))
+                const channel = await getMemberChannel(channelId, userId)
                 if (!channel || channel.type !== 'TEXT') return
-
-                const [member] = await db
-                    .select()
-                    .from(serverMembers)
-                    .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
-                if (!member) return
 
                 socket.join(`channel:${channelId}`)
             } catch (error) {
@@ -55,6 +62,46 @@ export const initSocket = (httpServer: HttpServer) => {
 
         socket.on('channel:leave', (channelId: string) => {
             socket.leave(`channel:${channelId}`)
+        })
+
+
+        socket.on('typing:start', (channelId: string) => {
+            if (!socket.rooms.has(`channel:${channelId}`)) return
+            socket.to(`channel:${channelId}`).emit('typing:start', { userId, channelId })
+        })
+
+        socket.on('typing:stop', (channelId: string) => {
+            if (!socket.rooms.has(`channel:${channelId}`)) return
+            socket.to(`channel:${channelId}`).emit('typing:stop', { userId, channelId })
+        })
+
+
+        socket.on('voice:join', async (channelId: string) => {
+            try {
+                const channel = await getMemberChannel(channelId, userId)
+                if (!channel || channel.type !== 'VOICE') return
+
+                socket.join(`voice:${channelId}`)
+                socket.to(`voice:${channelId}`).emit('voice:user_joined', { userId, channelId })
+            } catch (error) {
+                console.error('voice:join failed', error)
+            }
+        })
+
+        socket.on('voice:leave', (channelId: string) => {
+            if (!socket.rooms.has(`voice:${channelId}`)) return
+            socket.leave(`voice:${channelId}`)
+            socket.to(`voice:${channelId}`).emit('voice:user_left', { userId, channelId })
+        })
+
+
+        socket.on('disconnecting', () => {
+            for (const room of socket.rooms) {
+                if (room.startsWith('voice:')) {
+                    const channelId = room.slice('voice:'.length)
+                    socket.to(room).emit('voice:user_left', { userId, channelId })
+                }
+            }
         })
 
         socket.on('disconnect', () => {
