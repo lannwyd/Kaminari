@@ -4,7 +4,7 @@ type View = "friends" | "dm" | "channel" | "voice" | "request"
 interface Server {
     id: string
     name: string
-    icon?: string
+    icon?: string | null
 }
 
 interface Channel {
@@ -27,6 +27,9 @@ interface AppState {
     selectedDM: User | null
 
     inVoiceChannel: Channel | null
+    servers: Server[]
+    setServers: (servers: Server[]) => void
+    addServer: (server: Server) => void
 
     setView: (view: View) => void
     setSelectedServer: (server: Server | null) => void
@@ -42,7 +45,9 @@ export const useStore = create<AppState>((set) => ({
     selectedChannel: null,
     selectedDM: null,
     inVoiceChannel: null,
-
+    servers: [],
+    setServers: (servers) => set({ servers }),
+    addServer: (server) => set((state) => ({ servers: [...state.servers, server] })),
     setView: (view) => set({ view }),
 
     setSelectedServer: (server) => set({
