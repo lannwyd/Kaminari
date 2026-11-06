@@ -4,10 +4,27 @@ import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
 import { api } from "../../lib/api"
 
-
 const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
     const [name, setName] = useState("")
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+    const { servers, setServers, setSelectedServer } = useStore()
 
+    const handleCreate = async () => {
+        if (!name.trim() || loading) return
+        setLoading(true)
+        setError("")
+        try {
+            const res = await api.post("/servers", { name: name.trim() })
+            setServers([...servers, res.data])
+            setSelectedServer(res.data)
+            onClose()
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to create server")
+        } finally {
+            setLoading(false)
+        }
+    }
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
             <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
@@ -28,12 +45,15 @@ const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
                 <div>
                     <label className="text-gray-400 text-xs mb-1 block">Server Name</label>
                     <input
+                        autoFocus
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                         placeholder="My awesome server"
                         className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
                     />
+                    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
                 </div>
 
                 <div className="flex flex-row gap-2">
@@ -44,10 +64,11 @@ const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
                         Cancel
                     </button>
                     <button
-                        onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition"
+                        onClick={handleCreate}
+                        disabled={!name.trim() || loading}
+                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Create
+                        {loading ? "Creating..." : "Create"}
                     </button>
                 </div>
             </div>

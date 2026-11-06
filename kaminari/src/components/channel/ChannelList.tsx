@@ -1,15 +1,53 @@
 import { UserRoundPlus, ChevronRight, Plus, X, ScrollText, Volume2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ChannelItem from "./ChannelItem";
+import { useStore } from "../../store/useStore";
+import { api } from "../../lib/api";
 
-const textChannels = Array.from({ length: 10 }, () => "general")
-const voiceChannels = Array.from({ length: 5 }, (_, i) => ({
-    name: "General Voice",
-    users: i === 0 ? ["dali", "ryuk"] : i === 1 ? ["kira"] : []
-}))
+interface ChannelData {
+    id: string
+    name: string
+    type: "text" | "voice"
+}
 
-const CreateChannelModal = ({ type, onClose }: { type: "text" | "voice", onClose: () => void }) => {
+const toChannel = (c: { id: string; name: string; type: "TEXT" | "VOICE" }): ChannelData => ({
+    id: c.id,
+    name: c.name,
+    type: c.type.toLowerCase() as "text" | "voice"
+})
+
+const CreateChannelModal = ({
+    serverId,
+    type,
+    onClose,
+    onCreated
+}: {
+    serverId: string
+    type: "text" | "voice"
+    onClose: () => void
+    onCreated: (channel: ChannelData) => void
+}) => {
     const [name, setName] = useState("")
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+
+    const handleCreate = async () => {
+        if (!name.trim() || loading) return
+        setLoading(true)
+        setError("")
+        try {
+            const res = await api.post(`/servers/${serverId}/channels`, {
+                name: name.trim(),
+                type: type.toUpperCase()
+            })
+            onCreated(toChannel(res.data))
+            onClose()
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to create channel")
+        } finally {
+            setLoading(false)
+        }
+    }
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
@@ -37,9 +75,12 @@ const CreateChannelModal = ({ type, onClose }: { type: "text" | "voice", onClose
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                         placeholder={type === "text" ? "new-channel" : "General Voice"}
+                        autoFocus
                         className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
                     />
+                    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
                 </div>
 
                 <div className="flex flex-row gap-2">
@@ -50,10 +91,11 @@ const CreateChannelModal = ({ type, onClose }: { type: "text" | "voice", onClose
                         Cancel
                     </button>
                     <button
-                        onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition"
+                        onClick={handleCreate}
+                        disabled={!name.trim() || loading}
+                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Create
+                        {loading ? "Creating..." : "Create"}
                     </button>
                 </div>
             </div>
@@ -63,13 +105,49 @@ const CreateChannelModal = ({ type, onClose }: { type: "text" | "voice", onClose
 
 const ChannelList = () => {
     const [modal, setModal] = useState<"text" | "voice" | null>(null)
+    const [channels, setChannels] = useState<ChannelData[]>([])
+
+    const selectedServer = useStore((s) => s.selectedServer)
+    const setSelectedChannel = useStore((s) => s.setSelectedChannel)
+
+    useEffect(() => {
+        if (!selectedServer) return
+
+        let cancelled = false
+        setChannels([])
+
+        api.get(`/servers/${selectedServer.id}/channels`)
+            .then((res) => {
+                if (cancelled) return 
+                const list: ChannelData[] = res.data.map(toChannel)
+                setChannels(list)
+
+                const firstText = list.find((c) => c.type === "text")
+                if (firstText) setSelectedChannel(firstText)
+            })
+            .catch((err) => console.error(err))
+
+        return () => { cancelled = true }
+    }, [selectedServer?.id])
+
+    if (!selectedServer) return null
+
+    const textChannels = channels.filter((c) => c.type === "text")
+    const voiceChannels = channels.filter((c) => c.type === "voice")
 
     return (
         <>
-            {modal && <CreateChannelModal type={modal} onClose={() => setModal(null)} />}
+            {modal && (
+                <CreateChannelModal
+                    serverId={selectedServer.id}
+                    type={modal}
+                    onClose={() => setModal(null)}
+                    onCreated={(channel) => setChannels((prev) => [...prev, channel])}
+                />
+            )}
             <div className="w-full flex flex-row justify-between items-center">
                 <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 p-1.5 w-[75%]">
-                    <p className="text-sm font-bold truncate w-3/4">long ahh server name</p>
+                    <p className="text-sm font-bold truncate w-3/4">{selectedServer.name}</p>
                     <ChevronRight color="#ffffff" className="h-8" />
                 </div>
                 <div className="p-2.5 flex justify-center items-center hover:bg-gray-700 rounded-xl">
@@ -88,8 +166,8 @@ const ChannelList = () => {
                             <Plus size={18} />
                         </button>
                     </div>
-                    {textChannels.map((channel, index) => (
-                        <ChannelItem key={index} id={String(index)} name={channel} type="text" />
+                    {textChannels.map((channel) => (
+                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="text" />
                     ))}
                 </div>
                 <div className="mt-4">
@@ -102,8 +180,8 @@ const ChannelList = () => {
                             <Plus size={18} />
                         </button>
                     </div>
-                    {voiceChannels.map((channel, index) => (
-                        <ChannelItem key={index} id={String(index)} name={channel.name} type="voice" users={channel.users} />
+                    {voiceChannels.map((channel) => (
+                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="voice" />
                     ))}
                 </div>
             </div>
