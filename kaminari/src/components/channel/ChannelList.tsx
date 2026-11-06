@@ -30,7 +30,6 @@ const CreateChannelModal = ({
     const [name, setName] = useState("")
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
-
     const handleCreate = async () => {
         if (!name.trim() || loading) return
         setLoading(true)
@@ -109,7 +108,7 @@ const ChannelList = () => {
 
     const selectedServer = useStore((s) => s.selectedServer)
     const setSelectedChannel = useStore((s) => s.setSelectedChannel)
-
+    const selectedChannel = useStore((s) => s.selectedChannel)
     useEffect(() => {
         if (!selectedServer) return
 
@@ -118,7 +117,7 @@ const ChannelList = () => {
 
         api.get(`/servers/${selectedServer.id}/channels`)
             .then((res) => {
-                if (cancelled) return 
+                if (cancelled) return
                 const list: ChannelData[] = res.data.map(toChannel)
                 setChannels(list)
 
@@ -129,6 +128,19 @@ const ChannelList = () => {
 
         return () => { cancelled = true }
     }, [selectedServer?.id])
+
+    const handleRenamed = (id: string, name: string) => {
+        setChannels((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)))
+        if (selectedChannel?.id === id) setSelectedChannel({ ...selectedChannel, name })
+    }
+
+    const handleDeleted = (id: string) => {
+        const rest = channels.filter((c) => c.id !== id)
+        setChannels(rest)
+        if (selectedChannel?.id === id) {
+            setSelectedChannel(rest.find((c) => c.type === "text") ?? null)
+        }
+    }
 
     if (!selectedServer) return null
 
@@ -167,8 +179,8 @@ const ChannelList = () => {
                         </button>
                     </div>
                     {textChannels.map((channel) => (
-                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="text" />
-                    ))}
+                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="text"
+                            onRenamed={handleRenamed} onDeleted={handleDeleted} />                    ))}
                 </div>
                 <div className="mt-4">
                     <div className="w-full flex flex-row justify-between p-2">
@@ -181,8 +193,8 @@ const ChannelList = () => {
                         </button>
                     </div>
                     {voiceChannels.map((channel) => (
-                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="voice" />
-                    ))}
+                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="voice"
+                            onRenamed={handleRenamed} onDeleted={handleDeleted} />                    ))}
                 </div>
             </div>
         </>
