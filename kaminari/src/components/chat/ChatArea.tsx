@@ -1,37 +1,94 @@
-import { Send, UsersRound, ScrollText, Search } from "lucide-react";
+import { UsersRound, ScrollText, Search } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import MembersList from '../members/MembersList';
+import Message, { type ChatMessage } from "./Message";
+import MessageInput from "./MessageInput";
+import { useStore } from "../../store/useStore";
+import { api } from "../../lib/api";
+import { socket } from "../../lib/socket"
 
 interface ChatAreaProps {
     isDM?: boolean
 }
 
-const messages = [
-    { id: 1, username: "dali", content: "yo so i was thinking about the architecture for the app and i think we should go with a microservices approach but then again for our scale it might be overkill because we literally have like 5 users and spinning up multiple services just adds unnecessary complexity and deployment headaches so maybe a monolith is actually the right call here", time: "8:45 PM" },
-    { id: 2, username: "ryuk", content: "bro just build it and stop overthinking", time: "8:46 PM" },
-    { id: 3, username: "kira", content: "yeah honestly microservices for 5 users is insane lmao", time: "8:46 PM" },
-    { id: 4, username: "dali", content: "you're right honestly", time: "8:47 PM" },
-    { id: 5, username: "ryuk", content: "just ship it", time: "8:47 PM" },
-    { id: 6, username: "kira", content: "also can we please add dark mode i'm going blind", time: "8:48 PM" },
-    { id: 7, username: "dali", content: "bro it's already dark mode what are you on about", time: "8:48 PM" },
-    { id: 8, username: "kira", content: "DARKER", time: "8:49 PM" },
-    { id: 9, username: "ryuk", content: "💀", time: "8:49 PM" },
-    { id: 10, username: "dali", content: "ok one more thing i was also thinking about using websockets for real time but then i saw some people using server sent events and apparently for a chat app websockets are still the way to go especially since we need bidirectional communication for typing indicators and presence", time: "8:52 PM" },
-    { id: 11, username: "ryuk", content: "bro i said stop overthinking", time: "8:52 PM" },
-    { id: 12, username: "dali", content: "this is valid though", time: "8:53 PM" },
-    { id: 13, username: "kira", content: "just use socket.io and call it a day", time: "8:53 PM" },
-    { id: 14, username: "dali", content: "yeah that's what i'm doing", time: "8:54 PM" },
-    { id: 15, username: "ryuk", content: "so why were you overthinking it", time: "8:54 PM" },
-]
-
 const ChatArea = ({ isDM }: ChatAreaProps) => {
+    const selectedChannel = useStore((s) => s.selectedChannel)
+    const channelId = isDM ? undefined : selectedChannel?.id
+
+    const [messages, setMessages] = useState<ChatMessage[]>([])
+    const [loading, setLoading] = useState(false)
+    const bottomRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        setMessages([])
+        if (!channelId) return
+
+        let cancelled = false
+        setLoading(true)
+
+        api.get(`/channels/${channelId}/messages`)
+            .then((res) => { if (!cancelled) setMessages(res.data) })
+            .catch((err) => console.error(err))
+            .finally(() => { if (!cancelled) setLoading(false) })
+
+        return () => { cancelled = true }
+    }, [channelId])
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView()
+    }, [messages])
+
+    useEffect(() => {
+        if (!channelId) return
+
+        type Live = ChatMessage & { channelId: string }
+
+        const join = () => socket.emit("channel:join", channelId)
+        join()
+        socket.on("connect", join)
+
+        const onNew = (msg: Live) => {
+            if (msg.channelId !== channelId) return
+            setMessages((prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
+        }
+
+        const onUpdate = (msg: { id: string; content: string; channelId: string }) => {
+            if (msg.channelId !== channelId) return
+            setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, content: msg.content } : m))
+        }
+
+        const onDelete = (data: { id: string; channelId: string }) => {
+            if (data.channelId !== channelId) return
+            setMessages((prev) => prev.filter((m) => m.id !== data.id))
+        }
+
+        socket.on("message:new", onNew)
+        socket.on("message:update", onUpdate)
+        socket.on("message:delete", onDelete)
+
+        return () => {
+            socket.emit("channel:leave", channelId)
+            socket.off("connect", join)
+            socket.off("message:new", onNew)
+            socket.off("message:update", onUpdate)
+            socket.off("message:delete", onDelete)
+        }
+    }, [channelId])
+
+    const handleSend = async (content: string) => {
+        if (!channelId) return
+        const res = await api.post(`/channels/${channelId}/messages`, { content })
+        setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data])
+    }
+
+    const title = isDM ? "Direct Message" : selectedChannel?.name ?? "No channel"
+
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
             <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2 shrink-0">
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
                     <ScrollText size={20} color="#ffffff" />
-                    <p className="text-white text-sm">
-                        {isDM ? "Direct Message" : "Channel name"}
-                    </p>
+                    <p className="text-white text-sm">{title}</p>
                 </div>
                 <div className="flex items-center gap-4">
                     {!isDM && (
@@ -55,46 +112,28 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                     <div className="flex-1 overflow-y-auto no-scrollbar px-4">
                         <div className="flex flex-col justify-center items-center py-6">
                             <p className="text-3xl w-[50%] text-center p-2">
-                                {isDM ? "Start of your DM" : "Welcome to channel name"}
+                                {isDM ? "Start of your DM" : `Welcome to #${selectedChannel?.name ?? ""}`}
                             </p>
                             <p className="text-xl w-[50%] text-center text-gray-400">
-                                {isDM ? "Just the two of you" : "abdaw tchaikhou"}
+                                {isDM ? "Just the two of you" : "This is the start of the channel"}
                             </p>
                         </div>
-                        <div className="flex flex-row items-center gap-2 py-2">
-                            <div className="flex-1 h-px bg-gray-500"></div>
-                            <p className="text-xs text-gray-500 whitespace-nowrap">25 october 2025</p>
-                            <div className="flex-1 h-px bg-gray-500"></div>
-                        </div>
+
+                        {loading && <p className="text-center text-gray-500 text-sm py-4">Loading...</p>}
+
                         <div className="flex flex-col gap-4 pb-4">
                             {messages.map((msg) => (
-                                <div key={msg.id} className="flex flex-row">
-                                    <div className="w-16 shrink-0">
-                                        <div className="h-10 w-10 rounded-full bg-gray-600"></div>
-                                    </div>
-                                    <div className="flex flex-col gap-0.5 py-0.5">
-                                        <div className="flex flex-row items-baseline gap-2">
-                                            <p className="text-sm font-semibold">{msg.username}</p>
-                                            <p className="text-xs text-gray-500">today at {msg.time}</p>
-                                        </div>
-                                        <p className="text-sm text-gray-300 leading-relaxed">{msg.content}</p>
-                                    </div>
-                                </div>
+                                <Message key={msg.id} message={msg} />
                             ))}
                         </div>
+                        <div ref={bottomRef} />
                     </div>
-                    <div className="px-4 py-3 shrink-0">
-                        <div className="flex flex-row items-center gap-2 bg-gray-700 rounded-xl px-4 py-3">
-                            <input
-                                type="text"
-                                placeholder={isDM ? "Message user" : "Message #general"}
-                                className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500"
-                            />
-                            <button className="text-gray-400 hover:text-indigo-400 transition">
-                                <Send size={18} />
-                            </button>
-                        </div>
-                    </div>
+
+                    <MessageInput
+                        placeholder={isDM ? "Message user" : `Message #${selectedChannel?.name ?? ""}`}
+                        disabled={!channelId}
+                        onSend={handleSend}
+                    />
                 </div>
                 {!isDM && <MembersList />}
             </div>

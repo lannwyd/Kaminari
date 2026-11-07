@@ -2,13 +2,16 @@ import ChatArea from "../components/chat/ChatArea";
 import ServerList from "../components/server/ServerList";
 import ChannelList from '../components/channel/ChannelList';
 import DmsList from '../components/User/DmsList';
-import  FriendsList  from "../components/User/FriendsList";
+import FriendsList from "../components/User/FriendsList";
 import { FriendRequest } from "../components/User/FriendRequest";
 import VoiceChat from "../components/channel/VoiceChannel";
 import MiniProfile from '../components/User/Profile';
 import { useStore } from "../store/useStore";
+import { useSocketConnection } from "../hooks/useSocketConnection";
 
 export default function Main() {
+    useSocketConnection()
+
     const { view, selectedServer } = useStore()
 
     return (
