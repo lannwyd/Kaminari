@@ -16,7 +16,7 @@ interface Channel {
 interface User {
     id: string
     username: string
-    avatar?: string
+    avatar?: string | null
 }
 
 interface AppState {

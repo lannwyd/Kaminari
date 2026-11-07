@@ -1,11 +1,16 @@
 import { UsersRound, Plus } from "lucide-react"
+import { useEffect } from "react"
 import { useStore } from "../../store/useStore"
+import { useDms } from "../../store/useDms"
 
 const DmsList = () => {
     const openDM = useStore((s) => s.openDM)
+    const view = useStore((s) => s.view)
+    const selectedDM = useStore((s) => s.selectedDM)
+    const conversations = useDms((s) => s.conversations)
+    const load = useDms((s) => s.load)
 
-    const handleClick = (i: number) => openDM({ id: String(i), username: `user_${i}` })
-
+    useEffect(() => { load() }, [])
 
     return (
         <>
@@ -17,19 +22,35 @@ const DmsList = () => {
 
             <div className="w-full flex flex-row items-center justify-between px-2 shrink-0">
                 <p className="text-sm">Direct Messages</p>
-                <Plus size={16} className="hover:text-white hover:cursor-pointer"/>
+                <Plus size={16} className="hover:text-white hover:cursor-pointer" />
             </div>
+
             <div id="friends-list" className="flex-1 min-h-0 overflow-y-auto no-scrollbar w-full pt-1">
-                {Array.from({ length: 20 }).map((_, i) => (
-                    <div
-                        key={i}
-                        onClick={() => handleClick(i)}
-                        className="w-full flex flex-row hover:bg-gray-700 hover:cursor-pointer rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2"
-                    >
-                        <div className="bg-white rounded-[50%] w-8 h-8 shrink-0"></div>
-                        <p className="truncate">User name</p>
-                    </div>
-                ))}
+                {conversations.length === 0 && (
+                    <p className="text-xs text-gray-500 text-center mt-4 px-2">
+                        No conversations yet. Click a friend to say hi.
+                    </p>
+                )}
+
+                {conversations.map(({ user, lastMessage }) => {
+                    const active = view === "dm" && selectedDM?.id === user.id
+                    return (
+                        <div
+                            key={user.id}
+                            onClick={() => openDM({ id: user.id, username: user.username, avatar: user.avatar })}
+                            className={`w-full flex flex-row hover:bg-gray-700 hover:cursor-pointer rounded-lg py-1.5 px-2 items-center justify-start gap-2 mt-2 ${active ? "bg-gray-700" : ""}`}
+                        >
+                            {user.avatar
+                                ? <img src={user.avatar} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                                : <div className="bg-white rounded-[50%] w-8 h-8 shrink-0"></div>
+                            }
+                            <div className="min-w-0">
+                                <p className="truncate text-sm text-white">{user.username}</p>
+                                <p className="truncate text-xs text-gray-500">{lastMessage.content}</p>
+                            </div>
+                        </div>
+                    )
+                })}
             </div>
         </>
     )
