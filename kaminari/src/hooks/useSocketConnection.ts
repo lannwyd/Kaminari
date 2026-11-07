@@ -3,6 +3,7 @@ import { socket } from "../lib/socket"
 import { usePresence } from "../store/usePresence"
 import { useDms, type DirectMessage } from "../store/useDms"
 import { useAuth } from "../store/useAuth"
+import { resetAllStores } from "../lib/resetStores"
 
 export const useSocketConnection = () => {
     useEffect(() => {
@@ -31,7 +32,7 @@ export const useSocketConnection = () => {
             socket.off("disconnect", clear)
             socket.off("dm:new", onDm)
             socket.disconnect()
-            clear()
+            resetAllStores()
         }
     }, [])
 }

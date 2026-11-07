@@ -1,11 +1,13 @@
-import { UsersRound, ScrollText, Search } from "lucide-react";
+import { UsersRound, ScrollText, Search, AtSign } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import MembersList from '../members/MembersList';
 import Message, { type ChatMessage } from "./Message";
 import MessageInput from "./MessageInput";
 import { useStore } from "../../store/useStore";
+import { useAuth } from "../../store/useAuth";
 import { api } from "../../lib/api";
 import { socket } from "../../lib/socket"
+import type { DirectMessage } from "../../store/useDms";
 
 interface ChatAreaProps {
     isDM?: boolean
@@ -13,11 +15,27 @@ interface ChatAreaProps {
 
 const ChatArea = ({ isDM }: ChatAreaProps) => {
     const selectedChannel = useStore((s) => s.selectedChannel)
+    const selectedDM = useStore((s) => s.selectedDM)
+    const me = useAuth((s) => s.user)
+
     const channelId = isDM ? undefined : selectedChannel?.id
+    const dmUserId = isDM ? selectedDM?.id : undefined
 
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [loading, setLoading] = useState(false)
     const bottomRef = useRef<HTMLDivElement>(null)
+
+    const toChatMessage = (m: DirectMessage): ChatMessage => {
+        const mine = m.senderId === me?.id
+        return {
+            id: m.id,
+            content: m.content,
+            createdAt: m.createdAt,
+            user: mine
+                ? { id: me!.id, username: me!.username, avatar: me!.avatar }
+                : { id: selectedDM!.id, username: selectedDM!.username, avatar: selectedDM!.avatar }
+        }
+    }
 
     useEffect(() => {
         setMessages([])
@@ -33,6 +51,23 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
         return () => { cancelled = true }
     }, [channelId])
+
+    useEffect(() => {
+        if (!dmUserId) return
+        setMessages([])
+
+        let cancelled = false
+        setLoading(true)
+
+        api.get(`/users/${dmUserId}/messages`)
+            .then((res) => {
+                if (!cancelled) setMessages((res.data as DirectMessage[]).map(toChatMessage))
+            })
+            .catch((err) => console.error(err))
+            .finally(() => { if (!cancelled) setLoading(false) })
+
+        return () => { cancelled = true }
+    }, [dmUserId])
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView()
@@ -75,19 +110,41 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         }
     }, [channelId])
 
+    useEffect(() => {
+        if (!dmUserId) return
+
+        const onDm = (m: DirectMessage) => {
+            const belongs =
+                (m.senderId === dmUserId && m.receiverId === me?.id) ||
+                (m.senderId === me?.id && m.receiverId === dmUserId)
+            if (!belongs) return
+            setMessages((prev) => prev.some((x) => x.id === m.id) ? prev : [...prev, toChatMessage(m)])
+        }
+
+        socket.on("dm:new", onDm)
+        return () => { socket.off("dm:new", onDm) }
+    }, [dmUserId])
+
     const handleSend = async (content: string) => {
-        if (!channelId) return
-        const res = await api.post(`/channels/${channelId}/messages`, { content })
-        setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data])
+        if (channelId) {
+            const res = await api.post(`/channels/${channelId}/messages`, { content })
+            setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data])
+        } else if (dmUserId) {
+            const res = await api.post(`/users/${dmUserId}/messages`, { content })
+            setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, toChatMessage(res.data)])
+        }
     }
 
-    const title = isDM ? "Direct Message" : selectedChannel?.name ?? "No channel"
+    const title = isDM ? selectedDM?.username ?? "Direct Message" : selectedChannel?.name ?? "No channel"
 
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
             <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2 shrink-0">
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
-                    <ScrollText size={20} color="#ffffff" />
+                    {isDM
+                        ? <AtSign size={20} color="#ffffff" />
+                        : <ScrollText size={20} color="#ffffff" />
+                    }
                     <p className="text-white text-sm">{title}</p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -112,10 +169,10 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                     <div className="flex-1 overflow-y-auto no-scrollbar px-4">
                         <div className="flex flex-col justify-center items-center py-6">
                             <p className="text-3xl w-[50%] text-center p-2">
-                                {isDM ? "Start of your DM" : `Welcome to #${selectedChannel?.name ?? ""}`}
+                                {isDM ? selectedDM?.username ?? "" : `Welcome to #${selectedChannel?.name ?? ""}`}
                             </p>
                             <p className="text-xl w-[50%] text-center text-gray-400">
-                                {isDM ? "Just the two of you" : "This is the start of the channel"}
+                                {isDM ? "This is the start of your conversation" : "This is the start of the channel"}
                             </p>
                         </div>
 
@@ -130,8 +187,8 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                     </div>
 
                     <MessageInput
-                        placeholder={isDM ? "Message user" : `Message #${selectedChannel?.name ?? ""}`}
-                        disabled={!channelId}
+                        placeholder={isDM ? `Message @${selectedDM?.username ?? ""}` : `Message #${selectedChannel?.name ?? ""}`}
+                        disabled={!channelId && !dmUserId}
                         onSend={handleSend}
                     />
                 </div>

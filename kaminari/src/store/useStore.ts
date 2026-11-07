@@ -37,6 +37,7 @@ interface AppState {
     openDM: (user: User) => void
     joinVoiceChannel: (channel: Channel) => void
     leaveVoiceChannel: () => void
+    reset: () => void
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -76,5 +77,14 @@ export const useStore = create<AppState>((set) => ({
     leaveVoiceChannel: () => set({
         inVoiceChannel: null,
         view: "channel"
+    }),
+    
+    reset: () => set({
+        view: "friends",
+        selectedServer: null,
+        selectedChannel: null,
+        selectedDM: null,
+        inVoiceChannel: null,
+        servers: []
     }),
 }))
