@@ -3,8 +3,9 @@ import { Plus, X } from "lucide-react"
 import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
 import { api } from "../../lib/api"
+import JoinServerModal from "./JoinServerModal"
 
-const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
+const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: () => void }) => {
     const [name, setName] = useState("")
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
@@ -25,6 +26,7 @@ const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
             setLoading(false)
         }
     }
+
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
             <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
@@ -71,13 +73,20 @@ const CreateServerModal = ({ onClose }: { onClose: () => void }) => {
                         {loading ? "Creating..." : "Create"}
                     </button>
                 </div>
+
+                <button
+                    onClick={onJoin}
+                    className="text-xs text-gray-400 hover:text-white text-center transition"
+                >
+                    Have an invite code? Join a server
+                </button>
             </div>
         </div>
     )
 }
 
 const ServerList = () => {
-    const [createOpen, setCreateOpen] = useState(false)
+    const [modal, setModal] = useState<"create" | "join" | null>(null)
     const { servers, setServers, setSelectedServer, setView } = useStore()
 
     useEffect(() => {
@@ -88,7 +97,11 @@ const ServerList = () => {
 
     return (
         <>
-            {createOpen && <CreateServerModal onClose={() => setCreateOpen(false)} />}
+            {modal === "create" && (
+                <CreateServerModal onClose={() => setModal(null)} onJoin={() => setModal("join")} />
+            )}
+            {modal === "join" && <JoinServerModal onClose={() => setModal(null)} />}
+
             <div className="w-16 flex flex-col items-center py-2 gap-2">
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
@@ -112,7 +125,7 @@ const ServerList = () => {
                 </div>
                 <div className="p-px w-[60%] bg-gray-700"></div>
                 <button
-                    onClick={() => setCreateOpen(true)}
+                    onClick={() => setModal("create")}
                     className="flex items-center justify-center bg-gray-700 hover:cursor-pointer hover:bg-green-600 p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
                 >
                     <Plus size={20} className="text-green-400 group-hover:text-white transition" />

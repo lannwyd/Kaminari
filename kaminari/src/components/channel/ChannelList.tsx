@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import ChannelItem from "./ChannelItem";
 import { useStore } from "../../store/useStore";
 import { api } from "../../lib/api";
+import InviteModal from "../server/InviteModal";
 
 interface ChannelData {
     id: string
@@ -105,6 +106,7 @@ const CreateChannelModal = ({
 const ChannelList = () => {
     const [modal, setModal] = useState<"text" | "voice" | null>(null)
     const [channels, setChannels] = useState<ChannelData[]>([])
+    const [inviteOpen, setInviteOpen] = useState(false)
 
     const selectedServer = useStore((s) => s.selectedServer)
     const setSelectedChannel = useStore((s) => s.setSelectedChannel)
@@ -157,12 +159,23 @@ const ChannelList = () => {
                     onCreated={(channel) => setChannels((prev) => [...prev, channel])}
                 />
             )}
+            {inviteOpen && (
+                <InviteModal
+                    serverId={selectedServer.id}
+                    serverName={selectedServer.name}
+                    onClose={() => setInviteOpen(false)}
+                />
+            )}
             <div className="w-full flex flex-row justify-between items-center">
                 <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 p-1.5 w-[75%]">
                     <p className="text-sm font-bold truncate w-3/4">{selectedServer.name}</p>
                     <ChevronRight color="#ffffff" className="h-8" />
                 </div>
-                <div className="p-2.5 flex justify-center items-center hover:bg-gray-700 rounded-xl">
+                <div
+                    onClick={() => setInviteOpen(true)}
+                    title="Invite people"
+                    className="p-2.5 flex justify-center items-center hover:bg-gray-700 hover:cursor-pointer rounded-xl"
+                >
                     <UserRoundPlus color="#ffffff" />
                 </div>
             </div>
