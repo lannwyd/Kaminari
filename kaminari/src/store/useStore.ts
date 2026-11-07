@@ -33,7 +33,8 @@ interface AppState {
 
     setView: (view: View) => void
     setSelectedServer: (server: Server | null) => void
-    setSelectedChannel: (channel: Channel | null) => void    openDM: (user: User) => void
+    setSelectedChannel: (channel: Channel | null) => void
+    openDM: (user: User) => void
     joinVoiceChannel: (channel: Channel) => void
     leaveVoiceChannel: () => void
 }

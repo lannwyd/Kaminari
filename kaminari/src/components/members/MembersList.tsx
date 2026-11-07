@@ -1,14 +1,50 @@
-import { Copy, UserRoundPlus, X } from "lucide-react";
-import { useState } from "react";
+import { Copy, Check, UserRoundPlus, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useStore } from "../../store/useStore";
+import { useAuth } from "../../store/useAuth";
+import { usePresence } from "../../store/usePresence";
+import { api } from "../../lib/api";
 
 interface Member {
-    id: number
-    username: string
-    role: string
-    online: boolean
+    id: string
+    role: "ADMIN" | "MEMBER"
+    user: { id: string; username: string; avatar?: string | null }
 }
 
-const MemberProfile = ({ member, onClose }: { member: Member, onClose: () => void }) => {
+const Avatar = ({ src, size, faded }: { src?: string | null; size: string; faded?: boolean }) =>
+    src
+        ? <img src={src} alt="" className={`${size} rounded-full object-cover ${faded ? "opacity-50" : ""}`} />
+        : <div className={`${size} rounded-full bg-gray-600 ${faded ? "opacity-50" : ""}`} />
+
+const MemberProfile = ({ member, online, isMe, onClose }: {
+    member: Member
+    online: boolean
+    isMe: boolean
+    onClose: () => void
+}) => {
+    const [copied, setCopied] = useState(false)
+    const [request, setRequest] = useState<"idle" | "sending" | "sent">("idle")
+    const [error, setError] = useState("")
+
+    const handleCopy = async () => {
+        await navigator.clipboard.writeText(member.user.id)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1500)
+    }
+
+    const handleFriendRequest = async () => {
+        if (request !== "idle") return
+        setRequest("sending")
+        setError("")
+        try {
+            await api.post("/friends", { username: member.user.username })
+            setRequest("sent")
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to send request")
+            setRequest("idle")
+        }
+    }
+
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
             <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
@@ -21,84 +57,101 @@ const MemberProfile = ({ member, onClose }: { member: Member, onClose: () => voi
 
                 <div className="flex flex-col items-center gap-2">
                     <div className="relative">
-                        <div className="w-20 h-20 rounded-full bg-gray-600" />
-                        <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-gray-900 ${member.online ? "bg-green-500" : "bg-gray-500"}`} />
+                        <Avatar src={member.user.avatar} size="w-20 h-20" />
+                        <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-gray-900 ${online ? "bg-green-500" : "bg-gray-500"}`} />
                     </div>
-                    <p className="text-white font-semibold text-lg">{member.username}</p>
+                    <p className="text-white font-semibold text-lg">{member.user.username}</p>
                     <p className="text-xs text-gray-500 uppercase">{member.role}</p>
-                    <p className={`text-xs ${member.online ? "text-green-400" : "text-gray-500"}`}>
-                        {member.online ? "Online" : "Offline"}
+                    <p className={`text-xs ${online ? "text-green-400" : "text-gray-500"}`}>
+                        {online ? "Online" : "Offline"}
                     </p>
                 </div>
 
                 <div className="flex flex-col gap-2 pt-2 border-t border-gray-700">
                     <button
-                        onClick={() => navigator.clipboard.writeText(`${member.username}#${member.id}`)}
+                        onClick={handleCopy}
                         className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 text-gray-300 text-sm w-full"
                     >
-                        <Copy size={14} /> Copy User ID
+                        {copied ? <Check size={14} /> : <Copy size={14} />}
+                        {copied ? "Copied" : "Copy User ID"}
                     </button>
-                    <button className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-indigo-600/20 text-indigo-400 text-sm w-full">
-                        <UserRoundPlus size={14} /> Send Friend Request
-                    </button>
+
+                    {!isMe && (
+                        <button
+                            onClick={handleFriendRequest}
+                            disabled={request !== "idle"}
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-indigo-600/20 text-indigo-400 text-sm w-full disabled:opacity-60"
+                        >
+                            <UserRoundPlus size={14} />
+                            {request === "sent" ? "Request sent" : request === "sending" ? "Sending..." : "Send Friend Request"}
+                        </button>
+                    )}
+                    {error && <p className="text-red-400 text-xs">{error}</p>}
                 </div>
             </div>
         </div>
     )
 }
 
+const MemberRow = ({ member, online, onClick }: { member: Member; online: boolean; onClick: () => void }) => (
+    <div
+        onClick={onClick}
+        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 cursor-pointer"
+    >
+        <div className="relative shrink-0">
+            <Avatar src={member.user.avatar} size="w-8 h-8" faded={!online} />
+            <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-800 ${online ? "bg-green-500" : "bg-gray-500"}`} />
+        </div>
+        <div className="min-w-0">
+            <p className={`text-xs font-medium truncate ${online ? "text-white" : "text-gray-500"}`}>{member.user.username}</p>
+            <p className={`text-xs ${online ? "text-gray-500" : "text-gray-600"}`}>{member.role}</p>
+        </div>
+    </div>
+)
+
 const MembersList = () => {
+    const serverId = useStore((s) => s.selectedServer?.id)
+    const onlineIds = usePresence((s) => s.onlineIds)
+    const myId = useAuth((s) => s.user?.id)
+
+    const [members, setMembers] = useState<Member[]>([])
     const [selected, setSelected] = useState<Member | null>(null)
 
-    const members = [
-        { id: 1, username: "dali", role: "ADMIN", online: true },
-        { id: 2, username: "ryuk", role: "MEMBER", online: true },
-        { id: 3, username: "kira", role: "MEMBER", online: false },
-        { id: 4, username: "L", role: "MEMBER", online: false },
-        { id: 5, username: "near", role: "MEMBER", online: true },
-    ]
+    useEffect(() => {
+        setMembers([])
+        if (!serverId) return
 
-    const online = members.filter(m => m.online)
-    const offline = members.filter(m => !m.online)
+        let cancelled = false
+        api.get(`/servers/${serverId}/members`)
+            .then((res) => { if (!cancelled) setMembers(res.data) })
+            .catch((err) => console.error(err))
+
+        return () => { cancelled = true }
+    }, [serverId])
+
+    const isOnline = (m: Member) => onlineIds.includes(m.user.id)
+    const online = members.filter(isOnline)
+    const offline = members.filter((m) => !isOnline(m))
 
     return (
         <>
-            {selected && <MemberProfile member={selected} onClose={() => setSelected(null)} />}
+            {selected && (
+                <MemberProfile
+                    member={selected}
+                    online={isOnline(selected)}
+                    isMe={selected.user.id === myId}
+                    onClose={() => setSelected(null)}
+                />
+            )}
             <div className="w-44 flex flex-col overflow-y-auto no-scrollbar border-l border-gray-700 p-2">
                 <p className="text-xs text-gray-500 uppercase font-semibold px-2 mb-2">Online — {online.length}</p>
-                {online.map((member) => (
-                    <div
-                        key={member.id}
-                        onClick={() => setSelected(member)}
-                        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 cursor-pointer"
-                    >
-                        <div className="relative shrink-0">
-                            <div className="w-8 h-8 rounded-full bg-gray-600" />
-                            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-gray-800" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-medium text-white truncate">{member.username}</p>
-                            <p className="text-xs text-gray-500">{member.role}</p>
-                        </div>
-                    </div>
+                {online.map((m) => (
+                    <MemberRow key={m.id} member={m} online onClick={() => setSelected(m)} />
                 ))}
 
                 <p className="text-xs text-gray-500 uppercase font-semibold px-2 mt-4 mb-2">Offline — {offline.length}</p>
-                {offline.map((member) => (
-                    <div
-                        key={member.id}
-                        onClick={() => setSelected(member)}
-                        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 cursor-pointer"
-                    >
-                        <div className="relative shrink-0">
-                            <div className="w-8 h-8 rounded-full bg-gray-600 opacity-50" />
-                            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-gray-500 border-2 border-gray-800" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-medium text-gray-500 truncate">{member.username}</p>
-                            <p className="text-xs text-gray-600">{member.role}</p>
-                        </div>
-                    </div>
+                {offline.map((m) => (
+                    <MemberRow key={m.id} member={m} online={false} onClick={() => setSelected(m)} />
                 ))}
             </div>
         </>
