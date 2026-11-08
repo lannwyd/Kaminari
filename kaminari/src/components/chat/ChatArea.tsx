@@ -8,6 +8,8 @@ import { useAuth } from "../../store/useAuth";
 import { api } from "../../lib/api";
 import { socket } from "../../lib/socket"
 import type { DirectMessage } from "../../store/useDms";
+import { usePermissions } from "../../hooks/usePermissions";
+
 
 interface ChatAreaProps {
     isDM?: boolean
@@ -17,12 +19,15 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const selectedChannel = useStore((s) => s.selectedChannel)
     const selectedDM = useStore((s) => s.selectedDM)
     const me = useAuth((s) => s.user)
+    const { isAdmin } = usePermissions()
+
 
     const channelId = isDM ? undefined : selectedChannel?.id
     const dmUserId = isDM ? selectedDM?.id : undefined
 
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [loading, setLoading] = useState(false)
+    const [editingId, setEditingId] = useState<string | null>(null)
     const bottomRef = useRef<HTMLDivElement>(null)
 
     const toChatMessage = (m: DirectMessage): ChatMessage => {
@@ -39,6 +44,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     useEffect(() => {
         setMessages([])
+        setEditingId(null)
         if (!channelId) return
 
         let cancelled = false
@@ -55,6 +61,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     useEffect(() => {
         if (!dmUserId) return
         setMessages([])
+        setEditingId(null)
 
         let cancelled = false
         setLoading(true)
@@ -74,6 +81,15 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     }, [messages])
 
     useEffect(() => {
+        if (!editingId) return
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setEditingId(null)
+        }
+        window.addEventListener("keydown", onKeyDown)
+        return () => window.removeEventListener("keydown", onKeyDown)
+    }, [editingId])
+
+    useEffect(() => {
         if (!channelId) return
 
         type Live = ChatMessage & { channelId: string }
@@ -87,14 +103,17 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
             setMessages((prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
         }
 
-        const onUpdate = (msg: { id: string; content: string; channelId: string }) => {
+        const onUpdate = (msg: { id: string; content: string; updatedAt: string; channelId: string }) => {
             if (msg.channelId !== channelId) return
-            setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, content: msg.content } : m))
+            setMessages((prev) => prev.map((m) =>
+                m.id === msg.id ? { ...m, content: msg.content, updatedAt: msg.updatedAt } : m
+            ))
         }
 
         const onDelete = (data: { id: string; channelId: string }) => {
             if (data.channelId !== channelId) return
             setMessages((prev) => prev.filter((m) => m.id !== data.id))
+            setEditingId((prev) => (prev === data.id ? null : prev))
         }
 
         socket.on("message:new", onNew)
@@ -133,6 +152,24 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
             const res = await api.post(`/users/${dmUserId}/messages`, { content })
             setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, toChatMessage(res.data)])
         }
+    }
+
+    const handleEdit = async (id: string, content: string) => {
+        const res = await api.patch(`/messages/${id}`, { content })
+        setMessages((prev) => prev.map((m) =>
+            m.id === id ? { ...m, content: res.data.content, updatedAt: res.data.updatedAt } : m
+        ))
+        setEditingId(null)
+    }
+
+    const handleCancelEdit = () => {
+        setEditingId(null)
+    }
+
+    const handleDelete = async (id: string) => {
+        await api.delete(`/messages/${id}`)
+        setMessages((prev) => prev.filter((m) => m.id !== id))
+        if (editingId === id) setEditingId(null)
     }
 
     const title = isDM ? selectedDM?.username ?? "Direct Message" : selectedChannel?.name ?? "No channel"
@@ -179,9 +216,22 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                         {loading && <p className="text-center text-gray-500 text-sm py-4">Loading...</p>}
 
                         <div className="flex flex-col gap-4 pb-4">
-                            {messages.map((msg) => (
-                                <Message key={msg.id} message={msg} />
-                            ))}
+                            {messages.map((msg) => {
+                                const mine = msg.user.id === me?.id
+                                return (
+                                    <Message
+                                        key={msg.id}
+                                        message={msg}
+                                        canEdit={!isDM && mine}
+                                        canDelete={!isDM && (mine || isAdmin)}
+                                        isEditing={editingId === msg.id}
+                                        onStartEdit={() => setEditingId(msg.id)}
+                                        onCancelEdit={handleCancelEdit}
+                                        onEdit={handleEdit}
+                                        onDelete={handleDelete}
+                                    />
+                                )
+                            })}
                         </div>
                         <div ref={bottomRef} />
                     </div>

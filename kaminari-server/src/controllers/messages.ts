@@ -157,6 +157,26 @@ export const updateMessage = async (req: AuthRequest, res: Response) => {
             return
         }
 
+        const [channel] = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.id, message.channelId))
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        const [member] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+        if (!member) {
+            res.status(403).json({ message: 'You are not a member of this server' })
+            return
+        }
+
         const [updated] = await db
             .update(messages)
             .set({ content: content.trim(), updatedAt: new Date() })
@@ -186,7 +206,27 @@ export const deleteMessage = async (req: AuthRequest, res: Response) => {
             return
         }
 
-        if (message.userId !== userId) {
+        const [channel] = await db
+            .select()
+            .from(channels)
+            .where(eq(channels.id, message.channelId))
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        const [member] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
+
+        if (!member) {
+            res.status(403).json({ message: 'You are not a member of this server' })
+            return
+        }
+
+        if (message.userId !== userId && member.role !== 'ADMIN') {
             res.status(403).json({ message: 'You can only delete your own messages' })
             return
         }
