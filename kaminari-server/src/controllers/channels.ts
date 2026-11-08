@@ -3,6 +3,7 @@ import { db } from '../db.js'
 import { channels, serverMembers } from '../schema.js'
 import { eq, and } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getIO } from '../socket.js'
 
 const MAX_NAME_LENGTH = 100
 
@@ -110,6 +111,8 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
             })
             .returning()
 
+        getIO().to(`server:${serverId}`).emit('channel:created', { serverId, channel })
+
         res.status(201).json(channel)
     } catch {
         res.status(500).json({ message: 'Failed to create channel' })
@@ -160,6 +163,11 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
             .where(eq(channels.id, channelId))
             .returning()
 
+        getIO().to(`server:${channel.serverId}`).emit('channel:updated', {
+            serverId: channel.serverId,
+            channel: updated
+        })
+
         res.json(updated)
     } catch {
         res.status(500).json({ message: 'Failed to update channel' })
@@ -192,6 +200,11 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
         }
 
         await db.delete(channels).where(eq(channels.id, channelId))
+
+        getIO().to(`server:${channel.serverId}`).emit('channel:deleted', {
+            serverId: channel.serverId,
+            channelId
+        })
 
         res.json({ message: 'Channel deleted' })
     } catch {

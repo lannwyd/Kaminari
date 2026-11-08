@@ -28,11 +28,22 @@ export const useSocketConnection = () => {
         const onMemberRemoved = (d: { serverId: string; userId: string }) => {
             const myId = useAuth.getState().user?.id
 
+            // somebody else left or was kicked
             if (d.userId !== myId) {
                 useMembers.getState().removeMember(d.serverId, d.userId)
                 return
             }
 
+            // it is me: close the server and remove it from the left bar
+            const app = useStore.getState()
+            if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
+            app.removeServer(d.serverId)
+        }
+
+        const onServerUpdated = (s: { id: string; name: string; icon?: string | null; ownerId?: string }) =>
+            useStore.getState().patchServer(s)
+
+        const onServerDeleted = (d: { serverId: string }) => {
             const app = useStore.getState()
             if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
             app.removeServer(d.serverId)
@@ -49,6 +60,8 @@ export const useSocketConnection = () => {
         socket.on("member:joined", onMemberJoined)
         socket.on("member:role", onMemberRole)
         socket.on("member:removed", onMemberRemoved)
+        socket.on("server:updated", onServerUpdated)
+        socket.on("server:deleted", onServerDeleted)
         socket.on("friend:request", reloadFriends)
         socket.on("friend:accepted", reloadFriends)
         socket.on("friend:removed", reloadFriends)
@@ -64,6 +77,8 @@ export const useSocketConnection = () => {
             socket.off("member:joined", onMemberJoined)
             socket.off("member:role", onMemberRole)
             socket.off("member:removed", onMemberRemoved)
+            socket.off("server:updated", onServerUpdated)
+            socket.off("server:deleted", onServerDeleted)
             socket.off("friend:request", reloadFriends)
             socket.off("friend:accepted", reloadFriends)
             socket.off("friend:removed", reloadFriends)

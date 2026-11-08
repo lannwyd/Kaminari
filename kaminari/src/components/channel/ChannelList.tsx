@@ -1,9 +1,11 @@
-import { UserRoundPlus, ChevronRight, Plus, X, ScrollText, Volume2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { UserRoundPlus, Plus, X, ScrollText, Volume2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import ChannelItem from "./ChannelItem";
 import { useStore } from "../../store/useStore";
 import { api } from "../../lib/api";
+import { socket } from "../../lib/socket";
 import InviteModal from "../server/InviteModal";
+import ServerMenu from "../server/ServerMenu";
 import { useMembers } from "../../store/useMembers";
 import { usePermissions } from "../../hooks/usePermissions";
 
@@ -109,6 +111,8 @@ const ChannelList = () => {
     const [modal, setModal] = useState<"text" | "voice" | null>(null)
     const [channels, setChannels] = useState<ChannelData[]>([])
     const [inviteOpen, setInviteOpen] = useState(false)
+    const channelsRef = useRef<ChannelData[]>([])
+    channelsRef.current = channels
 
     const selectedServer = useStore((s) => s.selectedServer)
     const setSelectedChannel = useStore((s) => s.setSelectedChannel)
@@ -140,6 +144,48 @@ const ChannelList = () => {
         return () => { cancelled = true }
     }, [selectedServer?.id])
 
+    useEffect(() => {
+        if (!selectedServer) return
+        const serverId = selectedServer.id
+
+        const onCreated = (d: { serverId: string; channel: any }) => {
+            if (d.serverId !== serverId) return
+            const c = toChannel(d.channel)
+            setChannels((prev) => prev.some((x) => x.id === c.id) ? prev : [...prev, c])
+        }
+
+        const onUpdated = (d: { serverId: string; channel: any }) => {
+            if (d.serverId !== serverId) return
+            const c = toChannel(d.channel)
+            setChannels((prev) => prev.map((x) => (x.id === c.id ? { ...x, name: c.name } : x)))
+
+            const app = useStore.getState()
+            if (app.selectedChannel?.id === c.id) app.setSelectedChannel({ ...app.selectedChannel, name: c.name })
+        }
+
+        const onDeleted = (d: { serverId: string; channelId: string }) => {
+            if (d.serverId !== serverId) return
+            const rest = channelsRef.current.filter((x) => x.id !== d.channelId)
+            setChannels(rest)
+
+            const app = useStore.getState()
+            if (app.selectedChannel?.id === d.channelId) {
+                app.setSelectedChannel(rest.find((x) => x.type === "text") ?? null)
+            }
+            if (app.inVoiceChannel?.id === d.channelId) app.leaveVoiceChannel()
+        }
+
+        socket.on("channel:created", onCreated)
+        socket.on("channel:updated", onUpdated)
+        socket.on("channel:deleted", onDeleted)
+
+        return () => {
+            socket.off("channel:created", onCreated)
+            socket.off("channel:updated", onUpdated)
+            socket.off("channel:deleted", onDeleted)
+        }
+    }, [selectedServer?.id])
+
     const handleRenamed = (id: string, name: string) => {
         setChannels((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)))
         if (selectedChannel?.id === id) setSelectedChannel({ ...selectedChannel, name })
@@ -165,7 +211,9 @@ const ChannelList = () => {
                     serverId={selectedServer.id}
                     type={modal}
                     onClose={() => setModal(null)}
-                    onCreated={(channel) => setChannels((prev) => [...prev, channel])}
+                    onCreated={(channel) =>
+                        setChannels((prev) => prev.some((c) => c.id === channel.id) ? prev : [...prev, channel])
+                    }
                 />
             )}
             {inviteOpen && (
@@ -176,10 +224,7 @@ const ChannelList = () => {
                 />
             )}
             <div className="w-full flex flex-row justify-between items-center">
-                <div className="hover:bg-gray-700 rounded-lg flex justify-start items-center gap-1.5 p-1.5 w-[75%]">
-                    <p className="text-sm font-bold truncate w-3/4">{selectedServer.name}</p>
-                    <ChevronRight color="#ffffff" className="h-8" />
-                </div>
+                <ServerMenu />
                 {isAdmin && (
                     <div
                         onClick={() => setInviteOpen(true)}

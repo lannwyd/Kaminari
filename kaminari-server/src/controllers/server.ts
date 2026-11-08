@@ -36,6 +36,7 @@ export const createServer = async (req: AuthRequest, res: Response) => {
             return s
         })
 
+        // the owner joins the room of the new server
         joinServerRoom(userId, server.id)
 
         res.status(201).json(server)
@@ -143,6 +144,8 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
             .where(eq(servers.id, serverId))
             .returning()
 
+        getIO().to(`server:${serverId}`).emit('server:updated', updated)
+
         res.json(updated)
     } catch {
         res.status(500).json({ message: 'Failed to update server' })
@@ -169,43 +172,25 @@ export const deleteServer = async (req: AuthRequest, res: Response) => {
             return
         }
 
+        // get the channel ids first. After the delete they are gone.
+        const channelList = await db
+            .select({ id: channels.id })
+            .from(channels)
+            .where(eq(channels.serverId, serverId))
+
         await db.delete(servers).where(eq(servers.id, serverId))
+
+        // tell everyone, then take them out of all the rooms
+        getIO().to(`server:${serverId}`).emit('server:deleted', { serverId })
+        const rooms = [
+            `server:${serverId}`,
+            ...channelList.flatMap((c) => [`channel:${c.id}`, `voice:${c.id}`])
+        ]
+        getIO().in(`server:${serverId}`).socketsLeave(rooms)
 
         res.json({ message: 'Server deleted' })
     } catch {
         res.status(500).json({ message: 'Failed to delete server' })
-    }
-}
-
-export const joinServer = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
-    const userId = req.userId!
-
-    try {
-        const [server] = await db
-            .select()
-            .from(servers)
-            .where(eq(servers.id, serverId))
-
-        if (!server) {
-            res.status(404).json({ message: 'Server not found' })
-            return
-        }
-
-        const existing = await db
-            .select()
-            .from(serverMembers)
-            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
-
-        if (existing.length > 0) {
-            res.status(409).json({ message: 'Already a member' })
-            return
-        }
-
-        await db.insert(serverMembers).values({ userId, serverId, role: 'MEMBER' })
-        res.status(201).json({ message: 'Joined server' })
-    } catch {
-        res.status(500).json({ message: 'Failed to join server' })
     }
 }
 
@@ -326,6 +311,7 @@ export const kickMember = async (req: AuthRequest, res: Response) => {
             .delete(serverMembers)
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
 
+        // send the event first, while the kicked user is still in the room
         getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId: memberId })
         await leaveServerRooms(memberId, serverId)
 
