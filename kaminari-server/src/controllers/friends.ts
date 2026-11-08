@@ -3,6 +3,7 @@ import { db } from '../db.js'
 import { friends, users } from '../schema.js'
 import { eq, or, and, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getIO } from '../socket.js'
 
 export const getFriends = async (req: AuthRequest, res: Response) => {
     const userId = req.userId!
@@ -120,6 +121,8 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
             })
             .returning()
 
+        getIO().to(`user:${targetUser.id}`).emit('friend:request', { id: request.id })
+
         res.status(201).json(request)
     } catch {
         res.status(500).json({ message: 'Failed to send friend request' })
@@ -178,6 +181,13 @@ export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
             .where(eq(friends.id, requestId))
             .returning()
 
+        if (status === 'ACCEPTED') {
+            getIO()
+                .to(`user:${request.senderId}`)
+                .to(`user:${request.receiverId}`)
+                .emit('friend:accepted', { id: requestId })
+        }
+
         res.json(updated)
     } catch {
         res.status(500).json({ message: 'Failed to update friend request' })
@@ -210,6 +220,10 @@ export const removeFriend = async (req: AuthRequest, res: Response) => {
         }
 
         await db.delete(friends).where(eq(friends.id, friendshipId))
+
+        const otherId = request.senderId === userId ? request.receiverId : request.senderId
+        getIO().to(`user:${otherId}`).emit('friend:removed', { id: friendshipId })
+
         res.json({ message: 'Friend removed' })
     } catch {
         res.status(500).json({ message: 'Failed to remove friend' })

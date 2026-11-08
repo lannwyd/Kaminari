@@ -1,4 +1,4 @@
-import { Server } from 'socket.io'
+import { Server, type Socket } from 'socket.io'
 import type { Server as HttpServer } from 'http'
 import jwt from 'jsonwebtoken'
 import { db } from './db.js'
@@ -10,6 +10,33 @@ const online = new Map<string, Set<string>>()
 
 export const getIO = () => io
 export const getOnlineUserIds = () => [...online.keys()]
+
+export const joinServerRoom = (userId: string, serverId: string) => {
+    io.in(`user:${userId}`).socketsJoin(`server:${serverId}`)
+}
+
+export const leaveServerRooms = async (userId: string, serverId: string) => {
+    const rooms = [`server:${serverId}`]
+    try {
+        const list = await db.select({ id: channels.id }).from(channels).where(eq(channels.serverId, serverId))
+        for (const c of list) rooms.push(`channel:${c.id}`, `voice:${c.id}`)
+    } catch (error) {
+        console.error('leaveServerRooms failed', error)
+    }
+    io.in(`user:${userId}`).socketsLeave(rooms)
+}
+
+const joinMyServers = async (socket: Socket, userId: string) => {
+    try {
+        const list = await db
+            .select({ serverId: serverMembers.serverId })
+            .from(serverMembers)
+            .where(eq(serverMembers.userId, userId))
+        if (list.length > 0) socket.join(list.map((m) => `server:${m.serverId}`))
+    } catch (error) {
+        console.error('joinMyServers failed', error)
+    }
+}
 
 const getMemberChannel = async (channelId: string, userId: string) => {
     const [channel] = await db.select().from(channels).where(eq(channels.id, channelId))
@@ -47,7 +74,7 @@ export const initSocket = (httpServer: HttpServer) => {
         if (isFirstTab) socket.broadcast.emit('presence:online', userId)
 
         socket.join(`user:${userId}`)
-
+        joinMyServers(socket, userId)
 
         socket.on('channel:join', async (channelId: string) => {
             try {
@@ -64,7 +91,6 @@ export const initSocket = (httpServer: HttpServer) => {
             socket.leave(`channel:${channelId}`)
         })
 
-
         socket.on('typing:start', (channelId: string) => {
             if (!socket.rooms.has(`channel:${channelId}`)) return
             socket.to(`channel:${channelId}`).emit('typing:start', { userId, channelId })
@@ -74,7 +100,6 @@ export const initSocket = (httpServer: HttpServer) => {
             if (!socket.rooms.has(`channel:${channelId}`)) return
             socket.to(`channel:${channelId}`).emit('typing:stop', { userId, channelId })
         })
-
 
         socket.on('voice:join', async (channelId: string) => {
             try {
@@ -93,7 +118,6 @@ export const initSocket = (httpServer: HttpServer) => {
             socket.leave(`voice:${channelId}`)
             socket.to(`voice:${channelId}`).emit('voice:user_left', { userId, channelId })
         })
-
 
         socket.on('disconnecting', () => {
             for (const room of socket.rooms) {

@@ -31,6 +31,7 @@ interface AppState {
     servers: Server[]
     setServers: (servers: Server[]) => void
     addServer: (server: Server) => void
+    removeServer: (id: string) => void
 
     setView: (view: View) => void
     setSelectedServer: (server: Server | null) => void
@@ -50,6 +51,9 @@ export const useStore = create<AppState>((set) => ({
     servers: [],
     setServers: (servers) => set({ servers }),
     addServer: (server) => set((state) => ({ servers: [...state.servers, server] })),
+    removeServer: (id) => set((state) => ({ servers: state.servers.filter((s) => s.id !== id) })),
+    
+    
     setView: (view) => set({ view }),
 
     setSelectedServer: (server) => set({

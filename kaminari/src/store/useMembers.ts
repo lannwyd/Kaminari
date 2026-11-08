@@ -13,6 +13,9 @@ interface MembersState {
     load: (serverId: string) => Promise<void>
     kick: (serverId: string, userId: string) => Promise<void>
     setRole: (serverId: string, userId: string, role: "ADMIN" | "MEMBER") => Promise<void>
+    addMember: (serverId: string, member: Member) => void
+    patchRole: (serverId: string, userId: string, role: "ADMIN" | "MEMBER") => void
+    removeMember: (serverId: string, userId: string) => void
     reset: () => void
 }
 
@@ -32,14 +35,30 @@ export const useMembers = create<MembersState>((set, get) => ({
 
     kick: async (serverId, userId) => {
         await api.delete(`/servers/${serverId}/members/${userId}`)
-        set((s) => ({ members: s.members.filter((m) => m.user.id !== userId) }))
+        get().removeMember(serverId, userId)
     },
 
     setRole: async (serverId, userId, role) => {
         await api.patch(`/servers/${serverId}/members/${userId}/role`, { role })
+        get().patchRole(serverId, userId, role)
+    },
+
+    addMember: (serverId, member) => {
+        if (get().serverId !== serverId) return
+        if (get().members.some((m) => m.user.id === member.user.id)) return
+        set((s) => ({ members: [...s.members, member] }))
+    },
+
+    patchRole: (serverId, userId, role) => {
+        if (get().serverId !== serverId) return
         set((s) => ({
             members: s.members.map((m) => (m.user.id === userId ? { ...m, role } : m))
         }))
+    },
+
+    removeMember: (serverId, userId) => {
+        if (get().serverId !== serverId) return
+        set((s) => ({ members: s.members.filter((m) => m.user.id !== userId) }))
     },
 
     reset: () => set({ serverId: null, members: [] }),

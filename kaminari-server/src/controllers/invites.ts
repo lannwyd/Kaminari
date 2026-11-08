@@ -1,9 +1,10 @@
 import type { Response } from 'express'
 import { randomBytes } from 'node:crypto'
 import { db } from '../db.js'
-import { invites, servers, serverMembers } from '../schema.js'
+import { invites, servers, serverMembers, users } from '../schema.js'
 import { eq, and, or, isNull, lt, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getIO, joinServerRoom } from '../socket.js'
 
 export const createInvite = async (req: AuthRequest, res: Response) => {
     const { serverId } = req.params
@@ -91,6 +92,22 @@ export const joinByInvite = async (req: AuthRequest, res: Response) => {
                 role: 'MEMBER'
             })
         })
+
+        const [member] = await db
+            .select({
+                id: serverMembers.id,
+                role: serverMembers.role,
+                user: { id: users.id, username: users.username, avatar: users.avatar }
+            })
+            .from(serverMembers)
+            .innerJoin(users, eq(serverMembers.userId, users.id))
+            .where(and(eq(serverMembers.serverId, invite.serverId), eq(serverMembers.userId, userId)))
+
+        if (member) {
+            getIO().to(`server:${invite.serverId}`).emit('member:joined', { serverId: invite.serverId, member })
+        }
+
+        joinServerRoom(userId, invite.serverId)
 
         const [server] = await db.select().from(servers).where(eq(servers.id, invite.serverId))
         res.status(201).json(server)

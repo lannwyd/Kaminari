@@ -3,6 +3,7 @@ import { db } from '../db.js'
 import { servers, serverMembers, channels, users } from '../schema.js'
 import { eq, and, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getIO, joinServerRoom, leaveServerRooms } from '../socket.js'
 
 const MAX_NAME_LENGTH = 100
 
@@ -34,6 +35,8 @@ export const createServer = async (req: AuthRequest, res: Response) => {
 
             return s
         })
+
+        joinServerRoom(userId, server.id)
 
         res.status(201).json(server)
     } catch {
@@ -230,6 +233,9 @@ export const leaveServer = async (req: AuthRequest, res: Response) => {
             .delete(serverMembers)
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
 
+        getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId })
+        await leaveServerRooms(userId, serverId)
+
         res.json({ message: 'Left server' })
     } catch {
         res.status(500).json({ message: 'Failed to leave server' })
@@ -320,6 +326,9 @@ export const kickMember = async (req: AuthRequest, res: Response) => {
             .delete(serverMembers)
             .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
 
+        getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId: memberId })
+        await leaveServerRooms(memberId, serverId)
+
         res.json({ message: 'Member kicked' })
     } catch {
         res.status(500).json({ message: 'Failed to kick member' })
@@ -362,6 +371,8 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
             res.status(404).json({ message: 'Member not found' })
             return
         }
+
+        getIO().to(`server:${serverId}`).emit('member:role', { serverId, userId: memberId, role })
 
         res.json(updated)
     } catch {
