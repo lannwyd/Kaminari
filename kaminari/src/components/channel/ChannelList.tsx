@@ -4,6 +4,8 @@ import ChannelItem from "./ChannelItem";
 import { useStore } from "../../store/useStore";
 import { api } from "../../lib/api";
 import InviteModal from "../server/InviteModal";
+import { useMembers } from "../../store/useMembers";
+import { usePermissions } from "../../hooks/usePermissions";
 
 interface ChannelData {
     id: string
@@ -111,6 +113,13 @@ const ChannelList = () => {
     const selectedServer = useStore((s) => s.selectedServer)
     const setSelectedChannel = useStore((s) => s.setSelectedChannel)
     const selectedChannel = useStore((s) => s.selectedChannel)
+
+    const { isAdmin } = usePermissions()
+
+    useEffect(() => {
+        if (selectedServer) useMembers.getState().load(selectedServer.id)
+    }, [selectedServer?.id])
+
     useEffect(() => {
         if (!selectedServer) return
 
@@ -171,43 +180,65 @@ const ChannelList = () => {
                     <p className="text-sm font-bold truncate w-3/4">{selectedServer.name}</p>
                     <ChevronRight color="#ffffff" className="h-8" />
                 </div>
-                <div
-                    onClick={() => setInviteOpen(true)}
-                    title="Invite people"
-                    className="p-2.5 flex justify-center items-center hover:bg-gray-700 hover:cursor-pointer rounded-xl"
-                >
-                    <UserRoundPlus color="#ffffff" />
-                </div>
+                {isAdmin && (
+                    <div
+                        onClick={() => setInviteOpen(true)}
+                        title="Invite people"
+                        className="p-2.5 flex justify-center items-center hover:bg-gray-700 hover:cursor-pointer rounded-xl"
+                    >
+                        <UserRoundPlus color="#ffffff" />
+                    </div>
+                )}
             </div>
             <div className="p-px w-[60%] bg-gray-700 my-2 self-center"></div>
             <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
                 <div>
                     <div className="w-full flex flex-row justify-between p-2">
                         <p className="text-sm">Text channels</p>
-                        <button
-                            onClick={() => setModal("text")}
-                            className="hover:text-white hover:cursor-pointer text-gray-400 transition"
-                        >
-                            <Plus size={18} />
-                        </button>
+                        {isAdmin && (
+                            <button
+                                onClick={() => setModal("text")}
+                                className="hover:text-white hover:cursor-pointer text-gray-400 transition"
+                            >
+                                <Plus size={18} />
+                            </button>
+                        )}
                     </div>
                     {textChannels.map((channel) => (
-                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="text"
-                            onRenamed={handleRenamed} onDeleted={handleDeleted} />                    ))}
+                        <ChannelItem
+                            key={channel.id}
+                            id={channel.id}
+                            name={channel.name}
+                            type="text"
+                            canManage={isAdmin}
+                            onRenamed={handleRenamed}
+                            onDeleted={handleDeleted}
+                        />
+                    ))}
                 </div>
                 <div className="mt-4">
                     <div className="w-full flex flex-row justify-between p-2">
                         <p className="text-sm">Voice channels</p>
-                        <button
-                            onClick={() => setModal("voice")}
-                            className="hover:text-white text-gray-400 transition hover:cursor-pointer"
-                        >
-                            <Plus size={18} />
-                        </button>
+                        {isAdmin && (
+                            <button
+                                onClick={() => setModal("voice")}
+                                className="hover:text-white text-gray-400 transition hover:cursor-pointer"
+                            >
+                                <Plus size={18} />
+                            </button>
+                        )}
                     </div>
                     {voiceChannels.map((channel) => (
-                        <ChannelItem key={channel.id} id={channel.id} name={channel.name} type="voice"
-                            onRenamed={handleRenamed} onDeleted={handleDeleted} />                    ))}
+                        <ChannelItem
+                            key={channel.id}
+                            id={channel.id}
+                            name={channel.name}
+                            type="voice"
+                            canManage={isAdmin}
+                            onRenamed={handleRenamed}
+                            onDeleted={handleDeleted}
+                        />
+                    ))}
                 </div>
             </div>
         </>

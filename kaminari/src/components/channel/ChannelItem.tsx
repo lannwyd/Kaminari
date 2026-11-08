@@ -115,12 +115,12 @@ interface ChannelItemProps {
     name: string
     type: "text" | "voice"
     users?: string[]
+    canManage: boolean
     onRenamed: (id: string, name: string) => void
     onDeleted: (id: string) => void
 }
 
-const ChannelItem = ({ id, name, type, users = [], onRenamed, onDeleted }: ChannelItemProps) => {
-    const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDeleted }: ChannelItemProps) => {    const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
     const [modal, setModal] = useState<"edit" | "delete" | null>(null)
     const { setSelectedChannel, joinVoiceChannel, selectedChannel, inVoiceChannel } = useStore()
 
@@ -130,6 +130,7 @@ const ChannelItem = ({ id, name, type, users = [], onRenamed, onDeleted }: Chann
 
     const handleRightClick = (e: React.MouseEvent) => {
         e.preventDefault()
+        if (!canManage) return
         setMenu({ x: e.clientX, y: e.clientY })
     }
 

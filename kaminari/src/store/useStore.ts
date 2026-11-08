@@ -5,6 +5,7 @@ interface Server {
     id: string
     name: string
     icon?: string | null
+    ownerId?: string
 }
 
 interface Channel {
