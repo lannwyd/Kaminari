@@ -116,8 +116,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
         audioEls.forEach((el) => el.remove())
         audioEls.clear()
         current?.disconnect()
-        set({ channelId: null, participants: [], connecting: false, muted: false, deafened: false })
-    },
+        set({ channelId: null, participants: [], connecting: false, muted: false, deafened: false, error: "" })    },
 
     toggleMute: async () => {
         if (!room) return
@@ -135,4 +134,5 @@ export const useVoice = create<VoiceState>((set, get) => ({
         audioEls.forEach((el) => { el.muted = deafened })
         set({ deafened })
     },
+    
 }))
