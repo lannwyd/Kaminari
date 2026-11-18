@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { Room, RoomEvent, Track, type Participant } from "livekit-client"
 import { api } from "../lib/api"
-
+import { useStore } from "./useStore"
 export interface VoiceParticipant {
     id: string
     name: string
@@ -136,3 +136,10 @@ export const useVoice = create<VoiceState>((set, get) => ({
     },
     
 }))
+useStore.subscribe((state, prev) => {
+    const id = state.inVoiceChannel?.id ?? null
+    if (id === (prev.inVoiceChannel?.id ?? null)) return
+
+    if (id) useVoice.getState().join(id)
+    else useVoice.getState().leave()
+})

@@ -41,8 +41,7 @@ const InviteModal = ({ serverId, serverName, onClose }: InviteModalProps) => {
         setTimeout(() => setCopied(false), 1500)
     }
 
-    const selectClass =
-        "w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer"
+    const selectClass = "w-full bg-gray-700 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer"
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
@@ -60,7 +59,7 @@ const InviteModal = ({ serverId, serverName, onClose }: InviteModalProps) => {
 
                 {!code ? (
                     <>
-                        <div>
+                        <div >
                             <label className="text-gray-400 text-xs mb-1 block">Expires after</label>
                             <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className={selectClass}>
                                 <option value={1}>1 hour</option>

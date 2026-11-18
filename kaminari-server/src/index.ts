@@ -12,6 +12,7 @@ import friendsRouter from './routes/friends.js'
 import messagesRouter from './routes/messages.js'
 import usersRouter from './routes/users.js'
 import invitesRouter from './routes/invites.js'
+import voiceRouter from './routes/voice.js'
 
 dotenv.config()
 
@@ -31,6 +32,7 @@ app.use('/api', channelsRouter)
 app.use('/api', messagesRouter)
 app.use('/api', friendsRouter)
 app.use('/api', directMessagesRouter)
+app.use('/api', voiceRouter)
 app.use('/api/invites', invitesRouter)
 
 app.get('/', (req: Request, res: Response) => {
