@@ -82,7 +82,8 @@ export const useVoice = create<VoiceState>((set, get) => ({
                 })
             })
 
-            next.on(RoomEvent.Disconnected, () => {
+            next.on(RoomEvent.Disconnected, (reason) => {
+                console.log("livekit disconnected, reason:", reason)
                 if (room === next) get().leave()
             })
 
@@ -103,7 +104,8 @@ export const useVoice = create<VoiceState>((set, get) => ({
             })
             return true
         } catch (err: any) {
-            const message = err.response?.data?.message ?? "Could not join the voice channel"
+            console.error("voice join failed:", err)
+            const message = err.response?.data?.message ?? err.message ?? "Could not join the voice channel"
             get().leave()
             set({ error: message })
             return false
@@ -111,6 +113,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
     },
 
     leave: () => {
+        console.trace("voice leave called")
         const current = room
         room = null 
         audioEls.forEach((el) => el.remove())

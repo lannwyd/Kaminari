@@ -65,6 +65,10 @@ export const useSocketConnection = () => {
         socket.on("friend:request", reloadFriends)
         socket.on("friend:accepted", reloadFriends)
         socket.on("friend:removed", reloadFriends)
+        // reset all data only when you log out (not on a hot reload)
+        const unsubscribeAuth = useAuth.subscribe((state, prev) => {
+            if (prev.token && !state.token) resetAllStores()
+        })
         socket.connect()
 
         return () => {
@@ -83,7 +87,8 @@ export const useSocketConnection = () => {
             socket.off("friend:accepted", reloadFriends)
             socket.off("friend:removed", reloadFriends)
             socket.disconnect()
-            resetAllStores()
+            unsubscribeAuth()
+            clear()
         }
     }, [])
 }
