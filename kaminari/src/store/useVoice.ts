@@ -92,7 +92,8 @@ export const useVoice = create<VoiceState>((set, get) => ({
             let micOk = true
             try {
                 await next.localParticipant.setMicrophoneEnabled(true)
-            } catch {
+            } catch (e) {
+                console.error("mic failed:", e)
                 micOk = false
             }
 
