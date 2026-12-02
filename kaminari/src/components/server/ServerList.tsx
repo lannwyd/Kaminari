@@ -29,18 +29,18 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">Create a Server</p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <p className="text-fg font-semibold text-lg">Create a Server</p>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
 
-                <p className="text-xs text-gray-500 text-center">Server icon upload comes later</p>
+                <p className="text-xs text-fg-muted text-center">Server icon upload comes later</p>
 
                 <div>
-                    <label className="text-gray-400 text-xs mb-1 block">Server Name</label>
+                    <label className="text-fg-2 text-xs mb-1 block">Server Name</label>
                     <input
                         autoFocus
                         type="text"
@@ -48,22 +48,22 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                         onChange={(e) => setName(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                         placeholder="My awesome server"
-                        className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
+                        className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
-                    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
+                    {error && <p className="text-danger text-xs mt-1">{error}</p>}
                 </div>
 
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleCreate}
                         disabled={!name.trim() || loading}
-                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? "Creating..." : "Create"}
                     </button>
@@ -71,7 +71,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
 
                 <button
                     onClick={onJoin}
-                    className="text-xs text-gray-400 hover:text-white text-center transition"
+                    className="text-xs text-fg-2 hover:text-fg text-center transition"
                 >
                     Have an invite code? Join a server
                 </button>
@@ -100,11 +100,11 @@ const ServerList = () => {
             <div className="w-16 flex flex-col items-center py-2 gap-2">
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
-                    className="flex items-center justify-center bg-gray-700 p-1.5 rounded-xl cursor-pointer hover:bg-gray-600 transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
+                    className="flex items-center justify-center bg-hover p-1.5 rounded-xl cursor-pointer hover:bg-brand-soft transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
                 >
                     <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-full h-full object-cover" />
                 </div>
-                <div className="p-px w-[60%] bg-gray-700"></div>
+                <div className="p-px w-[60%] bg-line"></div>
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
                     <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full">
                         {servers.map((server) => (
@@ -116,14 +116,14 @@ const ServerList = () => {
                             />
                         ))}
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-gray-900 to-transparent pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-base to-transparent pointer-events-none" />
                 </div>
-                <div className="p-px w-[60%] bg-gray-700"></div>
+                <div className="p-px w-[60%] bg-line"></div>
                 <button
                     onClick={() => setModal("create")}
-                    className="flex items-center justify-center bg-gray-700 hover:cursor-pointer hover:bg-green-600 p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                    className="flex items-center justify-center bg-hover hover:cursor-pointer hover:bg-online p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
                 >
-                    <Plus size={20} className="text-green-400 group-hover:text-white transition" />
+                    <Plus size={20} className="text-online group-hover:text-white transition" />
                 </button>
             </div>
         </>

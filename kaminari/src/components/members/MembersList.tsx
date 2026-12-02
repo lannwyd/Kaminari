@@ -82,10 +82,10 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">Profile</p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <p className="text-fg font-semibold text-lg">Profile</p>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
@@ -93,19 +93,19 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
                 <div className="flex flex-col items-center gap-2">
                     <div className="relative">
                         <Avatar src={member.user.avatar} size="w-20 h-20" />
-                        <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-gray-900 ${online ? "bg-green-500" : "bg-gray-500"}`} />
+                        <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-raised ${online ? "bg-online" : "bg-fg-muted"}`} />
                     </div>
-                    <p className="text-white font-semibold text-lg">{member.user.username}</p>
-                    <p className="text-xs text-gray-500 uppercase">{label}</p>
-                    <p className={`text-xs ${online ? "text-green-400" : "text-gray-500"}`}>
+                    <p className="text-fg font-semibold text-lg">{member.user.username}</p>
+                    <p className="text-xs text-fg-muted uppercase">{label}</p>
+                    <p className={`text-xs ${online ? "text-online" : "text-fg-muted"}`}>
                         {online ? "Online" : "Offline"}
                     </p>
                 </div>
 
-                <div className="flex flex-col gap-2 pt-2 border-t border-gray-700">
+                <div className="flex flex-col gap-2 pt-2 border-t border-line">
                     <button
                         onClick={handleCopy}
-                        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 text-gray-300 text-sm w-full"
+                        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-sm w-full"
                     >
                         {copied ? <Check size={14} /> : <Copy size={14} />}
                         {copied ? "Copied" : "Copy User ID"}
@@ -115,7 +115,7 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
                         <button
                             onClick={handleFriendRequest}
                             disabled={request !== "idle"}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-indigo-600/20 text-indigo-400 text-sm w-full disabled:opacity-60"
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-brand/20 text-brand-text text-sm w-full disabled:opacity-60"
                         >
                             <UserRoundPlus size={14} />
                             {request === "sent" ? "Request sent" : request === "sending" ? "Sending..." : "Send Friend Request"}
@@ -126,7 +126,7 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
                         <button
                             onClick={handleRole}
                             disabled={busy}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 text-gray-300 text-sm w-full disabled:opacity-60"
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-sm w-full disabled:opacity-60"
                         >
                             {member.role === "ADMIN"
                                 ? <><ShieldOff size={14} /> Remove admin</>
@@ -139,14 +139,14 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
                         <button
                             onClick={handleKick}
                             disabled={busy}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-red-500/20 text-red-400 text-sm w-full disabled:opacity-60"
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-sm w-full disabled:opacity-60"
                         >
                             <UserMinus size={14} />
                             {confirmKick ? "Click again to confirm" : "Kick from server"}
                         </button>
                     )}
 
-                    {error && <p className="text-red-400 text-xs">{error}</p>}
+                    {error && <p className="text-danger text-xs">{error}</p>}
                 </div>
             </div>
         </div>
@@ -161,15 +161,15 @@ const MemberRow = ({ member, label, online, onClick }: {
 }) => (
     <div
         onClick={onClick}
-        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-gray-700 cursor-pointer"
+        className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover cursor-pointer"
     >
         <div className="relative shrink-0">
             <Avatar src={member.user.avatar} size="w-8 h-8" faded={!online} />
-            <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-800 ${online ? "bg-green-500" : "bg-gray-500"}`} />
+            <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-surface ${online ? "bg-online" : "bg-fg-muted"}`} />
         </div>
         <div className="min-w-0">
-            <p className={`text-xs font-medium truncate ${online ? "text-white" : "text-gray-500"}`}>{member.user.username}</p>
-            <p className={`text-xs ${online ? "text-gray-500" : "text-gray-600"}`}>{label}</p>
+            <p className={`text-xs font-medium truncate ${online ? "text-fg" : "text-fg-muted"}`}>{member.user.username}</p>
+            <p className="text-xs text-fg-muted">{label}</p>
         </div>
     </div>
 )
@@ -211,13 +211,13 @@ const MembersList = () => {
                     onClose={() => setSelectedId(null)}
                 />
             )}
-            <div className="w-44 flex flex-col overflow-y-auto no-scrollbar border-l border-gray-700 p-2">
-                <p className="text-xs text-gray-500 uppercase font-semibold px-2 mb-2">Online — {online.length}</p>
+            <div className="w-44 flex flex-col overflow-y-auto no-scrollbar border-l border-line p-2">
+                <p className="text-xs text-fg-muted uppercase font-semibold px-2 mb-2">Online — {online.length}</p>
                 {online.map((m) => (
                     <MemberRow key={m.id} member={m} label={labelOf(m)} online onClick={() => setSelectedId(m.user.id)} />
                 ))}
 
-                <p className="text-xs text-gray-500 uppercase font-semibold px-2 mt-4 mb-2">Offline — {offline.length}</p>
+                <p className="text-xs text-fg-muted uppercase font-semibold px-2 mt-4 mb-2">Offline — {offline.length}</p>
                 {offline.map((m) => (
                     <MemberRow key={m.id} member={m} label={labelOf(m)} online={false} onClick={() => setSelectedId(m.user.id)} />
                 ))}

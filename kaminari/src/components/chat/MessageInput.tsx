@@ -27,7 +27,7 @@ const MessageInput = ({ placeholder, disabled, onSend }: MessageInputProps) => {
 
     return (
         <div className="px-4 py-3 shrink-0">
-            <div className="flex flex-row items-center gap-2 bg-gray-700 rounded-xl px-4 py-3">
+            <div className="flex flex-row items-center gap-2 bg-field border border-line rounded-xl px-4 py-3 focus-within:ring-2 focus-within:ring-brand">
                 <input
                     type="text"
                     value={value}
@@ -36,12 +36,12 @@ const MessageInput = ({ placeholder, disabled, onSend }: MessageInputProps) => {
                     onChange={(e) => setValue(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSend()}
                     placeholder={placeholder}
-                    className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500 disabled:opacity-50"
+                    className="bg-transparent text-fg text-sm outline-none w-full placeholder:text-fg-muted disabled:opacity-50"
                 />
                 <button
                     onClick={handleSend}
                     disabled={disabled || sending || !value.trim()}
-                    className="text-gray-400 hover:text-indigo-400 transition disabled:opacity-40"
+                    className="text-fg-2 hover:text-brand-text transition disabled:opacity-40"
                 >
                     <Send size={18} />
                 </button>

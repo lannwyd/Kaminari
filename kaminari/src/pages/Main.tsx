@@ -16,9 +16,9 @@ export default function Main() {
     const { view, selectedServer } = useStore()
 
     return (
-        <div className="flex flex-row h-screen bg-gray-900 py-3 pr-3 text-gray-300">
+        <div className="flex flex-row h-screen bg-base py-3 pr-3 text-fg-2">
             <ServerList />
-            <div className="flex flex-1 rounded-lg border border-gray-800 overflow-hidden">
+            <div className="flex flex-1 rounded-lg border border-line overflow-hidden">
 
                 <div className="w-48 flex flex-col overflow-hidden">
                     {selectedServer ? <ChannelList /> : <DmsList />}
@@ -26,7 +26,7 @@ export default function Main() {
                     <MiniProfile />
                 </div>
 
-                <div className="flex-1 bg-gray-800 flex flex-col overflow-hidden">
+                <div className="flex-1 bg-surface flex flex-col overflow-hidden">
                     {view === "friends" && <FriendsList />}
                     {view === "request" && <FriendRequest />}
                     {view === "dm" && <ChatArea isDM />}

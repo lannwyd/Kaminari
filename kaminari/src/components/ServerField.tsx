@@ -36,7 +36,7 @@ export default function ServerField({ value, onChange }: ServerFieldProps) {
 
     return (
         <div>
-            <label className="text-gray-300 text-xs mb-1 block">Server address</label>
+            <label className="text-fg-2 text-xs mb-1 block">Server address</label>
             <div className="flex gap-2">
                 <input
                     type="text"
@@ -45,7 +45,7 @@ export default function ServerField({ value, onChange }: ServerFieldProps) {
                         onChange(e.target.value)
                         setStatus("idle")
                     }}
-                    className="flex-1 bg-gray-700 text-white text-sm rounded px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="flex-1 bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     placeholder="http://localhost:3000"
                     required
                 />
@@ -53,15 +53,15 @@ export default function ServerField({ value, onChange }: ServerFieldProps) {
                     type="button"
                     onClick={handleTest}
                     disabled={status === "testing"}
-                    className="px-3 py-2 bg-gray-600 hover:bg-gray-500 text-white text-xs font-medium rounded transition disabled:opacity-50 shrink-0"
+                    className="px-3 py-2 bg-hover hover:bg-line text-fg text-xs font-medium rounded transition disabled:opacity-50 shrink-0"
                 >
                     {status === "testing" ? "Testing..." : "Test"}
                 </button>
             </div>
-            {status === "ok" && <p className="text-green-400 text-xs mt-1">Connected</p>}
-            {status === "fail" && <p className="text-red-400 text-xs mt-1">Cannot reach the server</p>}
+            {status === "ok" && <p className="text-online text-xs mt-1">Connected</p>}
+            {status === "fail" && <p className="text-danger text-xs mt-1">Cannot reach the server</p>}
             {status === "invalid" && (
-                <p className="text-red-400 text-xs mt-1">Address must start with http:// or https://</p>
+                <p className="text-danger text-xs mt-1">Address must start with http:// or https://</p>
             )}
         </div>
     )

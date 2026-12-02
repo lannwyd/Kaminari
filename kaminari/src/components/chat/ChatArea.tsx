@@ -158,13 +158,13 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2 shrink-0">
+            <div className="flex flex-row items-center justify-between border-b border-line p-2 shrink-0">
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
                     {isDM
-                        ? <AtSign size={20} color="#ffffff" />
-                        : <ScrollText size={20} color="#ffffff" />
+                        ? <AtSign size={20} className="text-fg" />
+                        : <ScrollText size={20} className="text-fg" />
                     }
-                    <p className="text-white text-sm">{title}</p>
+                    <p className="text-fg text-sm">{title}</p>
                 </div>
                 <div className="flex items-center gap-4">
                     {!isDM && (
@@ -172,7 +172,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                             type="button"
                             onClick={() => setShowMembers((v) => !v)}
                             title={showMembers ? "Hide members" : "Show members"}
-                            className={`p-1.5 rounded-lg hover:bg-gray-700 cursor-pointer transition ${showMembers ? "bg-gray-700 text-white" : "bg-gray-800 text-gray-400"}`}
+                            className={`p-1.5 rounded-lg hover:bg-hover cursor-pointer transition ${showMembers ? "bg-hover text-fg" : "bg-surface text-fg-2"}`}
                         >
                             <UsersRound size={20} />
                         </button>
@@ -184,15 +184,15 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 <div className="flex-1 flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto no-scrollbar px-4">
                         <div className="flex flex-col justify-center items-center py-6">
-                            <p className="text-3xl w-[50%] text-center p-2">
+                            <p className="text-3xl text-fg w-[50%] text-center p-2">
                                 {isDM ? selectedDM?.username ?? "" : `Welcome to #${selectedChannel?.name ?? ""}`}
                             </p>
-                            <p className="text-xl w-[50%] text-center text-gray-400">
+                            <p className="text-xl w-[50%] text-center text-fg-2">
                                 {isDM ? "This is the start of your conversation" : "This is the start of the channel"}
                             </p>
                         </div>
 
-                        {loading && <p className="text-center text-gray-500 text-sm py-4">Loading...</p>}
+                        {loading && <p className="text-center text-fg-muted text-sm py-4">Loading...</p>}
 
                         <div className="flex flex-col gap-4 pb-4">
                             {messages.map((msg) => {

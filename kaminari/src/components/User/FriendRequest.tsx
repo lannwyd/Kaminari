@@ -28,10 +28,10 @@ export const FriendRequest = () => {
             <TopFriendsSection />
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
-                    <p className="text-2xl">Add a friend</p>
-                    <p className="text-gray-400">Use their username to send a friend request</p>
+                    <p className="text-2xl text-fg">Add a friend</p>
+                    <p className="text-fg-2">Use their username to send a friend request</p>
                 </div>
-                <div className="flex bg-gray-800 border border-gray-500 p-2 rounded-lg justify-between">
+                <div className="flex bg-field border border-line p-2 rounded-lg justify-between focus-within:ring-2 focus-within:ring-brand">
                     <input
                         autoFocus
                         type="text"
@@ -39,18 +39,18 @@ export const FriendRequest = () => {
                         onChange={(e) => setUsername(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleSend()}
                         placeholder="Enter username..."
-                        className="flex-1 outline-none bg-transparent text-white placeholder-gray-500"
+                        className="flex-1 outline-none bg-transparent text-fg placeholder:text-fg-muted"
                     />
                     <button
                         onClick={handleSend}
                         disabled={!username.trim() || loading}
-                        className="hover:bg-indigo-600 hover:cursor-pointer hover:text-white bg-indigo-700 rounded-lg py-1 px-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="hover:bg-brand-hover hover:cursor-pointer text-white bg-brand rounded-lg py-1 px-3 disabled:opacity-50 disabled:cursor-not-allowed transition"
                     >
                         {loading ? "Sending..." : "Send friend request"}
                     </button>
                 </div>
                 {message && (
-                    <p className={`text-sm ${message.type === "ok" ? "text-green-400" : "text-red-400"}`}>
+                    <p className={`text-sm ${message.type === "ok" ? "text-online" : "text-danger"}`}>
                         {message.text}
                     </p>
                 )}

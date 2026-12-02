@@ -10,6 +10,6 @@ export default function Avatar({ src, size = "w-8 h-8", faded = false }: AvatarP
     return src ? (
         <img src={src} alt="" className={`${size} rounded-full object-cover ${fadeClass}`} />
     ) : (
-        <div className={`${size} rounded-full bg-gray-600 ${fadeClass}`} />
+        <div className={`${size} rounded-full bg-hover ${fadeClass}`} />
     )
 }

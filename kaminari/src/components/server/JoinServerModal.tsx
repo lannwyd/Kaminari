@@ -30,16 +30,16 @@ const JoinServerModal = ({ onClose }: { onClose: () => void }) => {
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">Join a Server</p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <p className="text-fg font-semibold text-lg">Join a Server</p>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
 
                 <div>
-                    <label className="text-gray-400 text-xs mb-1 block">Invite code</label>
+                    <label className="text-fg-2 text-xs mb-1 block">Invite code</label>
                     <input
                         autoFocus
                         type="text"
@@ -47,22 +47,22 @@ const JoinServerModal = ({ onClose }: { onClose: () => void }) => {
                         onChange={(e) => setCode(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleJoin()}
                         placeholder="Paste the code here"
-                        className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600 font-mono"
+                        className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand font-mono"
                     />
-                    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
+                    {error && <p className="text-danger text-xs mt-1">{error}</p>}
                 </div>
 
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleJoin}
                         disabled={!code.trim() || loading}
-                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? "Joining..." : "Join"}
                     </button>

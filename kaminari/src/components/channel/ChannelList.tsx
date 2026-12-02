@@ -56,26 +56,26 @@ const CreateChannelModal = ({
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">
+                    <p className="text-fg font-semibold text-lg">
                         Create {type === "text" ? "Text" : "Voice"} Channel
                     </p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
 
-                <div className="flex flex-row items-center gap-3 bg-gray-800 rounded-lg p-3">
+                <div className="flex flex-row items-center gap-3 bg-surface border border-line rounded-lg p-3">
                     {type === "text"
-                        ? <ScrollText size={20} className="text-gray-400 shrink-0" />
-                        : <Volume2 size={20} className="text-gray-400 shrink-0" />
+                        ? <ScrollText size={20} className="text-fg-2 shrink-0" />
+                        : <Volume2 size={20} className="text-fg-2 shrink-0" />
                     }
-                    <p className="text-gray-400 text-sm">{type === "text" ? "Text Channel" : "Voice Channel"}</p>
+                    <p className="text-fg-2 text-sm">{type === "text" ? "Text Channel" : "Voice Channel"}</p>
                 </div>
 
                 <div>
-                    <label className="text-gray-400 text-xs mb-1 block">Channel Name</label>
+                    <label className="text-fg-2 text-xs mb-1 block">Channel Name</label>
                     <input
                         type="text"
                         value={name}
@@ -83,22 +83,22 @@ const CreateChannelModal = ({
                         onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                         placeholder={type === "text" ? "new-channel" : "General Voice"}
                         autoFocus
-                        className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
+                        className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
-                    {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
+                    {error && <p className="text-danger text-xs mt-1">{error}</p>}
                 </div>
 
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleCreate}
                         disabled={!name.trim() || loading}
-                        className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? "Creating..." : "Create"}
                     </button>
@@ -232,21 +232,21 @@ const ChannelList = () => {
                     <div
                         onClick={() => setInviteOpen(true)}
                         title="Invite people"
-                        className="p-2.5 flex justify-center items-center hover:bg-gray-700 hover:cursor-pointer rounded-xl"
+                        className="p-2.5 flex justify-center items-center hover:bg-hover text-fg-2 hover:text-fg hover:cursor-pointer rounded-xl transition"
                     >
-                        <UserRoundPlus color="#ffffff" />
+                        <UserRoundPlus />
                     </div>
                 )}
             </div>
-            <div className="p-px w-[60%] bg-gray-700 my-2 self-center"></div>
+            <div className="p-px w-[60%] bg-line my-2 self-center"></div>
             <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
                 <div>
                     <div className="w-full flex flex-row justify-between p-2">
-                        <p className="text-sm">Text channels</p>
+                        <p className="text-sm text-fg-2">Text channels</p>
                         {isAdmin && (
                             <button
                                 onClick={() => setModal("text")}
-                                className="hover:text-white hover:cursor-pointer text-gray-400 transition"
+                                className="hover:text-fg hover:cursor-pointer text-fg-2 transition"
                             >
                                 <Plus size={18} />
                             </button>
@@ -266,11 +266,11 @@ const ChannelList = () => {
                 </div>
                 <div className="mt-4">
                     <div className="w-full flex flex-row justify-between p-2">
-                        <p className="text-sm">Voice channels</p>
+                        <p className="text-sm text-fg-2">Voice channels</p>
                         {isAdmin && (
                             <button
                                 onClick={() => setModal("voice")}
-                                className="hover:text-white text-gray-400 transition hover:cursor-pointer"
+                                className="hover:text-fg text-fg-2 transition hover:cursor-pointer"
                             >
                                 <Plus size={18} />
                             </button>

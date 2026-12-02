@@ -49,41 +49,41 @@ const ChannelModal = ({ mode, id, name, onClose, onRenamed, onDeleted }: Channel
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">
+                    <p className="text-fg font-semibold text-lg">
                         {mode === "edit" ? "Edit Channel" : "Delete Channel"}
                     </p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
 
                 {mode === "edit" ? (
                     <div>
-                        <label className="text-gray-400 text-xs mb-1 block">Channel Name</label>
+                        <label className="text-fg-2 text-xs mb-1 block">Channel Name</label>
                         <input
                             autoFocus
                             type="text"
                             value={value}
                             onChange={(e) => setValue(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleSave()}
-                            className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
+                            className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                         />
                     </div>
                 ) : (
-                    <p className="text-gray-400 text-sm">
-                        Delete <span className="text-white font-semibold">{name}</span>?
+                    <p className="text-fg-2 text-sm">
+                        Delete <span className="text-fg font-semibold">{name}</span>?
                         All its messages will be deleted too.
                     </p>
                 )}
 
-                {error && <p className="text-red-400 text-xs">{error}</p>}
+                {error && <p className="text-danger text-xs">{error}</p>}
 
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
                     >
                         Cancel
                     </button>
@@ -91,7 +91,7 @@ const ChannelModal = ({ mode, id, name, onClose, onRenamed, onDeleted }: Channel
                         <button
                             onClick={handleSave}
                             disabled={!value.trim() || loading}
-                            className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? "Saving..." : "Save"}
                         </button>
@@ -99,7 +99,7 @@ const ChannelModal = ({ mode, id, name, onClose, onRenamed, onDeleted }: Channel
                         <button
                             onClick={handleDelete}
                             disabled={loading}
-                            className="flex-1 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 py-2 rounded-lg bg-danger hover:opacity-90 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? "Deleting..." : "Delete"}
                         </button>
@@ -167,18 +167,18 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
                 <>
                     <div className="fixed inset-0 z-40" onClick={closeMenu} />
                     <div
-                        className="fixed z-50 bg-gray-900 border border-gray-700 rounded-lg p-1 shadow-xl flex flex-col gap-0.5 w-48"
+                        className="fixed z-50 bg-raised border border-line rounded-lg p-1 shadow-xl flex flex-col gap-0.5 w-48"
                         style={{ top: menu.y, left: menu.x }}
                     >
                         <button
                             onClick={() => { setModal("edit"); closeMenu() }}
-                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-700 text-gray-300 text-xs w-full"
+                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
                         >
                             <Pencil size={13} /> Edit Channel
                         </button>
                         <button
                             onClick={() => { setModal("delete"); closeMenu() }}
-                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-red-500/20 text-red-400 text-xs w-full"
+                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-danger/20 text-danger text-xs w-full"
                         >
                             <Trash2 size={13} /> Delete Channel
                         </button>
@@ -187,25 +187,25 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
             )}
 
             <div onContextMenu={handleRightClick} onClick={handleClick}>
-                <div className={`flex flex-row gap-2.5 items-center rounded-lg p-1 hover:bg-gray-700 cursor-pointer ${active ? "bg-gray-700" : ""}`}>
+                <div className={`flex flex-row gap-2.5 items-center rounded-lg p-1 cursor-pointer ${active ? "bg-brand-soft" : "hover:bg-hover"}`}>
                     {type === "text"
-                        ? <ScrollText size={20} color="#ffffff" />
-                        : <Volume2 size={20} color="#ffffff" />
+                        ? <ScrollText size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
+                        : <Volume2 size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
                     }
-                    <p className="text-white text-sm truncate w-3/4">{name}</p>
+                    <p className="text-fg text-sm truncate w-3/4">{name}</p>
                 </div>
                 {users.map((user) => (
-                    <div key={user.id} className="flex flex-row gap-2 items-center pl-6 py-0.5 rounded-lg hover:bg-gray-700 cursor-pointer">
+                    <div key={user.id} className="flex flex-row gap-2 items-center pl-6 py-0.5 rounded-lg hover:bg-hover cursor-pointer">
                         <div className="relative shrink-0">
                             {user.avatar
                                 ? <img src={user.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
-                                : <div className="w-5 h-5 rounded-full bg-gray-600 flex items-center justify-center text-[10px] text-white">
+                                : <div className="w-5 h-5 rounded-full bg-hover flex items-center justify-center text-[10px] text-fg">
                                     {user.username.slice(0, 1).toUpperCase()}
                                   </div>
                             }
-                            <div className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-green-500 border border-gray-800" />
+                            <div className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-online border border-base" />
                         </div>
-                        <p className="text-xs text-gray-400 truncate">{user.username}</p>
+                        <p className="text-xs text-fg-2 truncate">{user.username}</p>
                     </div>
                 ))}
             </div>

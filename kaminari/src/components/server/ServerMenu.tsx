@@ -61,17 +61,17 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
 
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
-                    <p className="text-white font-semibold text-lg">{title}</p>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition">
+                    <p className="text-fg font-semibold text-lg">{title}</p>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
                         <X size={18} />
                     </button>
                 </div>
 
                 {mode === "rename" && (
                     <div>
-                        <label className="text-gray-400 text-xs mb-1 block">Server Name</label>
+                        <label className="text-fg-2 text-xs mb-1 block">Server Name</label>
                         <input
                             autoFocus
                             type="text"
@@ -79,31 +79,31 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
                             maxLength={100}
                             onChange={(e) => setValue(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleRename()}
-                            className="w-full bg-gray-800 text-white text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-600"
+                            className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                         />
                     </div>
                 )}
 
                 {mode === "delete" && (
-                    <p className="text-gray-400 text-sm">
-                        Delete <span className="text-white font-semibold">{name}</span>?
+                    <p className="text-fg-2 text-sm">
+                        Delete <span className="text-fg font-semibold">{name}</span>?
                         All channels and messages will be deleted. This cannot be undone.
                     </p>
                 )}
 
                 {mode === "leave" && (
-                    <p className="text-gray-400 text-sm">
-                        Leave <span className="text-white font-semibold">{name}</span>?
+                    <p className="text-fg-2 text-sm">
+                        Leave <span className="text-fg font-semibold">{name}</span>?
                         You need a new invite to join again.
                     </p>
                 )}
 
-                {error && <p className="text-red-400 text-xs">{error}</p>}
+                {error && <p className="text-danger text-xs">{error}</p>}
 
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
                     >
                         Cancel
                     </button>
@@ -111,7 +111,7 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
                         <button
                             onClick={handleRename}
                             disabled={!value.trim() || value.trim() === name || loading}
-                            className="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? "Saving..." : "Save"}
                         </button>
@@ -119,7 +119,7 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
                         <button
                             onClick={mode === "delete" ? handleDelete : handleLeave}
                             disabled={loading}
-                            className="flex-1 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 py-2 rounded-lg bg-danger hover:opacity-90 text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? "Please wait..." : mode === "delete" ? "Delete" : "Leave"}
                         </button>
@@ -143,7 +143,7 @@ const ServerMenu = () => {
         setModal(mode)
     }
 
-    const itemClass = "flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-700 text-xs w-full"
+    const itemClass = "flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-xs w-full"
 
     return (
         <>
@@ -160,25 +160,25 @@ const ServerMenu = () => {
             <div className="relative w-[75%]">
                 <div
                     onClick={() => setOpen(!open)}
-                    className="hover:bg-gray-700 hover:cursor-pointer rounded-lg flex justify-start items-center gap-1.5 p-1.5"
+                    className="hover:bg-hover hover:cursor-pointer rounded-lg flex justify-start items-center gap-1.5 p-1.5"
                 >
-                    <p className="text-sm font-bold truncate flex-1">{server.name}</p>
-                    <ChevronDown color="#ffffff" size={16} className="shrink-0" />
+                    <p className="text-sm font-bold text-fg truncate flex-1">{server.name}</p>
+                    <ChevronDown size={16} className="shrink-0 text-fg-2" />
                 </div>
 
                 {open && (
-                    <div className="absolute left-0 top-full mt-1 z-50 w-44 bg-gray-900 border border-gray-700 rounded-lg p-1 shadow-xl flex flex-col gap-0.5">
+                    <div className="absolute left-0 top-full mt-1 z-50 w-44 bg-raised border border-line rounded-lg p-1 shadow-xl flex flex-col gap-0.5">
                         {isOwner ? (
                             <>
-                                <button onClick={() => choose("rename")} className={`${itemClass} text-gray-300`}>
+                                <button onClick={() => choose("rename")} className={`${itemClass} text-fg-2 hover:text-fg`}>
                                     <Pencil size={13} /> Rename server
                                 </button>
-                                <button onClick={() => choose("delete")} className={`${itemClass} text-red-400 hover:bg-red-500/20`}>
+                                <button onClick={() => choose("delete")} className={`${itemClass} text-danger hover:bg-danger/20`}>
                                     <Trash2 size={13} /> Delete server
                                 </button>
                             </>
                         ) : (
-                            <button onClick={() => choose("leave")} className={`${itemClass} text-red-400 hover:bg-red-500/20`}>
+                            <button onClick={() => choose("leave")} className={`${itemClass} text-danger hover:bg-danger/20`}>
                                 <LogOut size={13} /> Leave server
                             </button>
                         )}

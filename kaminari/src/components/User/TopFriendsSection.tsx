@@ -15,16 +15,16 @@ export const TopFriendsSection = () => {
     }
 
     const tabClass = (active: boolean) =>
-        `h-10 rounded-lg px-3 hover:bg-gray-700 hover:text-white hover:cursor-pointer ${active ? "bg-gray-700 text-white" : ""}`
+        `h-10 rounded-lg px-3 hover:bg-hover hover:text-fg hover:cursor-pointer transition ${active ? "bg-brand-soft text-fg" : "text-fg-2"}`
 
     return (
-        <div className="flex flex-row p-1 items-center justify-between border-b-2 border-gray-700 shrink-0">
+        <div className="flex flex-row p-1 items-center justify-between border-b-2 border-line shrink-0">
             <div className="w-full gap-1.5 flex flex-row justify-between items-center p-1.5">
                 <div className="flex flex-row gap-2 items-center">
-                    <div className="flex items-center gap-2 flex-row">
+                    <div className="flex items-center gap-2 flex-row text-fg">
                         <UsersRound className="h-8" />
                         <p>Friends</p>
-                        <div className="w-1 h-1 bg-gray-400 rounded-[50%]"></div>
+                        <div className="w-1 h-1 bg-fg-muted rounded-[50%]"></div>
                     </div>
 
                     <button onClick={() => goTo("all")} className={tabClass(view === "friends" && tab === "all")}>
@@ -34,7 +34,7 @@ export const TopFriendsSection = () => {
                     <button onClick={() => goTo("pending")} className={tabClass(view === "friends" && tab === "pending")}>
                         Pending
                         {pendingCount > 0 && (
-                            <span className="ml-2 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5">
+                            <span className="ml-2 bg-danger text-white text-xs rounded-full px-1.5 py-0.5">
                                 {pendingCount}
                             </span>
                         )}
@@ -43,7 +43,7 @@ export const TopFriendsSection = () => {
 
                 <button
                     onClick={() => setView("request")}
-                    className="h-10 hover:bg-indigo-600 hover:cursor-pointer hover:text-white bg-indigo-700 rounded-lg px-3"
+                    className="h-10 hover:bg-brand-hover hover:cursor-pointer text-white bg-brand rounded-lg px-3 transition"
                 >
                     Add Friend
                 </button>

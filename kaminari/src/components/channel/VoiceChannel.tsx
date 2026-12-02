@@ -30,20 +30,20 @@ const VoiceChat = () => {
     const hiddenCount = participants.length - visible.length
 
     const controlClass = (active: boolean) =>
-        `p-3 rounded-full transition ${active ? "bg-red-500/20 text-red-400" : "bg-gray-700 text-gray-300 hover:bg-gray-600"}`
+        `p-3 rounded-full transition ${active ? "bg-danger/20 text-danger" : "bg-hover text-fg-2 hover:bg-line hover:text-fg"}`
 
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex flex-row items-center justify-between border-b border-gray-700 p-2 shrink-0">
+            <div className="flex flex-row items-center justify-between border-b border-line p-2 shrink-0">
                 <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
-                    <Volume2 size={20} color="#ffffff" />
-                    <p className="text-white text-sm">{channel?.name ?? "Voice channel"}</p>
+                    <Volume2 size={20} className="text-fg" />
+                    <p className="text-fg text-sm">{channel?.name ?? "Voice channel"}</p>
                 </div>
-                {connecting && <p className="text-xs text-gray-400 px-2">Connecting...</p>}
+                {connecting && <p className="text-xs text-fg-2 px-2">Connecting...</p>}
             </div>
 
             {error && (
-                <p className="mx-4 mt-3 text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2 shrink-0">
+                <p className="mx-4 mt-3 text-sm text-danger bg-danger/10 rounded-lg px-3 py-2 shrink-0">
                     {error}
                 </p>
             )}
@@ -53,21 +53,21 @@ const VoiceChat = () => {
                     {visible.map((p) => (
                         <div
                             key={p.id}
-                            className={`relative min-h-0 bg-gray-900 rounded-xl flex items-center justify-center ring-2 transition ${p.speaking ? "ring-indigo-600" : "ring-transparent"}`}
+                            className={`relative min-h-0 bg-base rounded-xl flex items-center justify-center ring-2 transition ${p.speaking ? "ring-brand" : "ring-transparent"}`}
                         >
-                            <div className="h-14 w-14 rounded-full bg-gray-600 flex items-center justify-center text-lg text-white font-semibold">
+                            <div className="h-14 w-14 rounded-full bg-hover flex items-center justify-center text-lg text-fg font-semibold">
                                 {p.name.slice(0, 1).toUpperCase()}
                             </div>
-                            <div className="absolute bottom-2 left-2 flex flex-row items-center gap-1.5 bg-gray-800/80 rounded-lg px-2 py-1">
-                                {p.muted && <MicOff size={12} className="text-red-400" />}
-                                <p className="text-xs text-white">{p.name}{p.isMe ? " (you)" : ""}</p>
+                            <div className="absolute bottom-2 left-2 flex flex-row items-center gap-1.5 bg-surface/85 border border-line rounded-lg px-2 py-1">
+                                {p.muted && <MicOff size={12} className="text-danger" />}
+                                <p className="text-xs text-fg">{p.name}{p.isMe ? " (you)" : ""}</p>
                             </div>
                         </div>
                     ))}
                     {hasOverflow && (
-                        <div className="min-h-0 bg-gray-900 rounded-xl flex flex-col items-center justify-center gap-1">
-                            <p className="text-3xl text-gray-400 leading-none">...</p>
-                            <p className="text-sm text-gray-400">+{hiddenCount} more</p>
+                        <div className="min-h-0 bg-base rounded-xl flex flex-col items-center justify-center gap-1">
+                            <p className="text-3xl text-fg-2 leading-none">...</p>
+                            <p className="text-sm text-fg-2">+{hiddenCount} more</p>
                         </div>
                     )}
                 </div>
@@ -89,7 +89,7 @@ const VoiceChat = () => {
                 <button
                     onClick={leaveVoiceChannel}
                     title="Leave"
-                    className="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 transition"
+                    className="p-3 rounded-full bg-danger text-white hover:opacity-90 transition"
                 >
                     <PhoneOff size={20} />
                 </button>
