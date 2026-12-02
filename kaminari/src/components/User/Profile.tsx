@@ -3,11 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../../store/useAuth";
 import { usePresence } from "../../store/usePresence";
 import { api } from "../../lib/api";
-
-const Avatar = ({ src, size }: { src?: string | null; size: string }) =>
-    src
-        ? <img src={src} alt="" className={`${size} rounded-full object-cover`} />
-        : <div className={`${size} rounded-full bg-gray-600`} />
+import Avatar from "../Avatar";
 
 const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
     const me = useAuth((s) => s.user)

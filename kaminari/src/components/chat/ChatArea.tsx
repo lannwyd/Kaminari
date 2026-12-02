@@ -1,4 +1,4 @@
-import { UsersRound, ScrollText, Search, AtSign } from "lucide-react";
+import { UsersRound, ScrollText, AtSign } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import MembersList from '../members/MembersList';
 import Message, { type ChatMessage } from "./Message";
@@ -27,7 +27,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [loading, setLoading] = useState(false)
-    const [editingId, setEditingId] = useState<string | null>(null)
+    const [showMembers, setShowMembers] = useState(true)
     const bottomRef = useRef<HTMLDivElement>(null)
 
     const toChatMessage = (m: DirectMessage): ChatMessage => {
@@ -44,7 +44,6 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     useEffect(() => {
         setMessages([])
-        setEditingId(null)
         if (!channelId) return
 
         let cancelled = false
@@ -61,7 +60,6 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     useEffect(() => {
         if (!dmUserId) return
         setMessages([])
-        setEditingId(null)
 
         let cancelled = false
         setLoading(true)
@@ -79,15 +77,6 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     useEffect(() => {
         bottomRef.current?.scrollIntoView()
     }, [messages])
-
-    useEffect(() => {
-        if (!editingId) return
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setEditingId(null)
-        }
-        window.addEventListener("keydown", onKeyDown)
-        return () => window.removeEventListener("keydown", onKeyDown)
-    }, [editingId])
 
     useEffect(() => {
         if (!channelId) return
@@ -113,7 +102,6 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         const onDelete = (data: { id: string; channelId: string }) => {
             if (data.channelId !== channelId) return
             setMessages((prev) => prev.filter((m) => m.id !== data.id))
-            setEditingId((prev) => (prev === data.id ? null : prev))
         }
 
         socket.on("message:new", onNew)
@@ -159,17 +147,11 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         setMessages((prev) => prev.map((m) =>
             m.id === id ? { ...m, content: res.data.content, updatedAt: res.data.updatedAt } : m
         ))
-        setEditingId(null)
-    }
-
-    const handleCancelEdit = () => {
-        setEditingId(null)
     }
 
     const handleDelete = async (id: string) => {
         await api.delete(`/messages/${id}`)
         setMessages((prev) => prev.filter((m) => m.id !== id))
-        if (editingId === id) setEditingId(null)
     }
 
     const title = isDM ? selectedDM?.username ?? "Direct Message" : selectedChannel?.name ?? "No channel"
@@ -186,18 +168,15 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 </div>
                 <div className="flex items-center gap-4">
                     {!isDM && (
-                        <div className="p-1.5 bg-gray-800 rounded-lg hover:bg-gray-700 hover:cursor-pointer">
-                            <UsersRound />
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowMembers((v) => !v)}
+                            title={showMembers ? "Hide members" : "Show members"}
+                            className={`p-1.5 rounded-lg hover:bg-gray-700 cursor-pointer transition ${showMembers ? "bg-gray-700 text-white" : "bg-gray-800 text-gray-400"}`}
+                        >
+                            <UsersRound size={20} />
+                        </button>
                     )}
-                    <div className="flex flex-row items-center gap-2 bg-gray-900 rounded-lg py-2 px-3 focus-within:ring-2 focus-within:ring-indigo-700">
-                        <Search className="w-4 h-4 text-gray-500 shrink-0" />
-                        <input
-                            type="text"
-                            placeholder="Search..."
-                            className="bg-transparent text-white text-sm outline-none w-full placeholder-gray-500"
-                        />
-                    </div>
                 </div>
             </div>
 
@@ -224,9 +203,6 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                                         message={msg}
                                         canEdit={!isDM && mine}
                                         canDelete={!isDM && (mine || isAdmin)}
-                                        isEditing={editingId === msg.id}
-                                        onStartEdit={() => setEditingId(msg.id)}
-                                        onCancelEdit={handleCancelEdit}
                                         onEdit={handleEdit}
                                         onDelete={handleDelete}
                                     />
@@ -242,7 +218,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                         onSend={handleSend}
                     />
                 </div>
-                {!isDM && <MembersList />}
+                {!isDM && showMembers && <MembersList />}
             </div>
         </div>
     )

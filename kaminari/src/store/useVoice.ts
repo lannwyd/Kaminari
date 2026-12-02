@@ -1,6 +1,7 @@
 import { create } from "zustand"
-import { Room, RoomEvent, Track, type Participant } from "livekit-client"
+import { Room, RoomEvent, Track, DisconnectReason, isBrowserSupported, type Participant } from "livekit-client"
 import { api } from "../lib/api"
+import { socket } from "../lib/socket"
 import { useStore } from "./useStore"
 export interface VoiceParticipant {
     id: string
@@ -25,6 +26,15 @@ interface VoiceState {
 
 let room: Room | null = null
 const audioEls = new Set<HTMLMediaElement>()
+let aloneTimer: ReturnType<typeof setTimeout> | null = null
+const ALONE_TIMEOUT_MS = 15 * 60 * 1000
+
+const clearAloneTimer = () => {
+    if (aloneTimer) {
+        clearTimeout(aloneTimer)
+        aloneTimer = null
+    }
+}
 
 const snapshot = (): VoiceParticipant[] => {
     if (!room) return []
@@ -49,6 +59,14 @@ export const useVoice = create<VoiceState>((set, get) => ({
 
     join: async (channelId) => {
         get().leave()
+        if (!isBrowserSupported()) {
+            set({
+                error: "Voice does not work in this window. Use the Windows app, or open Kaminari in Chrome, Edge or Brave.",
+                connecting: false,
+                channelId: null
+            })
+            return false
+        }
         set({ connecting: true, error: "", channelId })
 
         try {
@@ -56,8 +74,27 @@ export const useVoice = create<VoiceState>((set, get) => ({
             const next = new Room()
             room = next
 
+            const syncAloneTimer = () => {
+                if (room !== next) return
+                if (snapshot().length <= 1) {
+                    if (!aloneTimer) {
+                        aloneTimer = setTimeout(() => {
+                            aloneTimer = null
+                            if (room === next && snapshot().length <= 1) {
+                                get().leave()
+                                set({ error: "You were alone for 15 minutes, so you left the call." })
+                            }
+                        }, ALONE_TIMEOUT_MS)
+                    }
+                } else {
+                    clearAloneTimer()
+                }
+            }
+
             const refresh = () => {
-                if (room === next) set({ participants: snapshot() })
+                if (room !== next) return
+                set({ participants: snapshot() })
+                syncAloneTimer()
             }
 
             next.on(RoomEvent.ParticipantConnected, refresh)
@@ -66,6 +103,20 @@ export const useVoice = create<VoiceState>((set, get) => ({
             next.on(RoomEvent.TrackMuted, refresh)
             next.on(RoomEvent.TrackUnmuted, refresh)
             next.on(RoomEvent.LocalTrackPublished, refresh)
+
+            next.on(RoomEvent.Reconnecting, () => {
+                if (room === next) set({ error: "Reconnecting..." })
+            })
+
+            next.on(RoomEvent.Reconnected, () => {
+                if (room === next) set({ error: "" })
+            })
+
+            next.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+                if (room === next && !next.canPlaybackAudio) {
+                    next.startAudio().catch(() => {})
+                }
+            })
 
             next.on(RoomEvent.TrackSubscribed, (track) => {
                 if (track.kind !== Track.Kind.Audio) return
@@ -83,11 +134,23 @@ export const useVoice = create<VoiceState>((set, get) => ({
             })
 
             next.on(RoomEvent.Disconnected, (reason) => {
-                console.log("livekit disconnected, reason:", reason)
-                if (room === next) get().leave()
+                if (room !== next) return
+                get().leave()
+                if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
+                    set({ error: "You joined from another place." })
+                }
             })
 
             await next.connect(res.data.url, res.data.token)
+            if (room !== next) {
+                next.disconnect()
+                return false
+            }
+            socket.emit("voice:join", channelId)
+
+            if (!next.canPlaybackAudio) {
+                await next.startAudio().catch(() => {})
+            }
 
             let micOk = true
             try {
@@ -103,6 +166,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
                 error: micOk ? "" : "Microphone not available",
                 participants: snapshot(),
             })
+            syncAloneTimer()
             return true
         } catch (err: any) {
             console.error("voice join failed:", err)
@@ -114,13 +178,16 @@ export const useVoice = create<VoiceState>((set, get) => ({
     },
 
     leave: () => {
-        console.trace("voice leave called")
+        clearAloneTimer()
+        const prevChannelId = get().channelId
         const current = room
-        room = null 
+        room = null
+        if (prevChannelId) socket.emit("voice:leave", prevChannelId)
         audioEls.forEach((el) => el.remove())
         audioEls.clear()
         current?.disconnect()
-        set({ channelId: null, participants: [], connecting: false, muted: false, deafened: false, error: "" })    },
+        set({ channelId: null, participants: [], connecting: false, muted: false, deafened: false, error: "" })
+    },
 
     toggleMute: async () => {
         if (!room) return

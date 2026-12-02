@@ -6,6 +6,7 @@ import { useAuth } from "../store/useAuth"
 import { useStore } from "../store/useStore"
 import { useFriends } from "../store/useFriends"
 import { useMembers, type Member } from "../store/useMembers"
+import { useVoicePresence } from "../store/useVoicePresence"
 import { resetAllStores } from "../lib/resetStores"
 
 export const useSocketConnection = () => {
@@ -36,6 +37,7 @@ export const useSocketConnection = () => {
 
             // it is me: close the server and remove it from the left bar
             const app = useStore.getState()
+            if (app.inVoiceChannel?.serverId === d.serverId) app.leaveVoiceChannel()
             if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
             app.removeServer(d.serverId)
         }
@@ -45,9 +47,13 @@ export const useSocketConnection = () => {
 
         const onServerDeleted = (d: { serverId: string }) => {
             const app = useStore.getState()
+            if (app.inVoiceChannel?.serverId === d.serverId) app.leaveVoiceChannel()
             if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
             app.removeServer(d.serverId)
         }
+
+        const onVoiceState = (d: { serverId: string; channelId: string; userIds: string[] }) =>
+            useVoicePresence.getState().setChannelUsers(d.channelId, d.userIds)
 
         const reloadFriends = () => { useFriends.getState().load() }
 
@@ -65,6 +71,7 @@ export const useSocketConnection = () => {
         socket.on("friend:request", reloadFriends)
         socket.on("friend:accepted", reloadFriends)
         socket.on("friend:removed", reloadFriends)
+        socket.on("voice:state", onVoiceState)
         // reset all data only when you log out (not on a hot reload)
         const unsubscribeAuth = useAuth.subscribe((state, prev) => {
             if (prev.token && !state.token) resetAllStores()
@@ -86,6 +93,7 @@ export const useSocketConnection = () => {
             socket.off("friend:request", reloadFriends)
             socket.off("friend:accepted", reloadFriends)
             socket.off("friend:removed", reloadFriends)
+            socket.off("voice:state", onVoiceState)
             socket.disconnect()
             unsubscribeAuth()
             clear()

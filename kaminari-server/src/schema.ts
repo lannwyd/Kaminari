@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, pgEnum, unique, integer } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { pgTable, text, timestamp, pgEnum, unique, uniqueIndex, integer } from 'drizzle-orm/pg-core'
 export const roleEnum = pgEnum('role', ['ADMIN', 'MEMBER'])
 export const channelTypeEnum = pgEnum('channel_type', ['TEXT', 'VOICE'])
 export const friendStatusEnum = pgEnum('friend_status', ['PENDING', 'ACCEPTED', 'BLOCKED'])
@@ -10,7 +11,7 @@ export const users = pgTable('users', {
     password: text('password').notNull(),
     avatar: text('avatar'),
     createdAt: timestamp('created_at').defaultNow()
-})
+}, (t) => [uniqueIndex('users_username_lower_idx').on(sql`lower(${t.username})`)])
 
 export const servers = pgTable('servers', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),

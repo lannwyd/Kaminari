@@ -2,16 +2,20 @@ import type { Response } from 'express'
 import bcrypt from 'bcrypt'
 import { db } from '../db.js'
 import { users } from '../schema.js'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { validatePassword, validateUsername } from '../utils/validation.js'
 
 export const updateMe = async (req: AuthRequest, res: Response) => {
     const { username, avatar } = req.body
     const userId = req.userId!
 
-    if (username !== undefined && (typeof username !== 'string' || !username.trim() || username.trim().length > 32)) {
-        res.status(400).json({ message: 'Username must be 1 to 32 characters' })
-        return
+    if (username !== undefined) {
+        const usernameErr = validateUsername(username)
+        if (usernameErr) {
+            res.status(400).json({ message: usernameErr })
+            return
+        }
     }
 
     const changes = {
@@ -25,6 +29,18 @@ export const updateMe = async (req: AuthRequest, res: Response) => {
     }
 
     try {
+        if (changes.username) {
+            const [taken] = await db
+                .select({ id: users.id })
+                .from(users)
+                .where(and(sql`lower(${users.username}) = lower(${changes.username})`, ne(users.id, userId)))
+
+            if (taken) {
+                res.status(409).json({ message: 'Username already used' })
+                return
+            }
+        }
+
         const [updated] = await db
             .update(users)
             .set(changes)
@@ -51,8 +67,9 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
     const { currentPassword, newPassword } = req.body
     const userId = req.userId!
 
-    if (!currentPassword || !newPassword || newPassword.length < 6 || newPassword.length > 72) {
-        res.status(400).json({ message: 'New password must be 6 to 72 characters' })
+    const passwordErr = validatePassword(newPassword)
+    if (!currentPassword || passwordErr) {
+        res.status(400).json({ message: passwordErr ?? 'Current password is required' })
         return
     }
 

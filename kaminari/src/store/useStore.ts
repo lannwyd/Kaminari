@@ -12,6 +12,7 @@ interface Channel {
     id: string
     name: string
     type: "text" | "voice"
+    serverId?: string
 }
 
 interface User {
@@ -86,10 +87,10 @@ export const useStore = create<AppState>((set) => ({
         view: "voice"
     }),
 
-    leaveVoiceChannel: () => set({
+    leaveVoiceChannel: () => set((state) => ({
         inVoiceChannel: null,
-        view: "channel"
-    }),
+        view: state.view === "voice" ? (state.selectedServer ? "channel" : "friends") : state.view
+    })),
     
     reset: () => set({
         view: "friends",

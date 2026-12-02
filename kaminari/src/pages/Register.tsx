@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { api } from "../lib/api"
+import { api, getServerUrl, isValidServerUrl, normalizeServerUrl, setServerUrl } from "../lib/api"
 import { useAuth } from "../store/useAuth"
+import ServerField from "../components/ServerField"
 
 
 export default function Register() {
     const navigate = useNavigate()
+    const [serverUrl, setServerUrlLocal] = useState(getServerUrl)
     const [username, setUsername] = useState("")
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
@@ -17,6 +19,14 @@ export default function Register() {
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault()
         setError("")
+
+        const cleanUrl = normalizeServerUrl(serverUrl)
+        setServerUrlLocal(cleanUrl)
+        if (!isValidServerUrl(cleanUrl)) {
+            setError("Server address must start with http:// or https://")
+            return
+        }
+        setServerUrl(cleanUrl)
 
         if (password !== confirmPassword) {
             setError("Passwords do not match")
@@ -45,6 +55,8 @@ export default function Register() {
                 {error && <p className="text-red-400 mb-4">{error}</p>}
 
                 <form onSubmit={handleRegister} className="flex flex-col gap-4">
+                    <ServerField value={serverUrl} onChange={setServerUrlLocal} />
+
                     <div>
                         <label className="text-gray-300 text-sm mb-1 block">Username</label>
                         <input
@@ -52,7 +64,7 @@ export default function Register() {
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             className="w-full bg-gray-700 text-white rounded px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="extremelycurvedrock_1234"
+                            placeholder="username"
                             required
                         />
                     </div>
@@ -64,7 +76,7 @@ export default function Register() {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="w-full bg-gray-700 text-white rounded px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="thing@thing.com"
+                            placeholder="you@example.com"
                             required
                         />
                     </div>

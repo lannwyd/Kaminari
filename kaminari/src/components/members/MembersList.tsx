@@ -5,13 +5,9 @@ import { usePresence } from "../../store/usePresence";
 import { useMembers, type Member } from "../../store/useMembers";
 import { usePermissions } from "../../hooks/usePermissions";
 import { api } from "../../lib/api";
+import Avatar from "../Avatar";
 
 const EMPTY: Member[] = []
-
-const Avatar = ({ src, size, faded }: { src?: string | null; size: string; faded?: boolean }) =>
-    src
-        ? <img src={src} alt="" className={`${size} rounded-full object-cover ${faded ? "opacity-50" : ""}`} />
-        : <div className={`${size} rounded-full bg-gray-600 ${faded ? "opacity-50" : ""}`} />
 
 interface ProfileProps {
     member: Member

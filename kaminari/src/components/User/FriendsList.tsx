@@ -4,13 +4,11 @@ import { TopFriendsSection } from "./TopFriendsSection"
 import { useStore } from "../../store/useStore"
 import { useFriends, type Friend } from "../../store/useFriends"
 import { usePresence } from "../../store/usePresence"
+import Avatar from "../Avatar"
 
-const Avatar = ({ src, online }: { src?: string | null; online?: boolean }) => (
+const FriendAvatar = ({ src, online }: { src?: string | null; online?: boolean }) => (
     <div className="relative shrink-0">
-        {src
-            ? <img src={src} alt="" className="w-9 h-9 rounded-full object-cover" />
-            : <div className="w-9 h-9 rounded-full bg-gray-600" />
-        }
+        <Avatar src={src} size="w-9 h-9" />
         {online !== undefined && (
             <div className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-800 ${online ? "bg-green-500" : "bg-gray-500"}`} />
         )}
@@ -19,7 +17,7 @@ const Avatar = ({ src, online }: { src?: string | null; online?: boolean }) => (
 
 const FriendRow = ({ friend, online, onOpen }: { friend: Friend; online: boolean; onOpen: () => void }) => (
     <div onClick={onOpen} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-gray-700 cursor-pointer">
-        <Avatar src={friend.avatar} online={online} />
+        <FriendAvatar src={friend.avatar} online={online} />
         <div className="min-w-0">
             <p className="text-sm text-white font-medium truncate">{friend.username}</p>
             <p className="text-xs text-gray-500">{online ? "Online" : "Offline"}</p>
@@ -98,7 +96,7 @@ const FriendsList = () => {
                         )}
                         {shownPending.map((p) => (
                             <div key={p.id} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-gray-700">
-                                <Avatar src={p.sender.avatar} />
+                                <FriendAvatar src={p.sender.avatar} />
                                 <p className="flex-1 text-sm text-white font-medium truncate">{p.sender.username}</p>
                                 <button
                                     onClick={() => accept(p.id)}

@@ -7,9 +7,31 @@ import { eq, and } from 'drizzle-orm'
 
 let io: Server
 const online = new Map<string, Set<string>>()
+const voicePresence = new Map<string, { serverId: string; userIds: Set<string> }>()
 
 export const getIO = () => io
 export const getOnlineUserIds = () => [...online.keys()]
+
+export const clearVoiceChannel = (channelId: string) => {
+    voicePresence.delete(channelId)
+}
+
+const emitVoiceState = (channelId: string, serverId: string) => {
+    const entry = voicePresence.get(channelId)
+    io.to(`server:${serverId}`).emit('voice:state', {
+        serverId,
+        channelId,
+        userIds: entry ? [...entry.userIds] : []
+    })
+}
+
+const removeFromVoice = (channelId: string, userId: string) => {
+    const entry = voicePresence.get(channelId)
+    if (!entry || !entry.userIds.delete(userId)) return
+    const { serverId } = entry
+    if (entry.userIds.size === 0) voicePresence.delete(channelId)
+    emitVoiceState(channelId, serverId)
+}
 
 export const joinServerRoom = (userId: string, serverId: string) => {
     io.in(`user:${userId}`).socketsJoin(`server:${serverId}`)
@@ -19,22 +41,28 @@ export const leaveServerRooms = async (userId: string, serverId: string) => {
     const rooms = [`server:${serverId}`]
     try {
         const list = await db.select({ id: channels.id }).from(channels).where(eq(channels.serverId, serverId))
-        for (const c of list) rooms.push(`channel:${c.id}`, `voice:${c.id}`)
+        for (const c of list) {
+            rooms.push(`channel:${c.id}`, `voice:${c.id}`)
+            removeFromVoice(c.id, userId)
+        }
     } catch (error) {
         console.error('leaveServerRooms failed', error)
     }
     io.in(`user:${userId}`).socketsLeave(rooms)
 }
 
-const joinMyServers = async (socket: Socket, userId: string) => {
+const joinMyServers = async (socket: Socket, userId: string): Promise<string[]> => {
     try {
         const list = await db
             .select({ serverId: serverMembers.serverId })
             .from(serverMembers)
             .where(eq(serverMembers.userId, userId))
-        if (list.length > 0) socket.join(list.map((m) => `server:${m.serverId}`))
+        const serverIds = list.map((m) => m.serverId)
+        if (serverIds.length > 0) socket.join(serverIds.map((id) => `server:${id}`))
+        return serverIds
     } catch (error) {
         console.error('joinMyServers failed', error)
+        return []
     }
 }
 
@@ -63,7 +91,7 @@ export const initSocket = (httpServer: HttpServer) => {
         }
     })
 
-    io.on('connection', (socket) => {
+    io.on('connection', async (socket) => {
         const userId = socket.data.userId as string
 
         const isFirstTab = !online.has(userId)
@@ -74,7 +102,18 @@ export const initSocket = (httpServer: HttpServer) => {
         if (isFirstTab) socket.broadcast.emit('presence:online', userId)
 
         socket.join(`user:${userId}`)
-        joinMyServers(socket, userId)
+        const serverIds = new Set(await joinMyServers(socket, userId))
+
+        // Send active voice channel snapshot for this user's servers
+        for (const [channelId, entry] of voicePresence) {
+            if (serverIds.has(entry.serverId)) {
+                socket.emit('voice:state', {
+                    serverId: entry.serverId,
+                    channelId,
+                    userIds: [...entry.userIds]
+                })
+            }
+        }
 
         socket.on('channel:join', async (channelId: string) => {
             try {
@@ -106,24 +145,41 @@ export const initSocket = (httpServer: HttpServer) => {
                 const channel = await getMemberChannel(channelId, userId)
                 if (!channel || channel.type !== 'VOICE') return
 
+                for (const room of socket.rooms) {
+                    if (room.startsWith('voice:') && room !== `voice:${channelId}`) {
+                        const prevId = room.slice('voice:'.length)
+                        socket.leave(room)
+                        socket.to(room).emit('voice:user_left', { userId, channelId: prevId })
+                        removeFromVoice(prevId, userId)
+                    }
+                }
+
                 socket.join(`voice:${channelId}`)
-                socket.to(`voice:${channelId}`).emit('voice:user_joined', { userId, channelId })
+                let entry = voicePresence.get(channelId)
+                if (!entry) {
+                    entry = { serverId: channel.serverId, userIds: new Set() }
+                    voicePresence.set(channelId, entry)
+                }
+                entry.userIds.add(userId)
+
+                emitVoiceState(channelId, channel.serverId)
             } catch (error) {
                 console.error('voice:join failed', error)
             }
         })
 
         socket.on('voice:leave', (channelId: string) => {
-            if (!socket.rooms.has(`voice:${channelId}`)) return
-            socket.leave(`voice:${channelId}`)
-            socket.to(`voice:${channelId}`).emit('voice:user_left', { userId, channelId })
+            if (socket.rooms.has(`voice:${channelId}`)) {
+                socket.leave(`voice:${channelId}`)
+            }
+            removeFromVoice(channelId, userId)
         })
 
         socket.on('disconnecting', () => {
             for (const room of socket.rooms) {
                 if (room.startsWith('voice:')) {
                     const channelId = room.slice('voice:'.length)
-                    socket.to(room).emit('voice:user_left', { userId, channelId })
+                    removeFromVoice(channelId, userId)
                 }
             }
         })

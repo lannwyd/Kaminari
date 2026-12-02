@@ -7,6 +7,7 @@ import { socket } from "../../lib/socket";
 import InviteModal from "../server/InviteModal";
 import ServerMenu from "../server/ServerMenu";
 import { useMembers } from "../../store/useMembers";
+import { useVoicePresence } from "../../store/useVoicePresence";
 import { usePermissions } from "../../hooks/usePermissions";
 
 interface ChannelData {
@@ -119,6 +120,8 @@ const ChannelList = () => {
     const selectedChannel = useStore((s) => s.selectedChannel)
 
     const { isAdmin } = usePermissions()
+    const members = useMembers((s) => s.members)
+    const voiceUsersMap = useVoicePresence((s) => s.channels)
 
     useEffect(() => {
         if (selectedServer) useMembers.getState().load(selectedServer.id)
@@ -273,17 +276,29 @@ const ChannelList = () => {
                             </button>
                         )}
                     </div>
-                    {voiceChannels.map((channel) => (
-                        <ChannelItem
-                            key={channel.id}
-                            id={channel.id}
-                            name={channel.name}
-                            type="voice"
-                            canManage={isAdmin}
-                            onRenamed={handleRenamed}
-                            onDeleted={handleDeleted}
-                        />
-                    ))}
+                    {voiceChannels.map((channel) => {
+                        const userIds = voiceUsersMap[channel.id] ?? []
+                        const users = userIds.map((uid) => {
+                            const member = members.find((m) => m.user.id === uid)
+                            return {
+                                id: uid,
+                                username: member?.user.username ?? "User",
+                                avatar: member?.user.avatar ?? null
+                            }
+                        })
+                        return (
+                            <ChannelItem
+                                key={channel.id}
+                                id={channel.id}
+                                name={channel.name}
+                                type="voice"
+                                users={users}
+                                canManage={isAdmin}
+                                onRenamed={handleRenamed}
+                                onDeleted={handleDeleted}
+                            />
+                        )
+                    })}
                 </div>
             </div>
         </>

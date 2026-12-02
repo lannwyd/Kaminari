@@ -5,6 +5,7 @@ import DmsList from '../components/User/DmsList';
 import FriendsList from "../components/User/FriendsList";
 import { FriendRequest } from "../components/User/FriendRequest";
 import VoiceChat from "../components/channel/VoiceChannel";
+import VoiceBar from "../components/channel/VoiceBar";
 import MiniProfile from '../components/User/Profile';
 import { useStore } from "../store/useStore";
 import { useSocketConnection } from "../hooks/useSocketConnection";
@@ -21,6 +22,7 @@ export default function Main() {
 
                 <div className="w-48 flex flex-col overflow-hidden">
                     {selectedServer ? <ChannelList /> : <DmsList />}
+                    <VoiceBar />
                     <MiniProfile />
                 </div>
 

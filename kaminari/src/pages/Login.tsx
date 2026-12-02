@@ -1,10 +1,12 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { api } from "../lib/api"
+import { api, getServerUrl, isValidServerUrl, normalizeServerUrl, setServerUrl } from "../lib/api"
 import { useAuth } from "../store/useAuth"
+import ServerField from "../components/ServerField"
 
 export default function Login() {
     const navigate = useNavigate()
+    const [serverUrl, setServerUrlLocal] = useState(getServerUrl)
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [error, setError] = useState("")
@@ -13,6 +15,15 @@ export default function Login() {
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         setError("")
+
+        const cleanUrl = normalizeServerUrl(serverUrl)
+        setServerUrlLocal(cleanUrl)
+        if (!isValidServerUrl(cleanUrl)) {
+            setError("Server address must start with http:// or https://")
+            return
+        }
+        setServerUrl(cleanUrl)
+
         try {
             const { data } = await api.post("/auth/login", { email, password })
             setAuth(data.user, data.token)
@@ -35,6 +46,8 @@ export default function Login() {
                 {error && <p className="text-red-400 mb-4">{error}</p>}
 
                 <form onSubmit={handleLogin} className="flex flex-col gap-4">
+                    <ServerField value={serverUrl} onChange={setServerUrlLocal} />
+
                     <div>
                         <label className="text-gray-300 text-sm mb-1 block">Email</label>
                         <input

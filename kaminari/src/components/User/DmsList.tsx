@@ -5,6 +5,7 @@ import { useDms } from "../../store/useDms"
 
 const DmsList = () => {
     const openDM = useStore((s) => s.openDM)
+    const setView = useStore((s) => s.setView)
     const view = useStore((s) => s.view)
     const selectedDM = useStore((s) => s.selectedDM)
     const conversations = useDms((s) => s.conversations)
@@ -22,7 +23,14 @@ const DmsList = () => {
 
             <div className="w-full flex flex-row items-center justify-between px-2 shrink-0">
                 <p className="text-sm">Direct Messages</p>
-                <Plus size={16} className="hover:text-white hover:cursor-pointer" />
+                <button
+                    type="button"
+                    onClick={() => setView("friends")}
+                    title="Find a friend"
+                    className="text-gray-400 hover:text-white cursor-pointer transition"
+                >
+                    <Plus size={16} />
+                </button>
             </div>
 
             <div id="friends-list" className="flex-1 min-h-0 overflow-y-auto no-scrollbar w-full pt-1">

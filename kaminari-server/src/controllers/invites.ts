@@ -5,9 +5,10 @@ import { invites, servers, serverMembers, users } from '../schema.js'
 import { eq, and, or, isNull, lt, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO, joinServerRoom } from '../socket.js'
+import { getParam } from '../utils/params.js'
 
 export const createInvite = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const { expiresInHours, maxUses } = req.body
     const userId = req.userId!
 
@@ -37,6 +38,8 @@ export const createInvite = async (req: AuthRequest, res: Response) => {
             })
             .returning()
 
+        if (!invite) throw new Error('Invite insert returned no row')
+
         res.status(201).json({
             code: invite.code,
             expiresAt: invite.expiresAt,
@@ -48,7 +51,7 @@ export const createInvite = async (req: AuthRequest, res: Response) => {
 }
 
 export const joinByInvite = async (req: AuthRequest, res: Response) => {
-    const { code } = req.params
+    const code = getParam(req, 'code')
     const userId = req.userId!
 
     try {

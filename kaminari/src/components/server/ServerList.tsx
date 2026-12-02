@@ -37,12 +37,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                     </button>
                 </div>
 
-                <div className="flex flex-col items-center gap-3">
-                    <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center cursor-pointer hover:bg-gray-600 transition border-2 border-dashed border-gray-500">
-                        <Plus size={24} className="text-gray-400" />
-                    </div>
-                    <p className="text-xs text-gray-500">Click to upload server icon</p>
-                </div>
+                <p className="text-xs text-gray-500 text-center">Server icon upload comes later</p>
 
                 <div>
                     <label className="text-gray-400 text-xs mb-1 block">Server Name</label>

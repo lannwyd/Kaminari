@@ -4,9 +4,10 @@ import { db } from '../db.js'
 import { channels, serverMembers, users } from '../schema.js'
 import { eq, and } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { getParam } from '../utils/params.js'
 
 export const getVoiceToken = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const userId = req.userId!
 
     const url = process.env.LIVEKIT_URL

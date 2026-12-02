@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "kaminari",
+  "productName": "Kaminari",
   "version": "0.1.0",
   "identifier": "com.dali.kaminari",
   "build": {
@@ -12,9 +12,11 @@
   "app": {
     "windows": [
       {
-        "title": "kaminari",
+        "title": "Kaminari",
         "width": 900,
-        "height": 600
+        "height": 600,
+        "minWidth": 900,
+        "minHeight": 600
       }
     ],
     "security": {

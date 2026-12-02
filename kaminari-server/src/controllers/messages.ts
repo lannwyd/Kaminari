@@ -4,11 +4,12 @@ import { messages, channels, serverMembers, users } from '../schema.js'
 import { eq, and, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO } from '../socket.js'
+import { getParam } from '../utils/params.js'
 
 const MAX_LENGTH = 2000
 
 export const getChannelMessages = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const userId = req.userId!
 
     try {
@@ -62,7 +63,7 @@ export const getChannelMessages = async (req: AuthRequest, res: Response) => {
 }
 
 export const createMessage = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const { content } = req.body
     const userId = req.userId!
 
@@ -127,7 +128,7 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
 }
 
 export const updateMessage = async (req: AuthRequest, res: Response) => {
-    const { messageId } = req.params
+    const messageId = getParam(req, 'messageId')
     const { content } = req.body
     const userId = req.userId!
 
@@ -192,7 +193,7 @@ export const updateMessage = async (req: AuthRequest, res: Response) => {
 }
 
 export const deleteMessage = async (req: AuthRequest, res: Response) => {
-    const { messageId } = req.params
+    const messageId = getParam(req, 'messageId')
     const userId = req.userId!
 
     try {

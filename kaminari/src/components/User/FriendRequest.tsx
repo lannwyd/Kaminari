@@ -29,7 +29,7 @@ export const FriendRequest = () => {
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
                     <p className="text-2xl">Add a friend</p>
-                    <p className="text-gray-400">use their username to send a friend request</p>
+                    <p className="text-gray-400">Use their username to send a friend request</p>
                 </div>
                 <div className="flex bg-gray-800 border border-gray-500 p-2 rounded-lg justify-between">
                     <input
@@ -38,7 +38,7 @@ export const FriendRequest = () => {
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                        placeholder="send by username ..."
+                        placeholder="Enter username..."
                         className="flex-1 outline-none bg-transparent text-white placeholder-gray-500"
                     />
                     <button
@@ -46,7 +46,7 @@ export const FriendRequest = () => {
                         disabled={!username.trim() || loading}
                         className="hover:bg-indigo-600 hover:cursor-pointer hover:text-white bg-indigo-700 rounded-lg py-1 px-3 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {loading ? "Sending..." : "send friend request"}
+                        {loading ? "Sending..." : "Send friend request"}
                     </button>
                 </div>
                 {message && (

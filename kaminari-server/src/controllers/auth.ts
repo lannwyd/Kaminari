@@ -4,7 +4,8 @@ import type { AuthRequest } from '../middleware/auth.js'
 import jwt from 'jsonwebtoken'
 import { db } from '../db.js'
 import { users } from '../schema.js'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
+import { validatePassword, validateUsername } from '../utils/validation.js'
 
 
 
@@ -35,18 +36,45 @@ export const me = async (req: AuthRequest, res: Response) => {
 export const register = async (req: Request, res: Response) => {
     const { username, email, password } = req.body
 
-    if (!username?.trim() || !email?.trim() || !password || password.length < 6) {
-        res.status(400).json({ message: 'Username, email and a password of 6+ characters are required' })
+    const usernameErr = validateUsername(username)
+    if (usernameErr) {
+        res.status(400).json({ message: usernameErr })
         return
     }
 
+    if (typeof email !== 'string' || !email.trim()) {
+        res.status(400).json({ message: 'Email is required' })
+        return
+    }
+
+    const passwordErr = validatePassword(password)
+    if (passwordErr) {
+        res.status(400).json({ message: passwordErr })
+        return
+    }
+
+    const cleanUsername = username.trim()
+    const cleanEmail = email.trim().toLowerCase()
+
     try {
+        const [existingName] = await db
+            .select({ id: users.id })
+            .from(users)
+            .where(sql`lower(${users.username}) = lower(${cleanUsername})`)
+
+        if (existingName) {
+            res.status(409).json({ message: 'Username or email already used' })
+            return
+        }
+
         const hashed = await bcrypt.hash(password, 10)
         const [user] = await db.insert(users).values({
-            username: username.trim(),
-            email: email.trim().toLowerCase(),
+            username: cleanUsername,
+            email: cleanEmail,
             password: hashed
         }).returning()
+
+        if (!user) throw new Error('User insert returned no row')
 
         const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, { expiresIn: '7d' })
         res.status(201).json({ token, user: { id: user.id, username: user.username, email: user.email } })
@@ -56,7 +84,7 @@ export const register = async (req: Request, res: Response) => {
             res.status(409).json({ message: 'Username or email already used' })
             return
         }
-        console.error('Registration error:', error)
+        console.error('Registration error:', error instanceof Error ? error.message : 'Unknown error')
         res.status(500).json({ message: 'Server error' })
     }
 }

@@ -1,9 +1,10 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
 import { friends, users } from '../schema.js'
-import { eq, or, and, inArray } from 'drizzle-orm'
+import { eq, or, and, inArray, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO } from '../socket.js'
+import { getParam } from '../utils/params.js'
 
 export const getFriends = async (req: AuthRequest, res: Response) => {
     const userId = req.userId!
@@ -85,7 +86,7 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
         const [targetUser] = await db
             .select()
             .from(users)
-            .where(eq(users.username, username.trim()))
+            .where(sql`lower(${users.username}) = lower(${username.trim()})`)
 
         if (!targetUser) {
             res.status(404).json({ message: 'User not found' })
@@ -121,6 +122,8 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
             })
             .returning()
 
+        if (!request) throw new Error('Friend insert returned no row')
+
         getIO().to(`user:${targetUser.id}`).emit('friend:request', { id: request.id })
 
         res.status(201).json(request)
@@ -130,7 +133,7 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
 }
 
 export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
-    const { requestId } = req.params
+    const requestId = getParam(req, 'requestId')
     const { status } = req.body
     const userId = req.userId!
 
@@ -195,7 +198,7 @@ export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
 }
 
 export const removeFriend = async (req: AuthRequest, res: Response) => {
-    const { friendshipId } = req.params
+    const friendshipId = getParam(req, 'friendshipId')
     const userId = req.userId!
 
     try {

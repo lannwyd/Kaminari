@@ -4,6 +4,7 @@ import { directMessages, users, friends } from '../schema.js'
 import { eq, or, and, desc, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO } from '../socket.js'
+import { getParam } from '../utils/params.js'
 
 const MAX_LENGTH = 2000
 
@@ -47,7 +48,7 @@ export const getDmList = async (req: AuthRequest, res: Response) => {
 }
 
 export const getConversation = async (req: AuthRequest, res: Response) => {
-    const { userId: targetUserId } = req.params
+    const targetUserId = getParam(req, 'userId')
     const userId = req.userId!
 
     try {
@@ -70,7 +71,7 @@ export const getConversation = async (req: AuthRequest, res: Response) => {
 }
 
 export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
-    const { userId: targetUserId } = req.params
+    const targetUserId = getParam(req, 'userId')
     const { content } = req.body
     const userId = req.userId!
 

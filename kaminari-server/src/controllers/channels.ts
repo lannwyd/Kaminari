@@ -3,7 +3,9 @@ import { db } from '../db.js'
 import { channels, serverMembers } from '../schema.js'
 import { eq, and } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-import { getIO } from '../socket.js'
+import { getIO, clearVoiceChannel } from '../socket.js'
+import { getParam } from '../utils/params.js'
+import { deleteVoiceRoom } from '../utils/livekit.js'
 
 const MAX_NAME_LENGTH = 100
 
@@ -13,7 +15,7 @@ const cleanChannelName = (name: string, type: 'TEXT' | 'VOICE') =>
         : name.trim()
 
 export const getServerChannels = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const userId = req.userId!
 
     try {
@@ -39,7 +41,7 @@ export const getServerChannels = async (req: AuthRequest, res: Response) => {
 }
 
 export const getChannel = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const userId = req.userId!
 
     try {
@@ -70,7 +72,7 @@ export const getChannel = async (req: AuthRequest, res: Response) => {
 }
 
 export const createChannel = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const { name, type } = req.body
     const userId = req.userId!
 
@@ -120,7 +122,7 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
 }
 
 export const updateChannel = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const { name } = req.body
     const userId = req.userId!
 
@@ -175,7 +177,7 @@ export const updateChannel = async (req: AuthRequest, res: Response) => {
 }
 
 export const deleteChannel = async (req: AuthRequest, res: Response) => {
-    const { channelId } = req.params
+    const channelId = getParam(req, 'channelId')
     const userId = req.userId!
 
     try {
@@ -200,6 +202,11 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
         }
 
         await db.delete(channels).where(eq(channels.id, channelId))
+
+        if (channel.type === 'VOICE') {
+            clearVoiceChannel(channelId)
+            await deleteVoiceRoom(channelId)
+        }
 
         getIO().to(`server:${channel.serverId}`).emit('channel:deleted', {
             serverId: channel.serverId,

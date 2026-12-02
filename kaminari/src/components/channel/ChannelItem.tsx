@@ -110,11 +110,17 @@ const ChannelModal = ({ mode, id, name, onClose, onRenamed, onDeleted }: Channel
     )
 }
 
+export interface VoiceUser {
+    id: string
+    username: string
+    avatar?: string | null
+}
+
 interface ChannelItemProps {
     id: string
     name: string
     type: "text" | "voice"
-    users?: string[]
+    users?: VoiceUser[]
     canManage: boolean
     onRenamed: (id: string, name: string) => void
     onDeleted: (id: string) => void
@@ -122,7 +128,7 @@ interface ChannelItemProps {
 
 const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDeleted }: ChannelItemProps) => {    const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
     const [modal, setModal] = useState<"edit" | "delete" | null>(null)
-    const { setSelectedChannel, joinVoiceChannel, selectedChannel, inVoiceChannel } = useStore()
+    const { setSelectedChannel, joinVoiceChannel, selectedChannel, selectedServer, inVoiceChannel } = useStore()
 
     const active = type === "text"
         ? selectedChannel?.id === id
@@ -136,9 +142,9 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
 
     const handleClick = () => {
         if (type === "text") {
-            setSelectedChannel({ id, name, type })
+            setSelectedChannel({ id, name, type, ...(selectedServer?.id ? { serverId: selectedServer.id } : {}) })
         } else {
-            joinVoiceChannel({ id, name, type })
+            joinVoiceChannel({ id, name, type, ...(selectedServer?.id ? { serverId: selectedServer.id } : {}) })
         }
     }
 
@@ -188,13 +194,18 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
                     }
                     <p className="text-white text-sm truncate w-3/4">{name}</p>
                 </div>
-                {users.map((user, i) => (
-                    <div key={i} className="flex flex-row gap-2 items-center pl-6 py-0.5 rounded-lg hover:bg-gray-700 cursor-pointer">
+                {users.map((user) => (
+                    <div key={user.id} className="flex flex-row gap-2 items-center pl-6 py-0.5 rounded-lg hover:bg-gray-700 cursor-pointer">
                         <div className="relative shrink-0">
-                            <div className="w-5 h-5 rounded-full bg-gray-600" />
+                            {user.avatar
+                                ? <img src={user.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
+                                : <div className="w-5 h-5 rounded-full bg-gray-600 flex items-center justify-center text-[10px] text-white">
+                                    {user.username.slice(0, 1).toUpperCase()}
+                                  </div>
+                            }
                             <div className="absolute bottom-0 right-0 w-1.5 h-1.5 rounded-full bg-green-500 border border-gray-800" />
                         </div>
-                        <p className="text-xs text-gray-400 truncate">{user}</p>
+                        <p className="text-xs text-gray-400 truncate">{user.username}</p>
                     </div>
                 ))}
             </div>

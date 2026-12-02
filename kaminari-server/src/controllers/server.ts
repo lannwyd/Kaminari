@@ -3,7 +3,9 @@ import { db } from '../db.js'
 import { servers, serverMembers, channels, users } from '../schema.js'
 import { eq, and, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-import { getIO, joinServerRoom, leaveServerRooms } from '../socket.js'
+import { getIO, joinServerRoom, leaveServerRooms, clearVoiceChannel } from '../socket.js'
+import { getParam } from '../utils/params.js'
+import { deleteVoiceRooms, removeUserFromServerVoice } from '../utils/livekit.js'
 
 const MAX_NAME_LENGTH = 100
 
@@ -26,6 +28,8 @@ export const createServer = async (req: AuthRequest, res: Response) => {
             const [s] = await tx.insert(servers)
                 .values({ name: name.trim(), icon, ownerId: userId })
                 .returning()
+
+            if (!s) throw new Error('Server insert returned no row')
 
             await tx.insert(serverMembers)
                 .values({ userId, serverId: s.id, role: 'ADMIN' })
@@ -72,7 +76,7 @@ export const getUserServers = async (req: AuthRequest, res: Response) => {
 }
 
 export const getServer = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const userId = req.userId!
 
     try {
@@ -103,7 +107,7 @@ export const getServer = async (req: AuthRequest, res: Response) => {
 }
 
 export const updateServer = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const { name, icon } = req.body
     const userId = req.userId!
 
@@ -153,7 +157,7 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
 }
 
 export const deleteServer = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const userId = req.userId!
 
     try {
@@ -174,7 +178,7 @@ export const deleteServer = async (req: AuthRequest, res: Response) => {
 
         // get the channel ids first. After the delete they are gone.
         const channelList = await db
-            .select({ id: channels.id })
+            .select({ id: channels.id, type: channels.type })
             .from(channels)
             .where(eq(channels.serverId, serverId))
 
@@ -188,6 +192,10 @@ export const deleteServer = async (req: AuthRequest, res: Response) => {
         ]
         getIO().in(`server:${serverId}`).socketsLeave(rooms)
 
+        const voiceIds = channelList.filter((c) => c.type === 'VOICE').map((c) => c.id)
+        for (const id of voiceIds) clearVoiceChannel(id)
+        await deleteVoiceRooms(voiceIds)
+
         res.json({ message: 'Server deleted' })
     } catch {
         res.status(500).json({ message: 'Failed to delete server' })
@@ -195,7 +203,7 @@ export const deleteServer = async (req: AuthRequest, res: Response) => {
 }
 
 export const leaveServer = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const userId = req.userId!
 
     try {
@@ -220,6 +228,7 @@ export const leaveServer = async (req: AuthRequest, res: Response) => {
 
         getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId })
         await leaveServerRooms(userId, serverId)
+        await removeUserFromServerVoice(serverId, userId)
 
         res.json({ message: 'Left server' })
     } catch {
@@ -228,7 +237,7 @@ export const leaveServer = async (req: AuthRequest, res: Response) => {
 }
 
 export const getServerMembers = async (req: AuthRequest, res: Response) => {
-    const { serverId } = req.params
+    const serverId = getParam(req, 'serverId')
     const userId = req.userId!
 
     try {
@@ -263,7 +272,8 @@ export const getServerMembers = async (req: AuthRequest, res: Response) => {
 }
 
 export const kickMember = async (req: AuthRequest, res: Response) => {
-    const { serverId, memberId } = req.params
+    const serverId = getParam(req, 'serverId')
+    const memberId = getParam(req, 'memberId')
     const userId = req.userId!
 
     try {
@@ -314,6 +324,7 @@ export const kickMember = async (req: AuthRequest, res: Response) => {
         // send the event first, while the kicked user is still in the room
         getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId: memberId })
         await leaveServerRooms(memberId, serverId)
+        await removeUserFromServerVoice(serverId, memberId)
 
         res.json({ message: 'Member kicked' })
     } catch {
@@ -322,7 +333,8 @@ export const kickMember = async (req: AuthRequest, res: Response) => {
 }
 
 export const updateMemberRole = async (req: AuthRequest, res: Response) => {
-    const { serverId, memberId } = req.params
+    const serverId = getParam(req, 'serverId')
+    const memberId = getParam(req, 'memberId')
     const { role } = req.body
     const userId = req.userId!
 
