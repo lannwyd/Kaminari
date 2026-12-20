@@ -2,14 +2,15 @@ import { Server, type Socket } from 'socket.io'
 import type { Server as HttpServer } from 'http'
 import jwt from 'jsonwebtoken'
 import { db } from './db.js'
-import { channels, serverMembers } from './schema.js'
-import { eq, and } from 'drizzle-orm'
+import { channels, friends, serverMembers } from './schema.js'
+import { eq, and, or, inArray } from 'drizzle-orm'
 
 let io: Server
 const online = new Map<string, Set<string>>()
 const voicePresence = new Map<string, { serverId: string; userIds: Set<string> }>()
 
 export const getIO = () => io
+export const isUserOnline = (userId: string) => (online.get(userId)?.size ?? 0) > 0
 export const getOnlineUserIds = () => [...online.keys()]
 
 export const clearVoiceChannel = (channelId: string) => {
@@ -51,6 +52,87 @@ export const leaveServerRooms = async (userId: string, serverId: string) => {
     io.in(`user:${userId}`).socketsLeave(rooms)
 }
 
+/** Collect user IDs who share a server or an accepted friendship with userId. */
+const getVisiblePeerIds = async (userId: string, myServerIds?: string[]): Promise<Set<string>> => {
+    const peers = new Set<string>()
+    try {
+        const serverIds = myServerIds ?? (
+            await db
+                .select({ serverId: serverMembers.serverId })
+                .from(serverMembers)
+                .where(eq(serverMembers.userId, userId))
+        ).map((m) => m.serverId)
+
+        if (serverIds.length > 0) {
+            const coMembers = await db
+                .select({ userId: serverMembers.userId })
+                .from(serverMembers)
+                .where(inArray(serverMembers.serverId, serverIds))
+            for (const row of coMembers) {
+                if (row.userId !== userId) peers.add(row.userId)
+            }
+        }
+
+        const friendRows = await db
+            .select({ senderId: friends.senderId, receiverId: friends.receiverId })
+            .from(friends)
+            .where(
+                and(
+                    eq(friends.status, 'ACCEPTED'),
+                    or(eq(friends.senderId, userId), eq(friends.receiverId, userId))
+                )
+            )
+        for (const row of friendRows) {
+            const otherId = row.senderId === userId ? row.receiverId : row.senderId
+            if (otherId !== userId) peers.add(otherId)
+        }
+    } catch (error) {
+        console.error('getVisiblePeerIds failed', error)
+    }
+    return peers
+}
+
+const emitToUsers = (userIds: Iterable<string>, event: string, payload: unknown) => {
+    if (!io) return
+    let target = io.to([])
+    let hasRecipients = false
+    for (const id of userIds) {
+        target = target.to(`user:${id}`)
+        hasRecipients = true
+    }
+    if (hasRecipients) target.emit(event, payload)
+}
+
+/** Notify two users of each other's current online status (e.g. after friend accept). */
+export const syncMutualPresence = (userA: string, userB: string) => {
+    if (!io) return
+    if (isUserOnline(userA)) io.to(`user:${userB}`).emit('presence:online', userA)
+    if (isUserOnline(userB)) io.to(`user:${userA}`).emit('presence:online', userB)
+}
+
+/** Notify a newly joined server member of online members, and broadcast their presence to the server. */
+export const syncServerJoinPresence = async (userId: string, serverId: string) => {
+    if (!io) return
+    try {
+        const members = await db
+            .select({ userId: serverMembers.userId })
+            .from(serverMembers)
+            .where(eq(serverMembers.serverId, serverId))
+
+        const peerIds = members.map((m) => m.userId).filter((id) => id !== userId)
+        for (const peerId of peerIds) {
+            if (isUserOnline(peerId)) {
+                io.to(`user:${userId}`).emit('presence:online', peerId)
+            }
+        }
+        if (isUserOnline(userId)) {
+            emitToUsers(peerIds, 'presence:online', userId)
+        }
+    } catch (error) {
+        console.error('syncServerJoinPresence failed', error)
+    }
+}
+
 const joinMyServers = async (socket: Socket, userId: string): Promise<string[]> => {
     try {
         const list = await db
@@ -79,7 +161,11 @@ const getMemberChannel = async (channelId: string, userId: string) => {
 }
 
 export const initSocket = (httpServer: HttpServer) => {
-    io = new Server(httpServer, { cors: { origin: '*' } })
+    io = new Server(httpServer, {
+        cors: { origin: '*' },
+        // Prevent engine.io from racing with /livekit WebSocket upgrades
+        destroyUpgrade: false
+    })
 
     io.use((socket, next) => {
         try {
@@ -98,11 +184,20 @@ export const initSocket = (httpServer: HttpServer) => {
         if (isFirstTab) online.set(userId, new Set())
         online.get(userId)!.add(socket.id)
 
-        socket.emit('presence:list', getOnlineUserIds())
-        if (isFirstTab) socket.broadcast.emit('presence:online', userId)
-
         socket.join(`user:${userId}`)
-        const serverIds = new Set(await joinMyServers(socket, userId))
+        const myServerIds = await joinMyServers(socket, userId)
+        const serverIds = new Set(myServerIds)
+
+        const visiblePeers = await getVisiblePeerIds(userId, myServerIds)
+        const visibleOnline = [userId]
+        for (const peerId of visiblePeers) {
+            if (isUserOnline(peerId)) visibleOnline.push(peerId)
+        }
+        socket.emit('presence:list', visibleOnline)
+
+        if (isFirstTab) {
+            emitToUsers([userId, ...visiblePeers], 'presence:online', userId)
+        }
 
         // Send active voice channel snapshot for this user's servers
         for (const [channelId, entry] of voicePresence) {
@@ -184,12 +279,13 @@ export const initSocket = (httpServer: HttpServer) => {
             }
         })
 
-        socket.on('disconnect', () => {
+        socket.on('disconnect', async () => {
             const sockets = online.get(userId)
             sockets?.delete(socket.id)
             if (sockets?.size === 0) {
                 online.delete(userId)
-                io.emit('presence:offline', userId)
+                const peers = await getVisiblePeerIds(userId)
+                emitToUsers([userId, ...peers], 'presence:offline', userId)
             }
         })
     })

@@ -1,8 +1,9 @@
-import { ChevronDown, Pencil, LogOut, Trash2, X } from "lucide-react"
+import { ChevronDown, Pencil, LogOut, Trash2, X, Settings } from "lucide-react"
 import { useState } from "react"
 import { useStore } from "../../store/useStore"
 import { usePermissions } from "../../hooks/usePermissions"
 import { api } from "../../lib/api"
+import ServerSettingsModal from "./ServerSettingsModal"
 
 type Mode = "rename" | "delete" | "leave"
 
@@ -132,9 +133,10 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
 
 const ServerMenu = () => {
     const server = useStore((s) => s.selectedServer)
-    const { isOwner } = usePermissions()
+    const { isOwner, isAdmin } = usePermissions()
     const [open, setOpen] = useState(false)
     const [modal, setModal] = useState<Mode | null>(null)
+    const [settingsOpen, setSettingsOpen] = useState(false)
 
     if (!server) return null
 
@@ -147,6 +149,13 @@ const ServerMenu = () => {
 
     return (
         <>
+            {settingsOpen && (
+                <ServerSettingsModal
+                    serverId={server.id}
+                    isOwner={isOwner}
+                    onClose={() => setSettingsOpen(false)}
+                />
+            )}
             {modal && (
                 <ServerModal
                     mode={modal}
@@ -168,6 +177,14 @@ const ServerMenu = () => {
 
                 {open && (
                     <div className="absolute left-0 top-full mt-1 z-50 w-44 bg-raised border border-line rounded-lg p-1 shadow-xl flex flex-col gap-0.5">
+                        {isAdmin && (
+                            <button
+                                onClick={() => { setOpen(false); setSettingsOpen(true) }}
+                                className={`${itemClass} text-fg-2 hover:text-fg`}
+                            >
+                                <Settings size={13} /> Server settings
+                            </button>
+                        )}
                         {isOwner ? (
                             <>
                                 <button onClick={() => choose("rename")} className={`${itemClass} text-fg-2 hover:text-fg`}>

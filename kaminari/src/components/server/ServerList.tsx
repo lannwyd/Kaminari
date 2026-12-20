@@ -1,22 +1,46 @@
-import { useState, useEffect } from "react"
-import { Plus, X } from "lucide-react"
+import { useState, useEffect, useRef } from "react"
+import { Plus, X, Compass, Upload } from "lucide-react"
 import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
-import { api } from "../../lib/api"
+import { useToast } from "../../store/useToast"
+import { api, onServerUrlChange, resolveAssetUrl } from "../../lib/api"
 import JoinServerModal from "./JoinServerModal"
 
 const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: () => void }) => {
     const [name, setName] = useState("")
+    const [iconUrl, setIconUrl] = useState<string | null>(null)
+    const [uploading, setUploading] = useState(false)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
+    const fileRef = useRef<HTMLInputElement>(null)
     const { servers, setServers, setSelectedServer } = useStore()
 
+    const handleUploadIcon = async (file: File) => {
+        setUploading(true)
+        setError("")
+        try {
+            const form = new FormData()
+            form.append("file", file)
+            const res = await api.post("/uploads?kind=icon", form, {
+                headers: { "Content-Type": "multipart/form-data" },
+            })
+            setIconUrl(res.data.url)
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to upload icon")
+        } finally {
+            setUploading(false)
+        }
+    }
+
     const handleCreate = async () => {
-        if (!name.trim() || loading) return
+        if (!name.trim() || loading || uploading) return
         setLoading(true)
         setError("")
         try {
-            const res = await api.post("/servers", { name: name.trim() })
+            const res = await api.post("/servers", {
+                name: name.trim(),
+                ...(iconUrl ? { icon: iconUrl } : {}),
+            })
             setServers([...servers, res.data])
             setSelectedServer(res.data)
             onClose()
@@ -27,17 +51,47 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
         }
     }
 
+    const preview = resolveAssetUrl(iconUrl)
+
     return (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
             <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
                 <div className="flex flex-row items-center justify-between">
                     <p className="text-fg font-semibold text-lg">Create a Server</p>
-                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition cursor-pointer">
                         <X size={18} />
                     </button>
                 </div>
 
-                <p className="text-xs text-fg-muted text-center">Server icon upload comes later</p>
+                <div className="flex flex-col items-center gap-2">
+                    <input
+                        ref={fileRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            if (f) void handleUploadIcon(f)
+                            e.target.value = ""
+                        }}
+                    />
+                    <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => fileRef.current?.click()}
+                        className="w-16 h-16 rounded-2xl border border-dashed border-line bg-field hover:bg-hover flex flex-col items-center justify-center overflow-hidden cursor-pointer transition"
+                        title="Upload server icon"
+                    >
+                        {preview ? (
+                            <img src={preview} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                            <>
+                                <Upload size={16} className="text-fg-2" />
+                                <span className="text-[10px] text-fg-muted mt-1">{uploading ? "..." : "Icon"}</span>
+                            </>
+                        )}
+                    </button>
+                </div>
 
                 <div>
                     <label className="text-fg-2 text-xs mb-1 block">Server Name</label>
@@ -46,7 +100,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                        onKeyDown={(e) => e.key === "Enter" && void handleCreate()}
                         placeholder="My awesome server"
                         className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
@@ -56,14 +110,14 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                 <div className="flex flex-row gap-2">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
+                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition cursor-pointer"
                     >
                         Cancel
                     </button>
                     <button
-                        onClick={handleCreate}
-                        disabled={!name.trim() || loading}
-                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={() => void handleCreate()}
+                        disabled={!name.trim() || loading || uploading}
+                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         {loading ? "Creating..." : "Create"}
                     </button>
@@ -71,7 +125,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
 
                 <button
                     onClick={onJoin}
-                    className="text-xs text-fg-2 hover:text-fg text-center transition"
+                    className="text-xs text-fg-2 hover:text-fg text-center transition cursor-pointer"
                 >
                     Have an invite code? Join a server
                 </button>
@@ -85,9 +139,16 @@ const ServerList = () => {
     const { servers, setServers, setSelectedServer, setView } = useStore()
 
     useEffect(() => {
-        api.get("/servers")
-            .then((res) => setServers(res.data))
-            .catch((err) => console.error(err))
+        const loadServers = () => {
+            api.get("/servers")
+                .then((res) => setServers(res.data))
+                .catch((err: any) => {
+                    console.error(err)
+                    useToast.getState().error(err.response?.data?.message ?? "Failed to load servers")
+                })
+        }
+        loadServers()
+        return onServerUrlChange(loadServers)
     }, [])
 
     return (
@@ -101,12 +162,13 @@ const ServerList = () => {
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
                     className="flex items-center justify-center bg-indigo-700 p-1 rounded-xl cursor-pointer hover:bg-brand-soft transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
+                    title="Friends & Direct Messages"
                 >
                     <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-full h-full object-contain" />
                 </div>
                 <div className="p-px w-[60%] bg-line"></div>
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
-                    <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full">
+                    <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full py-0.5">
                         {servers.map((server) => (
                             <ServerItem
                                 key={server.id}
@@ -121,9 +183,17 @@ const ServerList = () => {
                 <div className="p-px w-[60%] bg-line"></div>
                 <button
                     onClick={() => setModal("create")}
+                    title="Create a server"
                     className="flex items-center justify-center bg-hover hover:cursor-pointer hover:bg-online p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
                 >
                     <Plus size={20} className="text-online group-hover:text-white transition" />
+                </button>
+                <button
+                    onClick={() => setModal("join")}
+                    title="Join server by invite"
+                    className="flex items-center justify-center bg-hover hover:cursor-pointer hover:bg-brand p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                >
+                    <Compass size={19} className="text-fg-2 group-hover:text-white transition" />
                 </button>
             </div>
         </>

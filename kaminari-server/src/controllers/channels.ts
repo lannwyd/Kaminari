@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
 import { channels, serverMembers } from '../schema.js'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, asc, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO, clearVoiceChannel } from '../socket.js'
 import { getParam } from '../utils/params.js'
@@ -33,6 +33,7 @@ export const getServerChannels = async (req: AuthRequest, res: Response) => {
             .select()
             .from(channels)
             .where(eq(channels.serverId, serverId))
+            .orderBy(asc(channels.position), asc(channels.createdAt))
 
         res.json(serverChannels)
     } catch {
@@ -105,11 +106,19 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
             return
         }
 
+        const [maxRow] = await db
+            .select({ maxPos: sql<number>`coalesce(max(${channels.position}), -1)` })
+            .from(channels)
+            .where(eq(channels.serverId, serverId))
+
+        const nextPos = (maxRow?.maxPos ?? -1) + 1
+
         const [channel] = await db.insert(channels)
             .values({
                 name: cleanName,
                 type: channelType,
-                serverId
+                serverId,
+                position: nextPos,
             })
             .returning()
 
@@ -216,5 +225,44 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
         res.json({ message: 'Channel deleted' })
     } catch {
         res.status(500).json({ message: 'Failed to delete channel' })
+    }
+}
+
+export const reorderChannels = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const { channelIds } = req.body as { channelIds?: string[] }
+    const userId = req.userId!
+
+    if (!Array.isArray(channelIds) || channelIds.length === 0) {
+        res.status(400).json({ message: 'channelIds array is required' })
+        return
+    }
+
+    try {
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can reorder channels' })
+            return
+        }
+
+        await db.transaction(async (tx) => {
+            for (let i = 0; i < channelIds.length; i++) {
+                const cid = channelIds[i]
+                if (!cid) continue
+                await tx
+                    .update(channels)
+                    .set({ position: i })
+                    .where(and(eq(channels.id, cid), eq(channels.serverId, serverId)))
+            }
+        })
+
+        getIO().to(`server:${serverId}`).emit('channel:reordered', { serverId, channelIds })
+        res.json({ ok: true })
+    } catch {
+        res.status(500).json({ message: 'Failed to reorder channels' })
     }
 }

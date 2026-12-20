@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { api } from "../lib/api"
+import { useToast } from "./useToast"
 
 export interface DmUser {
     id: string
@@ -34,8 +35,9 @@ export const useDms = create<DmsState>((set, get) => ({
         try {
             const res = await api.get("/dms")
             set({ conversations: res.data })
-        } catch (err) {
+        } catch (err: any) {
             console.error(err)
+            useToast.getState().error(err.response?.data?.message ?? "Failed to load direct messages")
         }
     },
 

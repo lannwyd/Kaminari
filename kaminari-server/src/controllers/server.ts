@@ -1,13 +1,15 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
-import { servers, serverMembers, channels, users } from '../schema.js'
-import { eq, and, inArray } from 'drizzle-orm'
+import { servers, serverMembers, serverBans, channels, users } from '../schema.js'
+import { eq, and, inArray, desc } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO, joinServerRoom, leaveServerRooms, clearVoiceChannel } from '../socket.js'
 import { getParam } from '../utils/params.js'
 import { deleteVoiceRooms, removeUserFromServerVoice } from '../utils/livekit.js'
+import { validateSafeUrl } from '../utils/validation.js'
 
 const MAX_NAME_LENGTH = 100
+const MAX_OWNED_SERVERS = 25
 
 export const createServer = async (req: AuthRequest, res: Response) => {
     const { name, icon } = req.body
@@ -23,10 +25,28 @@ export const createServer = async (req: AuthRequest, res: Response) => {
         return
     }
 
+    const iconErr = validateSafeUrl(icon)
+    if (iconErr) {
+        res.status(400).json({ message: iconErr })
+        return
+    }
+
+    const cleanIcon = typeof icon === 'string' ? (icon.trim() || null) : icon
+
     try {
+        const owned = await db
+            .select({ id: servers.id })
+            .from(servers)
+            .where(eq(servers.ownerId, userId))
+
+        if (owned.length >= MAX_OWNED_SERVERS) {
+            res.status(400).json({ message: `You can own at most ${MAX_OWNED_SERVERS} servers` })
+            return
+        }
+
         const server = await db.transaction(async (tx) => {
             const [s] = await tx.insert(servers)
-                .values({ name: name.trim(), icon, ownerId: userId })
+                .values({ name: name.trim(), icon: cleanIcon, ownerId: userId })
                 .returning()
 
             if (!s) throw new Error('Server insert returned no row')
@@ -111,9 +131,19 @@ export const updateServer = async (req: AuthRequest, res: Response) => {
     const { name, icon } = req.body
     const userId = req.userId!
 
+    if (icon !== undefined) {
+        const iconErr = validateSafeUrl(icon)
+        if (iconErr) {
+            res.status(400).json({ message: iconErr })
+            return
+        }
+    }
+
+    const cleanIcon = typeof icon === 'string' ? (icon.trim() || null) : icon
+
     const changes = {
         ...(name?.trim() && { name: name.trim() }),
-        ...(icon !== undefined && { icon })
+        ...(icon !== undefined && { icon: cleanIcon })
     }
 
     if (Object.keys(changes).length === 0) {
@@ -375,5 +405,193 @@ export const updateMemberRole = async (req: AuthRequest, res: Response) => {
         res.json(updated)
     } catch {
         res.status(500).json({ message: 'Failed to update role' })
+    }
+}
+
+export const getServerBans = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const userId = req.userId!
+
+    try {
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can view bans' })
+            return
+        }
+
+        const bans = await db
+            .select({
+                id: serverBans.id,
+                userId: serverBans.userId,
+                reason: serverBans.reason,
+                createdAt: serverBans.createdAt,
+                username: users.username,
+                avatar: users.avatar,
+            })
+            .from(serverBans)
+            .innerJoin(users, eq(serverBans.userId, users.id))
+            .where(eq(serverBans.serverId, serverId))
+            .orderBy(desc(serverBans.createdAt))
+
+        res.json(bans)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch bans' })
+    }
+}
+
+export const banMember = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const memberId = getParam(req, 'memberId')
+    const { reason } = req.body as { reason?: string }
+    const userId = req.userId!
+
+    try {
+        const [server] = await db.select().from(servers).where(eq(servers.id, serverId))
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!server || !requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can ban members' })
+            return
+        }
+
+        if (memberId === server.ownerId) {
+            res.status(400).json({ message: 'You cannot ban the owner' })
+            return
+        }
+
+        if (memberId === userId) {
+            res.status(400).json({ message: 'You cannot ban yourself' })
+            return
+        }
+
+        const [target] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
+
+        if (target && target.role === 'ADMIN' && server.ownerId !== userId) {
+            res.status(403).json({ message: 'Only the owner can ban an admin' })
+            return
+        }
+
+        const cleanReason = typeof reason === 'string' ? (reason.trim().slice(0, 200) || null) : null
+
+        await db.transaction(async (tx) => {
+            await tx
+                .insert(serverBans)
+                .values({
+                    serverId,
+                    userId: memberId,
+                    bannedBy: userId,
+                    reason: cleanReason,
+                })
+                .onConflictDoNothing()
+
+            await tx
+                .delete(serverMembers)
+                .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
+        })
+
+        getIO().to(`server:${serverId}`).emit('member:removed', { serverId, userId: memberId })
+        await leaveServerRooms(memberId, serverId)
+        await removeUserFromServerVoice(serverId, memberId)
+
+        res.json({ message: 'Member banned' })
+    } catch {
+        res.status(500).json({ message: 'Failed to ban member' })
+    }
+}
+
+export const unbanMember = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const memberId = getParam(req, 'memberId')
+    const userId = req.userId!
+
+    try {
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can unban members' })
+            return
+        }
+
+        await db
+            .delete(serverBans)
+            .where(and(eq(serverBans.serverId, serverId), eq(serverBans.userId, memberId)))
+
+        res.json({ message: 'User unbanned' })
+    } catch {
+        res.status(500).json({ message: 'Failed to unban user' })
+    }
+}
+
+export const transferOwnership = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const { memberId } = req.body as { memberId?: string }
+    const userId = req.userId!
+
+    if (!memberId) {
+        res.status(400).json({ message: 'memberId is required' })
+        return
+    }
+
+    try {
+        const [server] = await db.select().from(servers).where(eq(servers.id, serverId))
+        if (!server) {
+            res.status(404).json({ message: 'Server not found' })
+            return
+        }
+
+        if (server.ownerId !== userId) {
+            res.status(403).json({ message: 'Only the owner can transfer ownership' })
+            return
+        }
+
+        if (memberId === userId) {
+            res.status(400).json({ message: 'You already own this server' })
+            return
+        }
+
+        const [target] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
+
+        if (!target) {
+            res.status(404).json({ message: 'Target user is not a server member' })
+            return
+        }
+
+        const updated = await db.transaction(async (tx) => {
+            const [s] = await tx
+                .update(servers)
+                .set({ ownerId: memberId })
+                .where(eq(servers.id, serverId))
+                .returning()
+
+            await tx
+                .update(serverMembers)
+                .set({ role: 'ADMIN' })
+                .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, memberId)))
+
+            return s
+        })
+
+        getIO().to(`server:${serverId}`).emit('server:updated', updated)
+        getIO().to(`server:${serverId}`).emit('member:role', { serverId, userId: memberId, role: 'ADMIN' })
+
+        res.json(updated)
+    } catch {
+        res.status(500).json({ message: 'Failed to transfer ownership' })
     }
 }

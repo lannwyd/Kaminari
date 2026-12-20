@@ -1,9 +1,10 @@
-import { Search, Check, X } from "lucide-react"
+import { Search, Check, X, MessageSquare, UserMinus, Ban, ShieldOff } from "lucide-react"
 import { useEffect, useState } from "react"
 import { TopFriendsSection } from "./TopFriendsSection"
 import { useStore } from "../../store/useStore"
 import { useFriends, type Friend } from "../../store/useFriends"
 import { usePresence } from "../../store/usePresence"
+import { onServerUrlChange } from "../../lib/api"
 import Avatar from "../Avatar"
 
 const FriendAvatar = ({ src, online }: { src?: string | null; online?: boolean }) => (
@@ -15,23 +16,69 @@ const FriendAvatar = ({ src, online }: { src?: string | null; online?: boolean }
     </div>
 )
 
-const FriendRow = ({ friend, online, onOpen }: { friend: Friend; online: boolean; onOpen: () => void }) => (
-    <div onClick={onOpen} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-hover cursor-pointer">
-        <FriendAvatar src={friend.avatar} online={online} />
-        <div className="min-w-0">
-            <p className="text-sm text-fg font-medium truncate">{friend.username}</p>
-            <p className="text-xs text-fg-muted">{online ? "Online" : "Offline"}</p>
+const FriendRow = ({
+    friend,
+    online,
+    onOpen,
+    onRemove,
+    onBlock,
+}: {
+    friend: Friend
+    online: boolean
+    onOpen: () => void
+    onRemove: () => void
+    onBlock: () => void
+}) => (
+    <div
+        onClick={onOpen}
+        className="group flex flex-row items-center justify-between gap-3 p-2 rounded-lg hover:bg-hover cursor-pointer"
+    >
+        <div className="flex items-center gap-3 min-w-0">
+            <FriendAvatar src={friend.avatar} online={online} />
+            <div className="min-w-0">
+                <p className="text-sm text-fg font-medium truncate">{friend.username}</p>
+                <p className="text-xs text-fg-muted">{online ? "Online" : "Offline"}</p>
+            </div>
+        </div>
+        <div className="hidden group-hover:flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <button
+                type="button"
+                onClick={onOpen}
+                title="Message"
+                className="p-1.5 rounded-lg bg-field border border-line text-fg-2 hover:text-fg cursor-pointer"
+            >
+                <MessageSquare size={14} />
+            </button>
+            <button
+                type="button"
+                onClick={onRemove}
+                title="Remove friend"
+                className="p-1.5 rounded-lg bg-field border border-line text-fg-2 hover:text-danger cursor-pointer"
+            >
+                <UserMinus size={14} />
+            </button>
+            <button
+                type="button"
+                onClick={onBlock}
+                title="Block user"
+                className="p-1.5 rounded-lg bg-field border border-line text-fg-2 hover:text-danger cursor-pointer"
+            >
+                <Ban size={14} />
+            </button>
         </div>
     </div>
 )
 
 const FriendsList = () => {
     const openDM = useStore((s) => s.openDM)
-    const { friends, pending, tab, load, accept, decline } = useFriends()
+    const { friends, pending, outgoing, blocked, tab, load, accept, decline, remove, block, unblock } = useFriends()
     const onlineIds = usePresence((s) => s.onlineIds)
     const [query, setQuery] = useState("")
 
-    useEffect(() => { load() }, [])
+    useEffect(() => {
+        load()
+        return onServerUrlChange(load)
+    }, [])
 
     const q = query.trim().toLowerCase()
     const matches = (name: string) => name.toLowerCase().includes(q)
@@ -40,6 +87,8 @@ const FriendsList = () => {
     const online = shownFriends.filter((f) => onlineIds.includes(f.id))
     const offline = shownFriends.filter((f) => !onlineIds.includes(f.id))
     const shownPending = pending.filter((p) => matches(p.sender.username))
+    const shownOutgoing = outgoing.filter((o) => matches(o.receiver.username))
+    const shownBlocked = blocked.filter((b) => matches(b.user.username))
 
     const open = (f: Friend) => openDM({ id: f.id, username: f.username, avatar: f.avatar ?? undefined })
 
@@ -61,11 +110,11 @@ const FriendsList = () => {
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-4 flex flex-col gap-1">
-                {tab === "all" ? (
+                {tab === "all" && (
                     <>
                         {friends.length === 0 && (
                             <p className="text-sm text-fg-muted text-center mt-6">
-                                No friends yet. Click "Add Friend" to start.
+                                No friends yet. Click &quot;Add Friend&quot; to start.
                             </p>
                         )}
                         {friends.length > 0 && shownFriends.length === 0 && (
@@ -76,41 +125,105 @@ const FriendsList = () => {
                             <p className="text-xs text-fg-muted uppercase font-semibold my-2">Online — {online.length}</p>
                         )}
                         {online.map((f) => (
-                            <FriendRow key={f.id} friend={f} online onOpen={() => open(f)} />
+                            <FriendRow
+                                key={f.id}
+                                friend={f}
+                                online
+                                onOpen={() => open(f)}
+                                onRemove={() => void remove(f.friendshipId)}
+                                onBlock={() => void block(f.id)}
+                            />
                         ))}
 
                         {offline.length > 0 && (
                             <p className="text-xs text-fg-muted uppercase font-semibold my-2">Offline — {offline.length}</p>
                         )}
                         {offline.map((f) => (
-                            <FriendRow key={f.id} friend={f} online={false} onOpen={() => open(f)} />
+                            <FriendRow
+                                key={f.id}
+                                friend={f}
+                                online={false}
+                                onOpen={() => open(f)}
+                                onRemove={() => void remove(f.friendshipId)}
+                                onBlock={() => void block(f.id)}
+                            />
                         ))}
                     </>
-                ) : (
+                )}
+
+                {tab === "pending" && (
                     <>
                         {pending.length === 0 && (
                             <p className="text-sm text-fg-muted text-center mt-6">No pending requests</p>
                         )}
                         {pending.length > 0 && (
-                            <p className="text-xs text-fg-muted uppercase font-semibold my-2">Pending — {shownPending.length}</p>
+                            <p className="text-xs text-fg-muted uppercase font-semibold my-2">Incoming — {shownPending.length}</p>
                         )}
                         {shownPending.map((p) => (
                             <div key={p.id} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-hover">
                                 <FriendAvatar src={p.sender.avatar} />
                                 <p className="flex-1 text-sm text-fg font-medium truncate">{p.sender.username}</p>
                                 <button
-                                    onClick={() => accept(p.id)}
+                                    onClick={() => void accept(p.id)}
                                     title="Accept"
-                                    className="p-2 rounded-full bg-field border border-line text-online hover:bg-online hover:text-white hover:border-transparent transition"
+                                    className="p-2 rounded-full bg-field border border-line text-online hover:bg-online hover:text-white hover:border-transparent transition cursor-pointer"
                                 >
                                     <Check size={16} />
                                 </button>
                                 <button
-                                    onClick={() => decline(p.id)}
+                                    onClick={() => void decline(p.id)}
                                     title="Decline"
-                                    className="p-2 rounded-full bg-field border border-line text-danger hover:bg-danger hover:text-white hover:border-transparent transition"
+                                    className="p-2 rounded-full bg-field border border-line text-danger hover:bg-danger hover:text-white hover:border-transparent transition cursor-pointer"
                                 >
                                     <X size={16} />
+                                </button>
+                            </div>
+                        ))}
+                    </>
+                )}
+
+                {tab === "outgoing" && (
+                    <>
+                        {outgoing.length === 0 && (
+                            <p className="text-sm text-fg-muted text-center mt-6">No sent friend requests</p>
+                        )}
+                        {outgoing.length > 0 && (
+                            <p className="text-xs text-fg-muted uppercase font-semibold my-2">Sent — {shownOutgoing.length}</p>
+                        )}
+                        {shownOutgoing.map((o) => (
+                            <div key={o.id} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-hover">
+                                <FriendAvatar src={o.receiver.avatar} />
+                                <p className="flex-1 text-sm text-fg font-medium truncate">{o.receiver.username}</p>
+                                <button
+                                    onClick={() => void decline(o.id)}
+                                    title="Cancel request"
+                                    className="px-2.5 py-1 rounded-lg bg-field border border-line text-xs text-fg-2 hover:text-danger transition cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        ))}
+                    </>
+                )}
+
+                {tab === "blocked" && (
+                    <>
+                        {blocked.length === 0 && (
+                            <p className="text-sm text-fg-muted text-center mt-6">No blocked users</p>
+                        )}
+                        {blocked.length > 0 && (
+                            <p className="text-xs text-fg-muted uppercase font-semibold my-2">Blocked — {shownBlocked.length}</p>
+                        )}
+                        {shownBlocked.map((b) => (
+                            <div key={b.id} className="flex flex-row items-center gap-3 p-2 rounded-lg hover:bg-hover">
+                                <FriendAvatar src={b.user.avatar} />
+                                <p className="flex-1 text-sm text-fg font-medium truncate">{b.user.username}</p>
+                                <button
+                                    onClick={() => void unblock(b.id)}
+                                    title="Unblock"
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-field border border-line text-xs text-fg-2 hover:text-fg transition cursor-pointer"
+                                >
+                                    <ShieldOff size={13} /> Unblock
                                 </button>
                             </div>
                         ))}

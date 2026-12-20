@@ -2,7 +2,9 @@ import axios from 'axios'
 import { useAuth } from '../store/useAuth'
 
 const SERVER_URL_KEY = 'serverUrl'
+const RECENT_SERVERS_KEY = 'recentServerUrls'
 const FALLBACK_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const MAX_RECENT = 5
 
 type UrlListener = () => void
 const urlListeners = new Set<UrlListener>()
@@ -20,7 +22,12 @@ export function normalizeServerUrl(url: string): string {
 
 /** Check that a server URL starts with http:// or https://. */
 export function isValidServerUrl(url: string): boolean {
-    return /^https?:\/\/.+/i.test(normalizeServerUrl(url))
+    try {
+        const parsed = new URL(normalizeServerUrl(url))
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    } catch {
+        return false
+    }
 }
 
 /** Read the saved server URL, falling back to VITE_API_URL or localhost:3000. */
@@ -32,6 +39,33 @@ export function getServerUrl(): string {
     return normalizeServerUrl(FALLBACK_URL)
 }
 
+/** Read recently used server URLs from local storage. */
+export function getRecentServerUrls(): string[] {
+    try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_SERVERS_KEY) ?? '[]')
+        if (!Array.isArray(raw)) return []
+        return raw.filter((u): u is string => typeof u === 'string' && isValidServerUrl(u))
+    } catch {
+        return []
+    }
+}
+
+const recordRecentServerUrl = (cleanUrl: string) => {
+    const next = [cleanUrl, ...getRecentServerUrls().filter((u) => u !== cleanUrl)].slice(0, MAX_RECENT)
+    try {
+        localStorage.setItem(RECENT_SERVERS_KEY, JSON.stringify(next))
+    } catch {
+        // Ignore storage quota errors
+    }
+}
+
+/** Resolve a relative server asset path (e.g. /uploads/...) against the active server URL. */
+export function resolveAssetUrl(url?: string | null): string | undefined {
+    if (!url) return undefined
+    if (url.startsWith('/')) return `${getServerUrl()}${url}`
+    return url
+}
+
 /** Save a new server URL, log out and notify listeners if it changed. */
 export function setServerUrl(url: string): void {
     const clean = normalizeServerUrl(url)
@@ -39,6 +73,7 @@ export function setServerUrl(url: string): void {
 
     const prev = getServerUrl()
     localStorage.setItem(SERVER_URL_KEY, clean)
+    recordRecentServerUrl(clean)
 
     if (clean !== prev) {
         if (useAuth.getState().token) {
@@ -46,6 +81,56 @@ export function setServerUrl(url: string): void {
         }
         urlListeners.forEach((fn) => fn())
     }
+}
+
+/**
+ * Switch to a new host URL while preserving the active login session if both hosts
+ * share the same database and JWT secret. Falls back to logout if the token is rejected.
+ */
+export async function switchHostUrl(url: string): Promise<'kept' | 'logged_out'> {
+    const clean = normalizeServerUrl(url)
+    if (!isValidServerUrl(clean)) {
+        throw new Error('Address must start with http:// or https://')
+    }
+
+    const prev = getServerUrl()
+    const token = useAuth.getState().token
+
+    if (clean === prev) {
+        recordRecentServerUrl(clean)
+        return token ? 'kept' : 'logged_out'
+    }
+
+    if (!token) {
+        setServerUrl(clean)
+        return 'logged_out'
+    }
+
+    let tokenValidOnNewHost = false
+    try {
+        const res = await axios.get(`${clean}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 10_000,
+        })
+        if (res.data?.id) {
+            useAuth.getState().updateUser(res.data)
+            tokenValidOnNewHost = true
+        }
+    } catch (err: any) {
+        if (err.response?.status !== 401) {
+            throw err
+        }
+    }
+
+    localStorage.setItem(SERVER_URL_KEY, clean)
+    recordRecentServerUrl(clean)
+
+    if (!tokenValidOnNewHost) {
+        useAuth.getState().logout()
+    }
+
+    urlListeners.forEach((fn) => fn())
+    return tokenValidOnNewHost ? 'kept' : 'logged_out'
 }
 
 export const api = axios.create()

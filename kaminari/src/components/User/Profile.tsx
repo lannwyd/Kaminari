@@ -1,10 +1,11 @@
-import { Settings, Copy, Check, LogOut, Pencil, X } from "lucide-react";
+import { Settings, Copy, Check, LogOut, Pencil, Radio } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../store/useAuth";
 import { usePresence } from "../../store/usePresence";
+import { useConnection } from "../../store/useConnection";
 import { useTheme, type ThemePreference } from "../../store/useTheme";
-import { api } from "../../lib/api";
 import Avatar from "../Avatar";
+import SettingsModal, { type SettingsTab } from "./SettingsModal";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
     { value: "system", label: "System" },
@@ -12,106 +13,23 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
     { value: "light", label: "Light" },
 ]
 
-const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
-    const me = useAuth((s) => s.user)
-    const updateUser = useAuth((s) => s.updateUser)
-    const [username, setUsername] = useState(me?.username ?? "")
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState("")
-
-    const changed = username.trim() !== me?.username
-
-    const handleSave = async () => {
-        const name = username.trim()
-        if (!name || !changed || loading) return
-        setLoading(true)
-        setError("")
-        try {
-            const res = await api.patch("/users/me", { username: name })
-            updateUser(res.data)
-            onClose()
-        } catch (err: any) {
-            setError(err.response?.data?.message ?? "Failed to save")
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    return (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-raised border border-line rounded-xl p-6 w-96 flex flex-col gap-4 shadow-2xl">
-                <div className="flex flex-row items-center justify-between">
-                    <p className="text-fg font-semibold text-lg">Edit Profile</p>
-                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
-                        <X size={18} />
-                    </button>
-                </div>
-
-                <div className="flex flex-col items-center gap-3">
-                    <Avatar src={me?.avatar} size="w-20 h-20" />
-                    <p className="text-xs text-fg-muted">Avatar upload comes later</p>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                    <div>
-                        <label className="text-fg-2 text-xs mb-1 block">Username</label>
-                        <input
-                            autoFocus
-                            type="text"
-                            value={username}
-                            maxLength={32}
-                            onChange={(e) => setUsername(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && handleSave()}
-                            className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
-                        />
-                    </div>
-                    <div>
-                        <label className="text-fg-2 text-xs mb-1 block">Email</label>
-                        <input
-                            type="email"
-                            value={me?.email ?? ""}
-                            disabled
-                            className="w-full bg-surface border border-line text-fg-muted text-sm rounded-lg px-3 py-2 outline-none cursor-not-allowed"
-                        />
-                    </div>
-                    {error && <p className="text-danger text-xs">{error}</p>}
-                </div>
-
-                <div className="flex flex-row gap-2 pt-2">
-                    <button
-                        onClick={onClose}
-                        className="flex-1 py-2 rounded-lg bg-hover hover:bg-line text-fg text-sm transition"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={handleSave}
-                        disabled={!username.trim() || !changed || loading}
-                        className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {loading ? "Saving..." : "Save"}
-                    </button>
-                </div>
-            </div>
-        </div>
-    )
-}
-
 const MiniProfile = () => {
     const me = useAuth((s) => s.user)
     const logout = useAuth((s) => s.logout)
     const online = usePresence((s) => (me ? s.onlineIds.includes(me.id) : false))
+    const connected = useConnection((s) => s.connected)
     const theme = useTheme((s) => s.theme)
     const setTheme = useTheme((s) => s.setTheme)
 
     const [open, setOpen] = useState(false)
-    const [editOpen, setEditOpen] = useState(false)
+    const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
     const [copied, setCopied] = useState(false)
 
     if (!me) return null
 
-    const status = online ? "Online" : "Connecting..."
-    const dot = online ? "bg-online" : "bg-fg-muted"
+    const isOnline = online || connected
+    const status = isOnline ? "Online" : "Connecting..."
+    const dot = isOnline ? "bg-online" : "bg-fg-muted"
 
     const handleCopy = async () => {
         await navigator.clipboard.writeText(me.username)
@@ -119,9 +37,14 @@ const MiniProfile = () => {
         setTimeout(() => setCopied(false), 1500)
     }
 
+    const openSettings = (tab: SettingsTab) => {
+        setOpen(false)
+        setSettingsTab(tab)
+    }
+
     return (
         <>
-            {editOpen && <EditProfileModal onClose={() => setEditOpen(false)} />}
+            {settingsTab && <SettingsModal initialTab={settingsTab} onClose={() => setSettingsTab(null)} />}
             {open && <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />}
 
             <div className="relative mt-auto shrink-0">
@@ -138,14 +61,20 @@ const MiniProfile = () => {
                             </div>
                         </div>
                         <button
-                            onClick={() => { setEditOpen(true); setOpen(false) }}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs font-bold w-full"
+                            onClick={() => openSettings("account")}
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs font-bold w-full cursor-pointer"
                         >
-                            <Pencil size={14} /> Edit Profile
+                            <Pencil size={14} /> User Settings
+                        </button>
+                        <button
+                            onClick={() => openSettings("connection")}
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs font-bold w-full cursor-pointer"
+                        >
+                            <Radio size={14} /> Switch Host
                         </button>
                         <button
                             onClick={handleCopy}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs font-bold w-full"
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs font-bold w-full cursor-pointer"
                         >
                             {copied ? <Check size={14} /> : <Copy size={14} />}
                             {copied ? "Copied" : "Copy Username"}
@@ -171,7 +100,7 @@ const MiniProfile = () => {
                         </div>
                         <button
                             onClick={logout}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-xs font-bold w-full"
+                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-xs font-bold w-full cursor-pointer"
                         >
                             <LogOut size={14} /> Log Out
                         </button>

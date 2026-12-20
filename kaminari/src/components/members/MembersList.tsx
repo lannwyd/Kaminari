@@ -1,9 +1,10 @@
-import { Copy, Check, UserRoundPlus, UserMinus, ShieldCheck, ShieldOff, X } from "lucide-react";
+import { Copy, Check, UserRoundPlus, UserMinus, ShieldCheck, ShieldOff, ShieldBan, Crown, X } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { usePresence } from "../../store/usePresence";
 import { useMembers, type Member } from "../../store/useMembers";
 import { usePermissions } from "../../hooks/usePermissions";
+import { useToast } from "../../store/useToast";
 import { api } from "../../lib/api";
 import Avatar from "../Avatar";
 
@@ -23,10 +24,15 @@ interface ProfileProps {
 const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChangeRole, onClose }: ProfileProps) => {
     const kick = useMembers((s) => s.kick)
     const setRole = useMembers((s) => s.setRole)
+    const removeMember = useMembers((s) => s.removeMember)
+    const patchServer = useStore((s) => s.patchServer)
+    const toast = useToast()
 
     const [copied, setCopied] = useState(false)
     const [request, setRequest] = useState<"idle" | "sending" | "sent">("idle")
     const [confirmKick, setConfirmKick] = useState(false)
+    const [confirmBan, setConfirmBan] = useState(false)
+    const [confirmTransfer, setConfirmTransfer] = useState(false)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
 
@@ -65,6 +71,7 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
     const handleKick = async () => {
         if (!confirmKick) {
             setConfirmKick(true)
+            setConfirmBan(false)
             return
         }
         if (busy) return
@@ -76,6 +83,47 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
         } catch (err: any) {
             setError(err.response?.data?.message ?? "Failed to kick member")
             setConfirmKick(false)
+            setBusy(false)
+        }
+    }
+
+    const handleBan = async () => {
+        if (!confirmBan) {
+            setConfirmBan(true)
+            setConfirmKick(false)
+            return
+        }
+        if (busy) return
+        setBusy(true)
+        setError("")
+        try {
+            await api.post(`/servers/${serverId}/bans/${member.user.id}`, {})
+            removeMember(serverId, member.user.id)
+            toast.info(`${member.user.username} banned`)
+            onClose()
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to ban member")
+            setConfirmBan(false)
+            setBusy(false)
+        }
+    }
+
+    const handleTransferOwnership = async () => {
+        if (!confirmTransfer) {
+            setConfirmTransfer(true)
+            return
+        }
+        if (busy) return
+        setBusy(true)
+        setError("")
+        try {
+            const res = await api.post(`/servers/${serverId}/transfer`, { memberId: member.user.id })
+            patchServer(res.data)
+            toast.success(`Transferred ownership to ${member.user.username}`)
+            onClose()
+        } catch (err: any) {
+            setError(err.response?.data?.message ?? "Failed to transfer ownership")
+            setConfirmTransfer(false)
             setBusy(false)
         }
     }
@@ -123,27 +171,47 @@ const MemberProfile = ({ member, serverId, label, online, isMe, canKick, canChan
                     )}
 
                     {canChangeRole && (
-                        <button
-                            onClick={handleRole}
-                            disabled={busy}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-sm w-full disabled:opacity-60"
-                        >
-                            {member.role === "ADMIN"
-                                ? <><ShieldOff size={14} /> Remove admin</>
-                                : <><ShieldCheck size={14} /> Make admin</>
-                            }
-                        </button>
+                        <>
+                            <button
+                                onClick={handleRole}
+                                disabled={busy}
+                                className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-sm w-full disabled:opacity-60"
+                            >
+                                {member.role === "ADMIN"
+                                    ? <><ShieldOff size={14} /> Remove admin</>
+                                    : <><ShieldCheck size={14} /> Make admin</>
+                                }
+                            </button>
+                            <button
+                                onClick={() => void handleTransferOwnership()}
+                                disabled={busy}
+                                className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-hover text-fg-2 hover:text-brand-text text-sm w-full disabled:opacity-60"
+                            >
+                                <Crown size={14} />
+                                {confirmTransfer ? "Click again to confirm transfer" : "Transfer ownership"}
+                            </button>
+                        </>
                     )}
 
                     {canKick && (
-                        <button
-                            onClick={handleKick}
-                            disabled={busy}
-                            className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-sm w-full disabled:opacity-60"
-                        >
-                            <UserMinus size={14} />
-                            {confirmKick ? "Click again to confirm" : "Kick from server"}
-                        </button>
+                        <>
+                            <button
+                                onClick={handleKick}
+                                disabled={busy}
+                                className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-sm w-full disabled:opacity-60"
+                            >
+                                <UserMinus size={14} />
+                                {confirmKick ? "Click again to confirm kick" : "Kick from server"}
+                            </button>
+                            <button
+                                onClick={() => void handleBan()}
+                                disabled={busy}
+                                className="flex flex-row items-center gap-2 p-2 rounded-lg hover:bg-danger/20 text-danger text-sm w-full disabled:opacity-60"
+                            >
+                                <ShieldBan size={14} />
+                                {confirmBan ? "Click again to confirm ban" : "Ban from server"}
+                            </button>
+                        </>
                     )}
 
                     {error && <p className="text-danger text-xs">{error}</p>}

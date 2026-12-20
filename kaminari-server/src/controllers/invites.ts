@@ -1,10 +1,10 @@
 import type { Response } from 'express'
 import { randomBytes } from 'node:crypto'
 import { db } from '../db.js'
-import { invites, servers, serverMembers, users } from '../schema.js'
-import { eq, and, or, isNull, lt, sql } from 'drizzle-orm'
+import { invites, servers, serverMembers, serverBans, users } from '../schema.js'
+import { eq, and, or, isNull, lt, desc, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-import { getIO, joinServerRoom } from '../socket.js'
+import { getIO, joinServerRoom, syncServerJoinPresence } from '../socket.js'
 import { getParam } from '../utils/params.js'
 
 export const createInvite = async (req: AuthRequest, res: Response) => {
@@ -41,12 +41,78 @@ export const createInvite = async (req: AuthRequest, res: Response) => {
         if (!invite) throw new Error('Invite insert returned no row')
 
         res.status(201).json({
+            id: invite.id,
             code: invite.code,
             expiresAt: invite.expiresAt,
-            maxUses: invite.maxUses
+            maxUses: invite.maxUses,
+            uses: invite.uses,
         })
     } catch {
         res.status(500).json({ message: 'Failed to create invite' })
+    }
+}
+
+export const getServerInvites = async (req: AuthRequest, res: Response) => {
+    const serverId = getParam(req, 'serverId')
+    const userId = req.userId!
+
+    try {
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can view invites' })
+            return
+        }
+
+        const rows = await db
+            .select({
+                id: invites.id,
+                code: invites.code,
+                expiresAt: invites.expiresAt,
+                maxUses: invites.maxUses,
+                uses: invites.uses,
+                createdAt: invites.createdAt,
+                creatorUsername: users.username,
+            })
+            .from(invites)
+            .innerJoin(users, eq(invites.createdBy, users.id))
+            .where(eq(invites.serverId, serverId))
+            .orderBy(desc(invites.createdAt))
+
+        res.json(rows)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch invites' })
+    }
+}
+
+export const revokeInvite = async (req: AuthRequest, res: Response) => {
+    const inviteId = getParam(req, 'inviteId')
+    const userId = req.userId!
+
+    try {
+        const [invite] = await db.select().from(invites).where(eq(invites.id, inviteId))
+        if (!invite) {
+            res.status(404).json({ message: 'Invite not found' })
+            return
+        }
+
+        const [requester] = await db
+            .select()
+            .from(serverMembers)
+            .where(and(eq(serverMembers.serverId, invite.serverId), eq(serverMembers.userId, userId)))
+
+        if (!requester || requester.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only admins can revoke invites' })
+            return
+        }
+
+        await db.delete(invites).where(eq(invites.id, inviteId))
+        res.json({ message: 'Invite revoked' })
+    } catch {
+        res.status(500).json({ message: 'Failed to revoke invite' })
     }
 }
 
@@ -64,6 +130,16 @@ export const joinByInvite = async (req: AuthRequest, res: Response) => {
 
         if (invite.expiresAt && invite.expiresAt < new Date()) {
             res.status(410).json({ message: 'Invite has expired' })
+            return
+        }
+
+        const [banned] = await db
+            .select({ id: serverBans.id })
+            .from(serverBans)
+            .where(and(eq(serverBans.serverId, invite.serverId), eq(serverBans.userId, userId)))
+
+        if (banned) {
+            res.status(403).json({ message: 'You are banned from this server' })
             return
         }
 
@@ -111,6 +187,7 @@ export const joinByInvite = async (req: AuthRequest, res: Response) => {
         }
 
         joinServerRoom(userId, invite.serverId)
+        await syncServerJoinPresence(userId, invite.serverId)
 
         const [server] = await db.select().from(servers).where(eq(servers.id, invite.serverId))
         res.status(201).json(server)

@@ -4,6 +4,8 @@ import { useDms } from "../store/useDms"
 import { usePresence } from "../store/usePresence"
 import { useVoice } from "../store/useVoice"
 import { useVoicePresence } from "../store/useVoicePresence"
+import { useConnection } from "../store/useConnection"
+import { useUnread } from "../store/useUnread"
 
 export const resetAllStores = () => {
     useStore.getState().reset()
@@ -12,4 +14,6 @@ export const resetAllStores = () => {
     usePresence.getState().clear()
     useVoice.getState().leave()
     useVoicePresence.getState().reset()
+    useConnection.getState().reset()
+    useUnread.getState().reset()
 }

@@ -5,12 +5,13 @@ import { channels, serverMembers, users } from '../schema.js'
 import { eq, and } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getParam } from '../utils/params.js'
+import { resolvePublicLivekitUrl } from '../utils/livekit.js'
 
 export const getVoiceToken = async (req: AuthRequest, res: Response) => {
     const channelId = getParam(req, 'channelId')
     const userId = req.userId!
 
-    const url = process.env.LIVEKIT_URL
+    const url = resolvePublicLivekitUrl(req)
     const apiKey = process.env.LIVEKIT_API_KEY
     const apiSecret = process.env.LIVEKIT_API_SECRET
 

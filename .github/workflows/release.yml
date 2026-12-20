@@ -21,26 +21,61 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install app deps
-        working-directory: kaminari
-        run: npm ci
+      - name: Build kaminari-server
+        working-directory: kaminari-server
+        run: |
+          npm ci --omit=dev
+          npm install --no-save typescript @types/node @types/bcrypt @types/cors @types/express @types/jsonwebtoken @types/pg @types/multer
+          npm run build
+        shell: pwsh
 
-      - name: Build Tauri
+      - name: Stage kaminari-server bundle for Kaminari Server launcher
+        run: |
+          $dest = "kaminari-host/src-tauri/resources/kaminari-server"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Recurse -Force kaminari-server/dist $dest/
+          Copy-Item -Recurse -Force kaminari-server/drizzle $dest/
+          Copy-Item -Recurse -Force kaminari-server/node_modules $dest/
+          Copy-Item -Force kaminari-server/package.json, kaminari-server/drizzle.config.ts $dest/
+        shell: pwsh
+
+      - name: Install client and host deps
+        run: |
+          Push-Location kaminari; npm ci; Pop-Location
+          Push-Location kaminari-host; npm ci; Pop-Location
+        shell: pwsh
+
+      - name: Build Kaminari Client
         uses: tauri-apps/tauri-action@v0
         with:
           projectPath: kaminari
           tagName: v__VERSION__
           releaseName: Kaminari v__VERSION__
-          releaseBody: 'Download the Windows installer (.exe or .msi) below. Windows may show a SmartScreen warning because the app is not code-signed — click "More info", then "Run anyway".'
+          releaseBody: 'Download the Windows installers below (`Kaminari` for everyone, `Kaminari Server` for the friend hosting tonight). Windows may show a SmartScreen warning because installers are not code-signed — click "More info", then "Run anyway".'
           releaseDraft: true
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build Kaminari Server Launcher
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: kaminari-host
+          args: --config src-tauri/tauri.release.conf.json
+          tagName: v__VERSION__
+          releaseName: Kaminari v__VERSION__
+          releaseDraft: true
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_LOCKED_HOST_BUNDLE: ${{ secrets.KAMINARI_HOST_BUNDLE }}
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: windows-installer
+          name: windows-installers
           path: |
             kaminari/src-tauri/target/release/bundle/msi/*.msi
             kaminari/src-tauri/target/release/bundle/nsis/*.exe
+            kaminari-host/src-tauri/target/release/bundle/msi/*.msi
+            kaminari-host/src-tauri/target/release/bundle/nsis/*.exe

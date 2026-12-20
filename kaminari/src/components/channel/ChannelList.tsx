@@ -2,7 +2,7 @@ import { UserRoundPlus, Plus, X, ScrollText, Volume2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import ChannelItem from "./ChannelItem";
 import { useStore } from "../../store/useStore";
-import { api } from "../../lib/api";
+import { api, onServerUrlChange } from "../../lib/api";
 import { socket } from "../../lib/socket";
 import InviteModal from "../server/InviteModal";
 import ServerMenu from "../server/ServerMenu";
@@ -124,27 +124,36 @@ const ChannelList = () => {
     const voiceUsersMap = useVoicePresence((s) => s.channels)
 
     useEffect(() => {
-        if (selectedServer) useMembers.getState().load(selectedServer.id)
+        if (!selectedServer) return
+        const loadAll = () => useMembers.getState().load(selectedServer.id)
+        loadAll()
+        return onServerUrlChange(loadAll)
     }, [selectedServer?.id])
 
     useEffect(() => {
         if (!selectedServer) return
 
         let cancelled = false
-        setChannels([])
+        const fetchChannels = () => {
+            setChannels([])
+            api.get(`/servers/${selectedServer.id}/channels`)
+                .then((res) => {
+                    if (cancelled) return
+                    const list: ChannelData[] = res.data.map(toChannel)
+                    setChannels(list)
 
-        api.get(`/servers/${selectedServer.id}/channels`)
-            .then((res) => {
-                if (cancelled) return
-                const list: ChannelData[] = res.data.map(toChannel)
-                setChannels(list)
+                    const firstText = list.find((c) => c.type === "text")
+                    if (firstText) setSelectedChannel(firstText)
+                })
+                .catch((err) => console.error(err))
+        }
 
-                const firstText = list.find((c) => c.type === "text")
-                if (firstText) setSelectedChannel(firstText)
-            })
-            .catch((err) => console.error(err))
-
-        return () => { cancelled = true }
+        fetchChannels()
+        const unsub = onServerUrlChange(fetchChannels)
+        return () => {
+            cancelled = true
+            unsub()
+        }
     }, [selectedServer?.id])
 
     useEffect(() => {
@@ -178,14 +187,24 @@ const ChannelList = () => {
             if (app.inVoiceChannel?.id === d.channelId) app.leaveVoiceChannel()
         }
 
+        const onReordered = (d: { serverId: string; channelIds: string[] }) => {
+            if (d.serverId !== serverId) return
+            const rank = new Map(d.channelIds.map((cid, idx) => [cid, idx]))
+            setChannels((prev) =>
+                prev.slice().sort((a, b) => (rank.get(a.id) ?? 9999) - (rank.get(b.id) ?? 9999))
+            )
+        }
+
         socket.on("channel:created", onCreated)
         socket.on("channel:updated", onUpdated)
         socket.on("channel:deleted", onDeleted)
+        socket.on("channel:reordered", onReordered)
 
         return () => {
             socket.off("channel:created", onCreated)
             socket.off("channel:updated", onUpdated)
             socket.off("channel:deleted", onDeleted)
+            socket.off("channel:reordered", onReordered)
         }
     }, [selectedServer?.id])
 
@@ -199,6 +218,31 @@ const ChannelList = () => {
         setChannels(rest)
         if (selectedChannel?.id === id) {
             setSelectedChannel(rest.find((c) => c.type === "text") ?? null)
+        }
+    }
+
+    const handleMove = async (id: string, dir: -1 | 1) => {
+        if (!selectedServer) return
+        const text = channels.filter((c) => c.type === "text")
+        const voice = channels.filter((c) => c.type === "voice")
+        const group = text.some((c) => c.id === id) ? text : voice
+        const idx = group.findIndex((c) => c.id === id)
+        const targetIdx = idx + dir
+        if (idx < 0 || targetIdx < 0 || targetIdx >= group.length) return
+
+        const swapped = group.slice()
+        const tmp = swapped[idx]!
+        swapped[idx] = swapped[targetIdx]!
+        swapped[targetIdx] = tmp
+
+        const nextAll = group === text ? [...swapped, ...voice] : [...text, ...swapped]
+        setChannels(nextAll)
+        try {
+            await api.patch(`/servers/${selectedServer.id}/channels/reorder`, {
+                channelIds: nextAll.map((c) => c.id),
+            })
+        } catch (err) {
+            console.error(err)
         }
     }
 
@@ -252,13 +296,16 @@ const ChannelList = () => {
                             </button>
                         )}
                     </div>
-                    {textChannels.map((channel) => (
+                    {textChannels.map((channel, idx) => (
                         <ChannelItem
                             key={channel.id}
                             id={channel.id}
                             name={channel.name}
                             type="text"
                             canManage={isAdmin}
+                            canMoveUp={idx > 0}
+                            canMoveDown={idx < textChannels.length - 1}
+                            onMove={(cid, dir) => void handleMove(cid, dir)}
                             onRenamed={handleRenamed}
                             onDeleted={handleDeleted}
                         />
@@ -276,7 +323,7 @@ const ChannelList = () => {
                             </button>
                         )}
                     </div>
-                    {voiceChannels.map((channel) => {
+                    {voiceChannels.map((channel, idx) => {
                         const userIds = voiceUsersMap[channel.id] ?? []
                         const users = userIds.map((uid) => {
                             const member = members.find((m) => m.user.id === uid)
@@ -294,6 +341,9 @@ const ChannelList = () => {
                                 type="voice"
                                 users={users}
                                 canManage={isAdmin}
+                                canMoveUp={idx > 0}
+                                canMoveDown={idx < voiceChannels.length - 1}
+                                onMove={(cid, dir) => void handleMove(cid, dir)}
                                 onRenamed={handleRenamed}
                                 onDeleted={handleDeleted}
                             />

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest"
+import {
+    decryptHostBundle,
+    digestBundle,
+    encryptHostBundle,
+    generateHexSecret,
+    getLockedBundle,
+    mergeLockedConfig,
+} from "../src/crypto"
+import { packHostBundle, parseEnvFile } from "../scripts/pack-bundle.mjs"
+import type { HostConfig } from "../src/types"
+
+describe("group host bundle encryption & locked mode", () => {
+    const sample: HostConfig = {
+        databaseUrl: "postgresql://user:pass@ep-cool.neon.tech/kaminari?sslmode=require",
+        directUrl: "postgresql://user:pass@ep-cool-direct.neon.tech/kaminari?sslmode=require",
+        jwtSecret: "a".repeat(64),
+        port: 3000,
+        voiceMode: "local",
+        cloudinaryCloudName: "demo",
+        cloudinaryApiKey: "123",
+        cloudinaryApiSecret: "456",
+        serverDir: "D:\\local\\machine\\path",
+    }
+
+    it("generates 64-char hex secrets by default", () => {
+        const s = generateHexSecret()
+        expect(s).toMatch(/^[0-9a-f]{64}$/)
+    })
+
+    it("encrypts and decrypts cleanly while stripping machine-specific serverDir", async () => {
+        const bundle = await encryptHostBundle(sample, "group-pass-99")
+        expect(bundle.startsWith("kaminari-host-v1:")).toBe(true)
+
+        const decoded = await decryptHostBundle(bundle, "group-pass-99")
+        expect(decoded.databaseUrl).toBe(sample.databaseUrl)
+        expect(decoded.jwtSecret).toBe(sample.jwtSecret)
+        expect(decoded.cloudinaryCloudName).toBe("demo")
+        expect(decoded.serverDir).toBeNull()
+    })
+
+    it("rejects wrong passphrase and malformed bundles", async () => {
+        const bundle = await encryptHostBundle(sample, "correct-pass")
+        await expect(decryptHostBundle(bundle, "wrong-pass")).rejects.toThrow("Wrong passphrase")
+        await expect(decryptHostBundle("invalid-data", "correct-pass")).rejects.toThrow("Invalid bundle format")
+    })
+
+    it("packs bundles via CLI helper that decrypt identically and tracks digests", async () => {
+        const parsedEnv = parseEnvFile(
+            'DATABASE_URL="postgresql://n:p@ep.neon.tech/kaminari?sslmode=require"\n# comment\nJWT_SECRET=abc123\n'
+        )
+        expect(parsedEnv.DATABASE_URL).toBe("postgresql://n:p@ep.neon.tech/kaminari?sslmode=require")
+        expect(parsedEnv.JWT_SECRET).toBe("abc123")
+
+        const packed = await packHostBundle(sample, "strong-group-passphrase")
+        const decoded = await decryptHostBundle(packed, "strong-group-passphrase")
+        expect(decoded.databaseUrl).toBe(sample.databaseUrl)
+        expect(decoded.jwtSecret).toBe(sample.jwtSecret)
+
+        const digest = await digestBundle(packed)
+        expect(digest).toMatch(/^[0-9a-f]{64}$/)
+        expect(getLockedBundle(`  ${packed}  `)).toBe(packed)
+        expect(getLockedBundle("   ")).toBeNull()
+
+        const merged = mergeLockedConfig(
+            decoded,
+            { port: 3055, voiceMode: "cloud", livekitUrl: "wss://lk.example", serverDir: "C:\\srv" },
+            digest
+        )
+        expect(merged.databaseUrl).toBe(sample.databaseUrl)
+        expect(merged.port).toBe(3055)
+        expect(merged.voiceMode).toBe("cloud")
+        expect(merged.serverDir).toBe("C:\\srv")
+        expect(merged.lockedBundleDigest).toBe(digest)
+    })
+})

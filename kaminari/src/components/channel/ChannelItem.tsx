@@ -1,7 +1,8 @@
-import { ScrollText, Volume2, Pencil, Trash2, X } from "lucide-react";
+import { ScrollText, Volume2, Pencil, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
-import { api } from "../../lib/api";
+import { useUnread } from "../../store/useUnread";
+import { api, resolveAssetUrl } from "../../lib/api";
 
 interface ChannelModalProps {
     mode: "edit" | "delete"
@@ -122,13 +123,29 @@ interface ChannelItemProps {
     type: "text" | "voice"
     users?: VoiceUser[]
     canManage: boolean
+    canMoveUp?: boolean
+    canMoveDown?: boolean
+    onMove?: (id: string, dir: -1 | 1) => void
     onRenamed: (id: string, name: string) => void
     onDeleted: (id: string) => void
 }
 
-const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDeleted }: ChannelItemProps) => {    const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+const ChannelItem = ({
+    id,
+    name,
+    type,
+    users = [],
+    canManage,
+    canMoveUp,
+    canMoveDown,
+    onMove,
+    onRenamed,
+    onDeleted,
+}: ChannelItemProps) => {
+    const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
     const [modal, setModal] = useState<"edit" | "delete" | null>(null)
     const { setSelectedChannel, joinVoiceChannel, selectedChannel, selectedServer, inVoiceChannel } = useStore()
+    const unreadCount = useUnread((s) => (type === "text" ? s.channels[id]?.count ?? 0 : 0))
 
     const active = type === "text"
         ? selectedChannel?.id === id
@@ -176,6 +193,22 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
                         >
                             <Pencil size={13} /> Edit Channel
                         </button>
+                        {canMoveUp && onMove && (
+                            <button
+                                onClick={() => { onMove(id, -1); closeMenu() }}
+                                className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
+                            >
+                                <ArrowUp size={13} /> Move Up
+                            </button>
+                        )}
+                        {canMoveDown && onMove && (
+                            <button
+                                onClick={() => { onMove(id, 1); closeMenu() }}
+                                className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
+                            >
+                                <ArrowDown size={13} /> Move Down
+                            </button>
+                        )}
                         <button
                             onClick={() => { setModal("delete"); closeMenu() }}
                             className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-danger/20 text-danger text-xs w-full"
@@ -192,13 +225,18 @@ const ChannelItem = ({ id, name, type, users = [], canManage, onRenamed, onDelet
                         ? <ScrollText size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
                         : <Volume2 size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
                     }
-                    <p className="text-fg text-sm truncate w-3/4">{name}</p>
+                    <p className={`text-sm truncate flex-1 ${unreadCount > 0 && !active ? "text-fg font-semibold" : "text-fg"}`}>{name}</p>
+                    {unreadCount > 0 && !active && (
+                        <span className="bg-danger text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none shrink-0">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                        </span>
+                    )}
                 </div>
                 {users.map((user) => (
                     <div key={user.id} className="flex flex-row gap-2 items-center pl-6 py-0.5 rounded-lg hover:bg-hover cursor-pointer">
                         <div className="relative shrink-0">
-                            {user.avatar
-                                ? <img src={user.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
+                            {resolveAssetUrl(user.avatar)
+                                ? <img src={resolveAssetUrl(user.avatar)} alt="" className="w-5 h-5 rounded-full object-cover" />
                                 : <div className="w-5 h-5 rounded-full bg-hover flex items-center justify-center text-[10px] text-fg">
                                     {user.username.slice(0, 1).toUpperCase()}
                                   </div>

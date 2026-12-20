@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check kaminari-server
+        working-directory: kaminari-server
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Check kaminari client
+        working-directory: kaminari
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cargo check --manifest-path src-tauri/Cargo.toml
+
+      - name: Check kaminari-host launcher
+        working-directory: kaminari-host
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cargo check --manifest-path src-tauri/Cargo.toml

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
+import { api } from '../lib/api'
 
-interface User {
+export interface AuthUser {
     id: string
     username: string
     email: string
@@ -8,16 +9,20 @@ interface User {
 }
 
 interface AuthState {
-    user: User | null
+    user: AuthUser | null
     token: string | null
-    setAuth: (user: User, token: string) => void
+    setAuth: (user: AuthUser, token: string) => void
     logout: () => void
-    updateUser: (user: User) => void
+    updateUser: (user: AuthUser) => void
+    verifySession: () => Promise<void>
 }
 
-export const useAuth = create<AuthState>((set) => ({
-    user: JSON.parse(localStorage.getItem('user') ?? 'null'),
-    token: localStorage.getItem('token'),
+const safeGet = (key: string): string | null =>
+    typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
+
+export const useAuth = create<AuthState>((set, get) => ({
+    user: JSON.parse(safeGet('user') ?? 'null'),
+    token: safeGet('token'),
 
     setAuth: (user, token) => {
         localStorage.setItem('token', token)
@@ -34,7 +39,17 @@ export const useAuth = create<AuthState>((set) => ({
         localStorage.removeItem('token')
         localStorage.removeItem('user')
         set({ user: null, token: null })
-    }
+    },
 
-    
+    verifySession: async () => {
+        if (!get().token) return
+        try {
+            const res = await api.get('/auth/me')
+            if (res.data?.id) {
+                get().updateUser(res.data)
+            }
+        } catch {
+            // 401 is handled by axios interceptor; network errors keep cached session until online
+        }
+    },
 }))

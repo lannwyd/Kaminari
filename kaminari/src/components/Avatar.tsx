@@ -1,3 +1,5 @@
+import { resolveAssetUrl } from "../lib/api"
+
 interface AvatarProps {
     src?: string | null
     size?: string
@@ -6,9 +8,10 @@ interface AvatarProps {
 
 /** Circular user avatar with a gray fallback. */
 export default function Avatar({ src, size = "w-8 h-8", faded = false }: AvatarProps) {
+    const resolved = resolveAssetUrl(src)
     const fadeClass = faded ? "opacity-50" : ""
-    return src ? (
-        <img src={src} alt="" className={`${size} rounded-full object-cover ${fadeClass}`} />
+    return resolved ? (
+        <img src={resolved} alt="" className={`${size} rounded-full object-cover ${fadeClass}`} />
     ) : (
         <div className={`${size} rounded-full bg-hover ${fadeClass}`} />
     )

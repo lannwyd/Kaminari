@@ -4,7 +4,7 @@ import { db } from '../db.js'
 import { users } from '../schema.js'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-import { validatePassword, validateUsername } from '../utils/validation.js'
+import { validatePassword, validateSafeUrl, validateUsername } from '../utils/validation.js'
 
 export const updateMe = async (req: AuthRequest, res: Response) => {
     const { username, avatar } = req.body
@@ -18,9 +18,19 @@ export const updateMe = async (req: AuthRequest, res: Response) => {
         }
     }
 
+    if (avatar !== undefined) {
+        const avatarErr = validateSafeUrl(avatar)
+        if (avatarErr) {
+            res.status(400).json({ message: avatarErr })
+            return
+        }
+    }
+
+    const cleanAvatar = typeof avatar === 'string' ? (avatar.trim() || null) : avatar
+
     const changes = {
         ...(username !== undefined && { username: username.trim() }),
-        ...(avatar !== undefined && { avatar })
+        ...(avatar !== undefined && { avatar: cleanAvatar })
     }
 
     if (Object.keys(changes).length === 0) {

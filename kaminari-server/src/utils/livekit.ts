@@ -1,16 +1,47 @@
 import { RoomServiceClient } from 'livekit-server-sdk'
+import type { Request } from 'express'
 import { db } from '../db.js'
 import { channels } from '../schema.js'
 import { and, eq } from 'drizzle-orm'
 
+const toHttpUrl = (url: string) =>
+    url.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://')
+
+/** Return the internal HTTP URL for LiveKit server-side API calls, or null if unconfigured. */
+export function getLivekitInternalUrl(): string | null {
+    const internal = process.env.LIVEKIT_INTERNAL_URL?.trim()
+    if (internal) return toHttpUrl(internal).replace(/\/+$/, '')
+
+    const url = process.env.LIVEKIT_URL?.trim()
+    if (!url) return null
+    return toHttpUrl(url).replace(/\/+$/, '')
+}
+
+/** Return true when LiveKit signaling is proxied through Express under /livekit. */
+export function isLivekitProxyEnabled(): boolean {
+    return Boolean(process.env.LIVEKIT_INTERNAL_URL?.trim() || process.env.LIVEKIT_PROXY === 'true')
+}
+
+/** Build the public WebSocket URL returned to voice clients for a request. */
+export function resolvePublicLivekitUrl(req: Request): string | null {
+    if (isLivekitProxyEnabled()) {
+        const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+        const proto = forwardedProto || req.protocol
+        const wsProto = proto === 'https' ? 'wss' : 'ws'
+        const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host')
+        if (host) return `${wsProto}://${host}/livekit`
+    }
+    const direct = process.env.LIVEKIT_URL?.trim()
+    return direct || null
+}
+
 /** Build a LiveKit RoomServiceClient using https/http, or null if not configured. */
 export function getRoomService(): RoomServiceClient | null {
-    const url = process.env.LIVEKIT_URL
+    const httpUrl = getLivekitInternalUrl()
     const key = process.env.LIVEKIT_API_KEY
     const secret = process.env.LIVEKIT_API_SECRET
-    if (!url || !key || !secret) return null
+    if (!httpUrl || !key || !secret) return null
 
-    const httpUrl = url.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://')
     return new RoomServiceClient(httpUrl, key, secret)
 }
 

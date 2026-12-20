@@ -5,7 +5,8 @@ import {
     getChannel,
     createChannel,
     updateChannel,
-    deleteChannel
+    deleteChannel,
+    reorderChannels,
 } from '../controllers/channels.js'
 
 const router = Router()
@@ -14,6 +15,7 @@ router.use(authMiddleware)
 
 router.get('/servers/:serverId/channels', getServerChannels)
 router.post('/servers/:serverId/channels', createChannel)
+router.patch('/servers/:serverId/channels/reorder', reorderChannels)
 
 router.get('/channels/:channelId', getChannel)
 router.patch('/channels/:channelId', updateChannel)

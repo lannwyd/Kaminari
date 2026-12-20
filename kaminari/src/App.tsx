@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import Login from "./pages/Login"
 import Register from "./pages/Register"
 import Main from "./pages/Main"
+import ToastHost from "./components/ToastHost"
 import { useAuth } from "./store/useAuth"
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
@@ -23,6 +24,7 @@ function App() {
         <Route path="/app" element={<Protected><Main /></Protected>} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
+      <ToastHost />
     </BrowserRouter>
   )
 }

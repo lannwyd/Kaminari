@@ -1,5 +1,6 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { socket } from "../lib/socket"
+import { onServerUrlChange } from "../lib/api"
 import { usePresence } from "../store/usePresence"
 import { useDms, type DirectMessage } from "../store/useDms"
 import { useAuth } from "../store/useAuth"
@@ -7,17 +8,66 @@ import { useStore } from "../store/useStore"
 import { useFriends } from "../store/useFriends"
 import { useMembers, type Member } from "../store/useMembers"
 import { useVoicePresence } from "../store/useVoicePresence"
+import { useConnection } from "../store/useConnection"
+import { useUnread } from "../store/useUnread"
+import { notifyIfBackground } from "../lib/notifications"
 import { resetAllStores } from "../lib/resetStores"
 
 export const useSocketConnection = () => {
+    const [hostVersion, setHostVersion] = useState(0)
+
+    useEffect(() => {
+        return onServerUrlChange(() => setHostVersion((v) => v + 1))
+    }, [])
+
+    useEffect(() => {
+        useAuth.getState().verifySession()
+    }, [hostVersion])
+
     useEffect(() => {
         const { setOnline, markOnline, markOffline, clear } = usePresence.getState()
+        const { setConnected, setDisconnected } = useConnection.getState()
 
-        const onError = (err: Error) => console.error("socket:", err.message)
+        setDisconnected(true, "")
+
+        const onConnect = () => {
+            setConnected()
+            void useUnread.getState().load()
+        }
+        const onError = (err: Error) => {
+            console.error("socket:", err.message)
+            setDisconnected(true, err.message || "Connection error")
+        }
+        const onDisconnect = (reason: string) => {
+            clear()
+            if (reason === "io client disconnect") return
+            setDisconnected(true, "Disconnected from host")
+        }
 
         const onDm = (m: DirectMessage) => {
             const myId = useAuth.getState().user?.id
-            if (myId) useDms.getState().onNewMessage(m, myId)
+            if (!myId) return
+            useDms.getState().onNewMessage(m, myId)
+
+            const app = useStore.getState()
+            const viewingThisDm = app.view === "dm" && app.selectedDM?.id === m.senderId
+            if (m.senderId !== myId && !viewingThisDm) {
+                useUnread.getState().incrementDm(m.senderId)
+                const senderName =
+                    useDms.getState().conversations.find((c) => c.user.id === m.senderId)?.user.username ??
+                    "Direct Message"
+                void notifyIfBackground(senderName, m.content || "Sent an attachment")
+            }
+        }
+
+        const onChannelActivity = (d: { serverId: string; channelId: string; userId: string }) => {
+            const myId = useAuth.getState().user?.id
+            if (d.userId === myId) return
+            const app = useStore.getState()
+            const viewingThisChannel = app.view === "channel" && app.selectedChannel?.id === d.channelId
+            if (!viewingThisChannel) {
+                useUnread.getState().incrementChannel(d.serverId, d.channelId)
+            }
         }
 
         const onMemberJoined = (d: { serverId: string; member: Member }) =>
@@ -29,17 +79,16 @@ export const useSocketConnection = () => {
         const onMemberRemoved = (d: { serverId: string; userId: string }) => {
             const myId = useAuth.getState().user?.id
 
-            // somebody else left or was kicked
             if (d.userId !== myId) {
                 useMembers.getState().removeMember(d.serverId, d.userId)
                 return
             }
 
-            // it is me: close the server and remove it from the left bar
             const app = useStore.getState()
             if (app.inVoiceChannel?.serverId === d.serverId) app.leaveVoiceChannel()
             if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
             app.removeServer(d.serverId)
+            useUnread.getState().clearServer(d.serverId)
         }
 
         const onServerUpdated = (s: { id: string; name: string; icon?: string | null; ownerId?: string }) =>
@@ -50,19 +99,22 @@ export const useSocketConnection = () => {
             if (app.inVoiceChannel?.serverId === d.serverId) app.leaveVoiceChannel()
             if (app.selectedServer?.id === d.serverId) app.setSelectedServer(null)
             app.removeServer(d.serverId)
+            useUnread.getState().clearServer(d.serverId)
         }
 
         const onVoiceState = (d: { serverId: string; channelId: string; userIds: string[] }) =>
             useVoicePresence.getState().setChannelUsers(d.channelId, d.userIds)
 
-        const reloadFriends = () => { useFriends.getState().load() }
+        const reloadFriends = () => { void useFriends.getState().load() }
 
+        socket.on("connect", onConnect)
         socket.on("connect_error", onError)
         socket.on("presence:list", setOnline)
         socket.on("presence:online", markOnline)
         socket.on("presence:offline", markOffline)
-        socket.on("disconnect", clear)
+        socket.on("disconnect", onDisconnect)
         socket.on("dm:new", onDm)
+        socket.on("channel:activity", onChannelActivity)
         socket.on("member:joined", onMemberJoined)
         socket.on("member:role", onMemberRole)
         socket.on("member:removed", onMemberRemoved)
@@ -72,19 +124,21 @@ export const useSocketConnection = () => {
         socket.on("friend:accepted", reloadFriends)
         socket.on("friend:removed", reloadFriends)
         socket.on("voice:state", onVoiceState)
-        // reset all data only when you log out (not on a hot reload)
+
         const unsubscribeAuth = useAuth.subscribe((state, prev) => {
             if (prev.token && !state.token) resetAllStores()
         })
         socket.connect()
 
         return () => {
+            socket.off("connect", onConnect)
             socket.off("connect_error", onError)
             socket.off("presence:list", setOnline)
             socket.off("presence:online", markOnline)
             socket.off("presence:offline", markOffline)
-            socket.off("disconnect", clear)
+            socket.off("disconnect", onDisconnect)
             socket.off("dm:new", onDm)
+            socket.off("channel:activity", onChannelActivity)
             socket.off("member:joined", onMemberJoined)
             socket.off("member:role", onMemberRole)
             socket.off("member:removed", onMemberRemoved)
@@ -98,5 +152,5 @@ export const useSocketConnection = () => {
             unsubscribeAuth()
             clear()
         }
-    }, [])
+    }, [hostVersion])
 }

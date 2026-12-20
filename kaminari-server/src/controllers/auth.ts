@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken'
 import { db } from '../db.js'
 import { users } from '../schema.js'
 import { eq, sql } from 'drizzle-orm'
-import { validatePassword, validateUsername } from '../utils/validation.js'
+import { validateEmail, validatePassword, validateUsername } from '../utils/validation.js'
 
 
 
@@ -42,8 +42,9 @@ export const register = async (req: Request, res: Response) => {
         return
     }
 
-    if (typeof email !== 'string' || !email.trim()) {
-        res.status(400).json({ message: 'Email is required' })
+    const emailErr = validateEmail(email)
+    if (emailErr) {
+        res.status(400).json({ message: emailErr })
         return
     }
 

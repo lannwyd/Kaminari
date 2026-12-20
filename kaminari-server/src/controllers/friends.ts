@@ -3,7 +3,7 @@ import { db } from '../db.js'
 import { friends, users } from '../schema.js'
 import { eq, or, and, inArray, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
-import { getIO } from '../socket.js'
+import { getIO, syncMutualPresence } from '../socket.js'
 import { getParam } from '../utils/params.js'
 
 export const getFriends = async (req: AuthRequest, res: Response) => {
@@ -73,6 +73,53 @@ export const getPendingRequests = async (req: AuthRequest, res: Response) => {
     }
 }
 
+export const getOutgoingRequests = async (req: AuthRequest, res: Response) => {
+    const userId = req.userId!
+
+    try {
+        const outgoing = await db
+            .select({
+                id: friends.id,
+                status: friends.status,
+                receiver: {
+                    id: users.id,
+                    username: users.username,
+                    avatar: users.avatar
+                }
+            })
+            .from(friends)
+            .innerJoin(users, eq(friends.receiverId, users.id))
+            .where(and(eq(friends.senderId, userId), eq(friends.status, 'PENDING')))
+
+        res.json(outgoing)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch outgoing requests' })
+    }
+}
+
+export const getBlockedUsers = async (req: AuthRequest, res: Response) => {
+    const userId = req.userId!
+
+    try {
+        const blocked = await db
+            .select({
+                id: friends.id,
+                user: {
+                    id: users.id,
+                    username: users.username,
+                    avatar: users.avatar
+                }
+            })
+            .from(friends)
+            .innerJoin(users, eq(friends.receiverId, users.id))
+            .where(and(eq(friends.senderId, userId), eq(friends.status, 'BLOCKED')))
+
+        res.json(blocked)
+    } catch {
+        res.status(500).json({ message: 'Failed to fetch blocked users' })
+    }
+}
+
 export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
     const { username } = req.body
     const userId = req.userId!
@@ -129,6 +176,57 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
         res.status(201).json(request)
     } catch {
         res.status(500).json({ message: 'Failed to send friend request' })
+    }
+}
+
+export const blockUser = async (req: AuthRequest, res: Response) => {
+    const { userId: targetUserId } = req.body as { userId?: string }
+    const userId = req.userId!
+
+    if (!targetUserId || targetUserId === userId) {
+        res.status(400).json({ message: 'Valid target user is required' })
+        return
+    }
+
+    try {
+        const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, targetUserId))
+        if (!target) {
+            res.status(404).json({ message: 'User not found' })
+            return
+        }
+
+        const [existing] = await db
+            .select()
+            .from(friends)
+            .where(
+                or(
+                    and(eq(friends.senderId, userId), eq(friends.receiverId, targetUserId)),
+                    and(eq(friends.senderId, targetUserId), eq(friends.receiverId, userId))
+                )
+            )
+
+        if (existing) {
+            if (existing.status === 'BLOCKED') {
+                res.status(400).json({ message: 'Block already exists' })
+                return
+            }
+            const [updated] = await db
+                .update(friends)
+                .set({ status: 'BLOCKED', senderId: userId, receiverId: targetUserId })
+                .where(eq(friends.id, existing.id))
+                .returning()
+            getIO().to(`user:${targetUserId}`).emit('friend:removed', { id: existing.id })
+            res.json(updated)
+            return
+        }
+
+        const [created] = await db
+            .insert(friends)
+            .values({ senderId: userId, receiverId: targetUserId, status: 'BLOCKED' })
+            .returning()
+        res.status(201).json(created)
+    } catch {
+        res.status(500).json({ message: 'Failed to block user' })
     }
 }
 
@@ -189,6 +287,9 @@ export const updateFriendRequest = async (req: AuthRequest, res: Response) => {
                 .to(`user:${request.senderId}`)
                 .to(`user:${request.receiverId}`)
                 .emit('friend:accepted', { id: requestId })
+            syncMutualPresence(request.senderId, request.receiverId)
+        } else if (status === 'BLOCKED') {
+            getIO().to(`user:${otherId}`).emit('friend:removed', { id: requestId })
         }
 
         res.json(updated)
