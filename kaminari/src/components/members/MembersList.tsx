@@ -279,13 +279,13 @@ const MembersList = () => {
                     onClose={() => setSelectedId(null)}
                 />
             )}
-            <div className="w-44 flex flex-col overflow-y-auto no-scrollbar border-l border-line p-2">
-                <p className="text-xs text-fg-muted uppercase font-semibold px-2 mb-2">Online — {online.length}</p>
+            <div className="w-56 bg-base/40 flex flex-col overflow-y-auto border-l border-line p-3 shrink-0">
+                <p className="text-[11px] text-fg-muted uppercase tracking-wider font-semibold px-2 mb-1.5">Online — {online.length}</p>
                 {online.map((m) => (
                     <MemberRow key={m.id} member={m} label={labelOf(m)} online onClick={() => setSelectedId(m.user.id)} />
                 ))}
 
-                <p className="text-xs text-fg-muted uppercase font-semibold px-2 mt-4 mb-2">Offline — {offline.length}</p>
+                <p className="text-[11px] text-fg-muted uppercase tracking-wider font-semibold px-2 mt-4 mb-1.5">Offline — {offline.length}</p>
                 {offline.map((m) => (
                     <MemberRow key={m.id} member={m} label={labelOf(m)} online={false} onClick={() => setSelectedId(m.user.id)} />
                 ))}

@@ -328,16 +328,17 @@ export default function App() {
         setTimeout(() => setCopied(false), 1800);
     };
 
-    const badgeClass = (ok: boolean) =>
-        `text-xs px-2.5 py-1 rounded-full border font-medium ${
-            ok
-                ? "bg-online/10 border-online/40 text-online"
-                : "bg-field border-line text-fg-muted"
-        }`;
+    const statusDot = (ok: boolean, label: string, detail?: string | null) => (
+        <div className="flex items-center gap-2 text-xs text-fg-2">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${ok ? "bg-online" : "bg-fg-muted/50"}`} />
+            <span className="font-medium text-fg">{label}</span>
+            {detail && <span className="text-fg-muted font-mono text-[11px]">{detail}</span>}
+        </div>
+    );
 
     const navBtn = (active: boolean) =>
-        `px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
-            active ? "bg-brand text-white" : "text-fg-2 hover:bg-hover hover:text-fg"
+        `px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition ${
+            active ? "bg-raised border border-line text-fg" : "text-fg-2 hover:bg-hover hover:text-fg border border-transparent"
         }`;
 
     const renderHostMachineFields = () => (
@@ -515,23 +516,23 @@ export default function App() {
                                 <div className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-4">
                                     <div className="flex items-center justify-between gap-4">
                                         <div>
-                                            <div className="flex items-center gap-2">
-                                                <p className="text-base font-semibold text-fg">
+                                            <div className="flex items-center gap-2.5">
+                                                <p className="text-base font-semibold tracking-tight text-fg">
                                                     {status.running
                                                         ? status.tunnelUrl
-                                                            ? "Server Live — Share Join Link"
+                                                            ? "Server Live"
                                                             : "Starting Server & Tunnel..."
                                                         : hasSavedConfig
-                                                            ? "Ready to Host Tonight"
+                                                            ? "Ready to Host"
                                                             : "Configuration Required"}
                                                 </p>
                                                 {isLockedMode && (
-                                                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-online/10 border border-online/30 text-online font-medium">
-                                                        <Lock size={10} /> Shared DB Locked
+                                                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-field border border-line text-fg-2 font-medium">
+                                                        <Lock size={10} className="text-online" /> Locked DB
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-xs text-fg-2 mt-0.5">
+                                            <p className="text-xs text-fg-muted mt-0.5">
                                                 {config.voiceMode === "local"
                                                     ? "Voice: Local livekit-server + /livekit proxy (UPnP)"
                                                     : "Voice: LiveKit Cloud fallback"}
@@ -542,77 +543,67 @@ export default function App() {
                                             type="button"
                                             disabled={busy || (!hasSavedConfig && !status.running)}
                                             onClick={() => void handleStartStop()}
-                                            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white transition cursor-pointer disabled:opacity-50 ${
+                                            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs text-white transition cursor-pointer disabled:opacity-50 ${
                                                 status.running
                                                     ? "bg-danger hover:opacity-90"
                                                     : "bg-brand hover:bg-brand-hover"
                                             }`}
                                         >
-                                            {status.running ? <Square size={15} /> : <Play size={15} />}
+                                            {status.running ? <Square size={14} /> : <Play size={14} />}
                                             {busy ? "Working..." : status.running ? "Stop Server" : "Start Server"}
                                         </button>
                                     </div>
 
                                     {status.tunnelUrl && (
-                                        <div className="flex items-center gap-2 bg-field border border-line rounded-xl p-2.5 select-text">
-                                            <span className="text-xs text-fg-muted px-1 shrink-0">Join Link:</span>
-                                            <code className="flex-1 text-sm text-fg font-mono truncate">{status.tunnelUrl}</code>
+                                        <div className="flex items-center gap-2 bg-field border border-line rounded-lg px-3 py-2 select-text">
+                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted shrink-0">Join Link</span>
+                                            <code className="flex-1 text-xs text-fg font-mono truncate">{status.tunnelUrl}</code>
                                             <button
                                                 type="button"
                                                 onClick={() => void copyLink()}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer shrink-0"
+                                                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer shrink-0"
                                             >
-                                                {copied ? <Check size={14} /> : <Copy size={14} />}
-                                                {copied ? "Copied" : "Copy Link"}
+                                                {copied ? <Check size={13} /> : <Copy size={13} />}
+                                                {copied ? "Copied" : "Copy"}
                                             </button>
                                         </div>
                                     )}
 
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className={badgeClass(status.expressUp)}>
-                                            API {status.expressUp ? `(${status.localUrl})` : "Offline"}
-                                        </span>
-                                        <span className={badgeClass(status.livekitUp || (status.running && config.voiceMode === "cloud"))}>
-                                            Voice {config.voiceMode === "cloud" ? (status.running ? "Cloud Active" : "Cloud Ready") : status.livekitUp ? "Local Active" : "Offline"}
-                                        </span>
-                                        <span className={badgeClass(Boolean(status.tunnelUrl))}>
-                                            Tunnel {status.tunnelUrl ? "Connected" : status.running ? "Connecting..." : "Offline"}
-                                        </span>
+                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-line/70">
+                                        {statusDot(status.expressUp, "API", status.expressUp ? status.localUrl : "offline")}
+                                        {statusDot(
+                                            status.livekitUp || (status.running && config.voiceMode === "cloud"),
+                                            "Voice",
+                                            config.voiceMode === "cloud" ? (status.running ? "cloud" : "standby") : status.livekitUp ? "local" : "offline"
+                                        )}
+                                        {statusDot(Boolean(status.tunnelUrl), "Tunnel", status.tunnelUrl ? "connected" : status.running ? "connecting" : "offline")}
                                         {status.upnp && (
                                             <span
-                                                className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
+                                                className={`text-[11px] font-mono ml-auto ${
                                                     status.upnp.cgnatWarning
-                                                        ? "bg-danger/10 border-danger/40 text-danger"
+                                                        ? "text-danger"
                                                         : status.upnp.mapped
-                                                            ? "bg-online/10 border-online/40 text-online"
-                                                            : "bg-field border-line text-fg-2"
+                                                            ? "text-online"
+                                                            : "text-fg-muted"
                                                 }`}
                                                 title={status.upnp.message}
                                             >
                                                 {status.upnp.cgnatWarning
-                                                    ? "CGNAT Warning (Use Cloud Voice Fallback if needed)"
+                                                    ? "CGNAT detected (use Cloud fallback if voice fails)"
                                                     : status.upnp.mapped
-                                                        ? `UPnP Mapped (${status.upnp.externalIp ?? "OK"})`
-                                                        : "Manual Port Forward (7881/TCP, 7882/UDP)"}
+                                                        ? `UPnP mapped (${status.upnp.externalIp ?? "ok"})`
+                                                        : "Manual forward: 7881/TCP, 7882/UDP"}
                                             </span>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="bg-surface border border-line rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className={badgeClass(Boolean(env?.nodeAvailable))}>
-                                            Node.js {env?.nodeAvailable ? "OK" : "Missing"}
-                                        </span>
-                                        <span className={badgeClass(Boolean(env?.serverDir))}>
-                                            Server {env?.serverDir ? (env.serverBuilt ? "Built" : "Source") : "Not Found"}
-                                        </span>
-                                        <span className={badgeClass(Boolean(env?.cloudflaredPath))}>
-                                            cloudflared {env?.cloudflaredPath ? "Ready" : "Missing"}
-                                        </span>
-                                        <span className={badgeClass(Boolean(env?.livekitPath))}>
-                                            livekit-server {env?.livekitPath ? "Ready" : "Missing"}
-                                        </span>
+                                <div className="bg-surface border border-line rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                                        {statusDot(Boolean(env?.nodeAvailable), "Node.js")}
+                                        {statusDot(Boolean(env?.serverDir), "Backend", env?.serverDir ? (env.serverBuilt ? "built" : "source") : "missing")}
+                                        {statusDot(Boolean(env?.cloudflaredPath), "cloudflared")}
+                                        {statusDot(Boolean(env?.livekitPath), "livekit-server")}
                                     </div>
 
                                     <div className="flex items-center gap-2">
@@ -621,7 +612,7 @@ export default function App() {
                                                 type="button"
                                                 disabled={Boolean(installingTool)}
                                                 onClick={() => void handleInstall("cloudflared")}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs cursor-pointer disabled:opacity-50"
+                                                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                                             >
                                                 <Download size={13} />
                                                 {installingTool === "cloudflared" ? "Installing..." : "Install cloudflared"}
@@ -632,7 +623,7 @@ export default function App() {
                                                 type="button"
                                                 disabled={Boolean(installingTool)}
                                                 onClick={() => void handleInstall("livekit")}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs cursor-pointer disabled:opacity-50"
+                                                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                                             >
                                                 <Download size={13} />
                                                 {installingTool === "livekit" ? "Installing..." : "Install livekit-server"}
@@ -642,16 +633,16 @@ export default function App() {
                                             type="button"
                                             onClick={() => void refreshEnv(config.serverDir)}
                                             title="Re-check binaries"
-                                            className="p-1.5 rounded-lg bg-field border border-line text-fg-2 hover:text-fg cursor-pointer"
+                                            className="p-1.5 rounded-md bg-field border border-line text-fg-2 hover:text-fg cursor-pointer"
                                         >
-                                            <RefreshCw size={14} />
+                                            <RefreshCw size={13} />
                                         </button>
                                     </div>
                                 </div>
 
-                                <div className="flex-1 min-h-[180px] bg-base border border-line rounded-xl p-3 flex flex-col">
-                                    <p className="text-[11px] uppercase font-semibold text-fg-muted mb-2">Live Logs</p>
-                                    <div className="flex-1 overflow-y-auto font-mono text-xs text-fg-2 space-y-1 select-text">
+                                <div className="flex-1 min-h-[180px] bg-field border border-line rounded-xl p-3.5 flex flex-col">
+                                    <p className="text-[11px] uppercase tracking-wider font-semibold text-fg-muted mb-2">Live Logs</p>
+                                    <div className="flex-1 overflow-y-auto font-mono text-xs tabular-nums text-fg-2 space-y-1 select-text">
                                         {status.logs.length === 0 ? (
                                             <p className="text-fg-muted">No logs yet. Click Start Server to launch.</p>
                                         ) : (
@@ -677,27 +668,16 @@ export default function App() {
                                             Neon Postgres URL, JWT signing key, and media storage are locked in this build so only the host machine changes.
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <button
-                                            type="button"
-                                            disabled={migrating}
-                                            onClick={() => void handleMigrate()}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-field border border-line hover:bg-hover text-fg text-xs cursor-pointer disabled:opacity-50"
-                                        >
-                                            <Database size={13} />
-                                            {migrating ? "Syncing..." : "Sync DB Schema"}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            disabled={status.running}
-                                            onClick={() => void handleLockReset()}
-                                            title={status.running ? "Stop server before locking" : "Clear unlocked local cache"}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-field border border-line hover:bg-hover text-fg-2 hover:text-danger text-xs cursor-pointer disabled:opacity-50"
-                                        >
-                                            <Lock size={13} />
-                                            Lock
-                                        </button>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={status.running}
+                                        onClick={() => void handleLockReset()}
+                                        title={status.running ? "Stop server before locking" : "Clear unlocked local cache"}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-field border border-line hover:bg-hover text-fg-2 hover:text-danger text-xs cursor-pointer shrink-0 disabled:opacity-50"
+                                    >
+                                        <Lock size={13} />
+                                        Lock
+                                    </button>
                                 </div>
 
                                 <form onSubmit={handleSaveConfig} className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-4">

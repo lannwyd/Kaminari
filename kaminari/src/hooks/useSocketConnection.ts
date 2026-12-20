@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import axios from "axios"
 import { socket } from "../lib/socket"
-import { onServerUrlChange } from "../lib/api"
+import { getServerUrl, onServerUrlChange } from "../lib/api"
 import { usePresence } from "../store/usePresence"
 import { useDms, type DirectMessage } from "../store/useDms"
 import { useAuth } from "../store/useAuth"
@@ -12,36 +13,109 @@ import { useConnection } from "../store/useConnection"
 import { useUnread } from "../store/useUnread"
 import { notifyIfBackground } from "../lib/notifications"
 import { resetAllStores } from "../lib/resetStores"
+import { applyUserUpdate } from "../lib/syncUser"
+
+const HEALTH_TIMEOUT_MS = 3500
+const DISCONNECT_GRACE_MS = 2500
+const RETRY_INTERVAL_MS = 5000
 
 export const useSocketConnection = () => {
     const [hostVersion, setHostVersion] = useState(0)
+    const probeNonce = useConnection((s) => s.probeNonce)
+    const needsResyncRef = useRef(false)
+    const prevHostRef = useRef<string | null>(null)
 
     useEffect(() => {
-        return onServerUrlChange(() => setHostVersion((v) => v + 1))
+        return onServerUrlChange(() => {
+            needsResyncRef.current = true
+            setHostVersion((v) => v + 1)
+        })
     }, [])
 
     useEffect(() => {
-        useAuth.getState().verifySession()
-    }, [hostVersion])
-
-    useEffect(() => {
+        const activeHost = getServerUrl()
+        const { setConnecting, setConnected, setOffline, setChecking, bumpSync } = useConnection.getState()
         const { setOnline, markOnline, markOffline, clear } = usePresence.getState()
-        const { setConnected, setDisconnected } = useConnection.getState()
 
-        setDisconnected(true, "")
+        if (prevHostRef.current !== null && prevHostRef.current !== activeHost) {
+            needsResyncRef.current = true
+        }
+        prevHostRef.current = activeHost
+
+        setConnecting(activeHost)
+
+        let disposed = false
+        let graceTimer: ReturnType<typeof setTimeout> | null = null
+        let pollTimer: ReturnType<typeof setInterval> | null = null
+
+        const clearGrace = () => {
+            if (graceTimer) {
+                clearTimeout(graceTimer)
+                graceTimer = null
+            }
+        }
+
+        const probeHost = async () => {
+            if (disposed) return
+            setChecking(true)
+            try {
+                const res = await axios.get(`${activeHost}/health`, { timeout: HEALTH_TIMEOUT_MS })
+                if (disposed) return
+                if (res.data?.ok) {
+                    if (!socket.connected) {
+                        socket.connect()
+                    }
+                    setChecking(false)
+                } else {
+                    needsResyncRef.current = true
+                    if (socket.active) socket.disconnect()
+                    setOffline("Host reported unhealthy")
+                }
+            } catch {
+                if (disposed) return
+                needsResyncRef.current = true
+                if (socket.active) socket.disconnect()
+                setOffline("No host server is responding")
+            }
+        }
+
+        const scheduleOfflineGrace = (message: string) => {
+            needsResyncRef.current = true
+            if (graceTimer || useConnection.getState().phase === "offline") return
+            graceTimer = setTimeout(() => {
+                graceTimer = null
+                if (!disposed && !socket.connected) {
+                    if (socket.active) socket.disconnect()
+                    setOffline(message)
+                }
+            }, DISCONNECT_GRACE_MS)
+        }
 
         const onConnect = () => {
-            setConnected()
+            clearGrace()
+            setConnected(activeHost)
+            void useAuth.getState().verifySession()
             void useUnread.getState().load()
+            if (needsResyncRef.current) {
+                needsResyncRef.current = false
+                bumpSync()
+            }
         }
+
         const onError = (err: Error) => {
             console.error("socket:", err.message)
-            setDisconnected(true, err.message || "Connection error")
+            needsResyncRef.current = true
+            if (useConnection.getState().phase === "connecting") {
+                setOffline("No host server is responding")
+            } else {
+                scheduleOfflineGrace(err.message || "Lost connection to host")
+            }
         }
+
         const onDisconnect = (reason: string) => {
             clear()
             if (reason === "io client disconnect") return
-            setDisconnected(true, "Disconnected from host")
+            scheduleOfflineGrace("Disconnected from host")
         }
 
         const onDm = (m: DirectMessage) => {
@@ -106,6 +180,8 @@ export const useSocketConnection = () => {
             useVoicePresence.getState().setChannelUsers(d.channelId, d.userIds)
 
         const reloadFriends = () => { void useFriends.getState().load() }
+        const onUserUpdated = (u: { id: string; username: string; avatar?: string | null }) =>
+            applyUserUpdate(u)
 
         socket.on("connect", onConnect)
         socket.on("connect_error", onError)
@@ -124,13 +200,24 @@ export const useSocketConnection = () => {
         socket.on("friend:accepted", reloadFriends)
         socket.on("friend:removed", reloadFriends)
         socket.on("voice:state", onVoiceState)
+        socket.on("user:updated", onUserUpdated)
 
         const unsubscribeAuth = useAuth.subscribe((state, prev) => {
             if (prev.token && !state.token) resetAllStores()
         })
-        socket.connect()
+
+        void probeHost()
+
+        pollTimer = setInterval(() => {
+            if (useConnection.getState().phase === "offline") {
+                void probeHost()
+            }
+        }, RETRY_INTERVAL_MS)
 
         return () => {
+            disposed = true
+            clearGrace()
+            if (pollTimer) clearInterval(pollTimer)
             socket.off("connect", onConnect)
             socket.off("connect_error", onError)
             socket.off("presence:list", setOnline)
@@ -148,9 +235,36 @@ export const useSocketConnection = () => {
             socket.off("friend:accepted", reloadFriends)
             socket.off("friend:removed", reloadFriends)
             socket.off("voice:state", onVoiceState)
+            socket.off("user:updated", onUserUpdated)
             socket.disconnect()
             unsubscribeAuth()
             clear()
         }
     }, [hostVersion])
+
+    // Manual Retry trigger from HostWaitScreen
+    useEffect(() => {
+        if (probeNonce === 0) return
+        const activeHost = getServerUrl()
+        const { setConnected, setOffline, setChecking, bumpSync } = useConnection.getState()
+        setChecking(true)
+        axios
+            .get(`${activeHost}/health`, { timeout: HEALTH_TIMEOUT_MS })
+            .then((res) => {
+                if (res.data?.ok) {
+                    if (!socket.connected) {
+                        socket.connect()
+                    } else {
+                        setConnected(activeHost)
+                        bumpSync()
+                    }
+                    setChecking(false)
+                } else {
+                    setOffline("Host reported unhealthy")
+                }
+            })
+            .catch(() => {
+                setOffline("No host server is responding")
+            })
+    }, [probeNonce])
 }

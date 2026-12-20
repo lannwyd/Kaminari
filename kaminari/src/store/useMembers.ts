@@ -15,6 +15,7 @@ interface MembersState {
     setRole: (serverId: string, userId: string, role: "ADMIN" | "MEMBER") => Promise<void>
     addMember: (serverId: string, member: Member) => void
     patchRole: (serverId: string, userId: string, role: "ADMIN" | "MEMBER") => void
+    patchUser: (user: { id: string; username: string; avatar?: string | null }) => void
     removeMember: (serverId: string, userId: string) => void
     reset: () => void
 }
@@ -24,7 +25,8 @@ export const useMembers = create<MembersState>((set, get) => ({
     members: [],
 
     load: async (serverId) => {
-        set({ serverId, members: [] })
+        const sameServer = get().serverId === serverId
+        set(sameServer ? { serverId } : { serverId, members: [] })
         try {
             const res = await api.get(`/servers/${serverId}/members`)
             if (get().serverId === serverId) set({ members: res.data })
@@ -55,6 +57,15 @@ export const useMembers = create<MembersState>((set, get) => ({
             members: s.members.map((m) => (m.user.id === userId ? { ...m, role } : m))
         }))
     },
+
+    patchUser: (user) =>
+        set((s) => ({
+            members: s.members.map((m) =>
+                m.user.id === user.id
+                    ? { ...m, user: { ...m.user, username: user.username, ...(user.avatar !== undefined ? { avatar: user.avatar } : {}) } }
+                    : m
+            ),
+        })),
 
     removeMember: (serverId, userId) => {
         if (get().serverId !== serverId) return

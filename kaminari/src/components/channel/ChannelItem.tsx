@@ -220,12 +220,12 @@ const ChannelItem = ({
             )}
 
             <div onContextMenu={handleRightClick} onClick={handleClick}>
-                <div className={`flex flex-row gap-2.5 items-center rounded-lg p-1 cursor-pointer ${active ? "bg-brand-soft" : "hover:bg-hover"}`}>
+                <div className={`flex flex-row gap-2 items-center rounded-md px-2 py-1.5 cursor-pointer transition ${active ? "bg-brand-soft text-fg" : "text-fg-2 hover:bg-hover hover:text-fg"}`}>
                     {type === "text"
-                        ? <ScrollText size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
-                        : <Volume2 size={20} className={active ? "text-brand-text shrink-0" : "text-fg-2 shrink-0"} />
+                        ? <ScrollText size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
+                        : <Volume2 size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
                     }
-                    <p className={`text-sm truncate flex-1 ${unreadCount > 0 && !active ? "text-fg font-semibold" : "text-fg"}`}>{name}</p>
+                    <p className={`text-[13px] truncate flex-1 ${active ? "font-semibold text-fg" : unreadCount > 0 ? "text-fg font-semibold" : "font-medium"}`}>{name}</p>
                     {unreadCount > 0 && !active && (
                         <span className="bg-danger text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none shrink-0">
                             {unreadCount > 99 ? "99+" : unreadCount}

@@ -15,47 +15,46 @@ export const TopFriendsSection = () => {
     }
 
     const tabClass = (active: boolean) =>
-        `h-9 rounded-lg px-2.5 text-sm hover:bg-hover hover:text-fg hover:cursor-pointer transition ${active ? "bg-brand-soft text-fg" : "text-fg-2"}`
+        `h-7 rounded-md px-2.5 text-xs font-medium hover:bg-hover hover:text-fg hover:cursor-pointer transition ${
+            active ? "bg-raised text-fg border border-line" : "text-fg-2 border border-transparent"
+        }`
 
     return (
-        <div className="flex flex-row p-1 items-center justify-between border-b-2 border-line shrink-0">
-            <div className="w-full gap-1.5 flex flex-row justify-between items-center p-1.5">
-                <div className="flex flex-row gap-1.5 items-center flex-wrap">
-                    <div className="flex items-center gap-2 flex-row text-fg mr-1">
-                        <UsersRound className="h-7" />
-                        <p className="text-sm font-semibold">Friends</p>
-                        <div className="w-1 h-1 bg-fg-muted rounded-[50%]"></div>
-                    </div>
-
-                    <button onClick={() => goTo("all")} className={tabClass(view === "friends" && tab === "all")}>
-                        All
-                    </button>
-
-                    <button onClick={() => goTo("pending")} className={tabClass(view === "friends" && tab === "pending")}>
-                        Pending
-                        {pendingCount > 0 && (
-                            <span className="ml-1.5 bg-danger text-white text-[11px] rounded-full px-1.5 py-0.5">
-                                {pendingCount}
-                            </span>
-                        )}
-                    </button>
-
-                    <button onClick={() => goTo("outgoing")} className={tabClass(view === "friends" && tab === "outgoing")}>
-                        Sent
-                    </button>
-
-                    <button onClick={() => goTo("blocked")} className={tabClass(view === "friends" && tab === "blocked")}>
-                        Blocked
-                    </button>
+        <div className="h-12 border-b border-line px-4 flex flex-row items-center justify-between gap-3 shrink-0">
+            <div className="flex flex-row items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
+                <div className="flex items-center gap-2 text-fg pr-2 mr-1 border-r border-line shrink-0">
+                    <UsersRound size={16} className="text-fg-2" />
+                    <p className="text-sm font-semibold tracking-tight">Friends</p>
                 </div>
 
-                <button
-                    onClick={() => setView("request")}
-                    className="h-9 hover:bg-brand-hover hover:cursor-pointer text-white bg-brand rounded-lg px-3 text-sm transition shrink-0"
-                >
-                    Add Friend
+                <button onClick={() => goTo("all")} className={tabClass(view === "friends" && tab === "all")}>
+                    All
+                </button>
+
+                <button onClick={() => goTo("pending")} className={tabClass(view === "friends" && tab === "pending")}>
+                    Pending
+                    {pendingCount > 0 && (
+                        <span className="ml-1.5 bg-danger text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
+                            {pendingCount}
+                        </span>
+                    )}
+                </button>
+
+                <button onClick={() => goTo("outgoing")} className={tabClass(view === "friends" && tab === "outgoing")}>
+                    Sent
+                </button>
+
+                <button onClick={() => goTo("blocked")} className={tabClass(view === "friends" && tab === "blocked")}>
+                    Blocked
                 </button>
             </div>
+
+            <button
+                onClick={() => setView("request")}
+                className="h-7 hover:bg-brand-hover hover:cursor-pointer text-white bg-brand rounded-md px-3 text-xs font-semibold transition shrink-0"
+            >
+                Add Friend
+            </button>
         </div>
     )
 }

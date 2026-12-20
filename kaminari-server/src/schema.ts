@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { pgTable, text, timestamp, pgEnum, unique, uniqueIndex, integer } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, pgEnum, unique, uniqueIndex, index, integer } from 'drizzle-orm/pg-core'
 
 export const roleEnum = pgEnum('role', ['ADMIN', 'MEMBER'])
 export const channelTypeEnum = pgEnum('channel_type', ['TEXT', 'VOICE'])
@@ -56,14 +56,17 @@ export const messages = pgTable('messages', {
     replyToId: text('reply_to_id'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
-})
+}, (t) => [index('messages_channel_created_idx').on(t.channelId, t.createdAt)])
 
 export const messageReactions = pgTable('message_reactions', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     messageId: text('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     emoji: text('emoji').notNull()
-}, (t) => [unique().on(t.messageId, t.userId, t.emoji)])
+}, (t) => [
+    unique().on(t.messageId, t.userId, t.emoji),
+    index('message_reactions_message_idx').on(t.messageId),
+])
 
 export const directMessages = pgTable('direct_messages', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -73,7 +76,10 @@ export const directMessages = pgTable('direct_messages', {
     replyToId: text('reply_to_id'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
-})
+}, (t) => [
+    index('dm_sender_receiver_created_idx').on(t.senderId, t.receiverId, t.createdAt),
+    index('dm_receiver_sender_created_idx').on(t.receiverId, t.senderId, t.createdAt),
+])
 
 export const attachments = pgTable('attachments', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -84,7 +90,10 @@ export const attachments = pgTable('attachments', {
     messageId: text('message_id').references(() => messages.id, { onDelete: 'cascade' }),
     dmId: text('dm_id').references(() => directMessages.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at').defaultNow()
-})
+}, (t) => [
+    index('attachments_message_idx').on(t.messageId),
+    index('attachments_dm_idx').on(t.dmId),
+])
 
 export const readStates = pgTable('read_states', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),

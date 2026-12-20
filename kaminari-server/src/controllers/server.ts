@@ -64,7 +64,13 @@ export const createServer = async (req: AuthRequest, res: Response) => {
         joinServerRoom(userId, server.id)
 
         res.status(201).json(server)
-    } catch {
+    } catch (err) {
+        const code = (err as any)?.cause?.code ?? (err as any)?.code
+        if (code === '23503') {
+            res.status(401).json({ message: 'Session expired or account not found — please sign in again' })
+            return
+        }
+        console.error('Create server error:', err instanceof Error ? err.message : 'Unknown error')
         res.status(500).json({ message: 'Failed to create server' })
     }
 }

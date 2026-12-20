@@ -36,18 +36,40 @@ interface RawMessageRow {
 async function hydrateChannelMessages(rows: RawMessageRow[]) {
     if (rows.length === 0) return []
     const ids = rows.map((r) => r.id)
+    const replyIds = [...new Set(rows.map((r) => r.replyToId).filter((x): x is string => Boolean(x)))]
 
-    const attRows = await db
-        .select({
-            id: attachments.id,
-            url: attachments.url,
-            filename: attachments.filename,
-            mimeType: attachments.mimeType,
-            size: attachments.size,
-            messageId: attachments.messageId,
-        })
-        .from(attachments)
-        .where(inArray(attachments.messageId, ids))
+    const [attRows, reactRows, replyRows] = await Promise.all([
+        db
+            .select({
+                id: attachments.id,
+                url: attachments.url,
+                filename: attachments.filename,
+                mimeType: attachments.mimeType,
+                size: attachments.size,
+                messageId: attachments.messageId,
+            })
+            .from(attachments)
+            .where(inArray(attachments.messageId, ids)),
+        db
+            .select({
+                messageId: messageReactions.messageId,
+                userId: messageReactions.userId,
+                emoji: messageReactions.emoji,
+            })
+            .from(messageReactions)
+            .where(inArray(messageReactions.messageId, ids)),
+        replyIds.length > 0
+            ? db
+                  .select({
+                      id: messages.id,
+                      content: messages.content,
+                      username: users.username,
+                  })
+                  .from(messages)
+                  .innerJoin(users, eq(messages.userId, users.id))
+                  .where(inArray(messages.id, replyIds))
+            : Promise.resolve([]),
+    ])
 
     const attByMsg = new Map<string, Omit<(typeof attRows)[number], 'messageId'>[]>()
     for (const a of attRows) {
@@ -56,15 +78,6 @@ async function hydrateChannelMessages(rows: RawMessageRow[]) {
         list.push({ id: a.id, url: a.url, filename: a.filename, mimeType: a.mimeType, size: a.size })
         attByMsg.set(a.messageId, list)
     }
-
-    const reactRows = await db
-        .select({
-            messageId: messageReactions.messageId,
-            userId: messageReactions.userId,
-            emoji: messageReactions.emoji,
-        })
-        .from(messageReactions)
-        .where(inArray(messageReactions.messageId, ids))
 
     const reactByMsg = new Map<string, Map<string, Set<string>>>()
     for (const r of reactRows) {
@@ -81,22 +94,9 @@ async function hydrateChannelMessages(rows: RawMessageRow[]) {
         usersSet.add(r.userId)
     }
 
-    const replyIds = [...new Set(rows.map((r) => r.replyToId).filter((x): x is string => Boolean(x)))]
     const replyMap = new Map<string, { id: string; content: string; username: string }>()
-    if (replyIds.length > 0) {
-        const replyRows = await db
-            .select({
-                id: messages.id,
-                content: messages.content,
-                username: users.username,
-            })
-            .from(messages)
-            .innerJoin(users, eq(messages.userId, users.id))
-            .where(inArray(messages.id, replyIds))
-
-        for (const rep of replyRows) {
-            replyMap.set(rep.id, rep)
-        }
+    for (const rep of replyRows) {
+        replyMap.set(rep.id, rep)
     }
 
     return rows.map((row) => {
@@ -130,53 +130,58 @@ export const getChannelMessages = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-        const [channel] = await db
-            .select()
-            .from(channels)
-            .where(eq(channels.id, channelId))
-
-        if (!channel) {
-            res.status(404).json({ message: 'Channel not found' })
-            return
-        }
-
-        if (channel.type !== 'TEXT') {
-            res.status(400).json({ message: 'Not a text channel' })
-            return
-        }
-
-        const membership = await db
-            .select()
-            .from(serverMembers)
-            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
-
-        if (membership.length === 0) {
-            res.status(403).json({ message: 'You are not a member of this server' })
-            return
-        }
-
         const cond = beforeDate
             ? and(eq(messages.channelId, channelId), lt(messages.createdAt, beforeDate))
             : eq(messages.channelId, channelId)
 
-        const rawRows = await db
-            .select({
-                id: messages.id,
-                content: messages.content,
-                createdAt: messages.createdAt,
-                updatedAt: messages.updatedAt,
-                replyToId: messages.replyToId,
-                user: {
-                    id: users.id,
-                    username: users.username,
-                    avatar: users.avatar
-                }
-            })
-            .from(messages)
-            .innerJoin(users, eq(messages.userId, users.id))
-            .where(cond)
-            .orderBy(desc(messages.createdAt))
-            .limit(PAGE_SIZE + 1)
+        const [accessRows, rawRows] = await Promise.all([
+            db
+                .select({
+                    channelId: channels.id,
+                    channelType: channels.type,
+                    memberId: serverMembers.id,
+                })
+                .from(channels)
+                .leftJoin(
+                    serverMembers,
+                    and(eq(serverMembers.serverId, channels.serverId), eq(serverMembers.userId, userId))
+                )
+                .where(eq(channels.id, channelId)),
+            db
+                .select({
+                    id: messages.id,
+                    content: messages.content,
+                    createdAt: messages.createdAt,
+                    updatedAt: messages.updatedAt,
+                    replyToId: messages.replyToId,
+                    user: {
+                        id: users.id,
+                        username: users.username,
+                        avatar: users.avatar
+                    }
+                })
+                .from(messages)
+                .innerJoin(users, eq(messages.userId, users.id))
+                .where(cond)
+                .orderBy(desc(messages.createdAt))
+                .limit(PAGE_SIZE + 1),
+        ])
+
+        const access = accessRows[0]
+        if (!access) {
+            res.status(404).json({ message: 'Channel not found' })
+            return
+        }
+
+        if (access.channelType !== 'TEXT') {
+            res.status(400).json({ message: 'Not a text channel' })
+            return
+        }
+
+        if (!access.memberId) {
+            res.status(403).json({ message: 'You are not a member of this server' })
+            return
+        }
 
         const hasMore = rawRows.length > PAGE_SIZE
         const slice = hasMore ? rawRows.slice(0, PAGE_SIZE) : rawRows
@@ -220,90 +225,111 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-        const [channel] = await db
-            .select()
-            .from(channels)
-            .where(eq(channels.id, channelId))
+        const [accessRows, userRows, replyRows] = await Promise.all([
+            db
+                .select({
+                    channelId: channels.id,
+                    channelType: channels.type,
+                    serverId: channels.serverId,
+                    memberId: serverMembers.id,
+                })
+                .from(channels)
+                .leftJoin(
+                    serverMembers,
+                    and(eq(serverMembers.serverId, channels.serverId), eq(serverMembers.userId, userId))
+                )
+                .where(eq(channels.id, channelId)),
+            db
+                .select({ id: users.id, username: users.username, avatar: users.avatar })
+                .from(users)
+                .where(eq(users.id, userId)),
+            replyToId
+                ? db
+                      .select({
+                          id: messages.id,
+                          content: messages.content,
+                          username: users.username,
+                      })
+                      .from(messages)
+                      .innerJoin(users, eq(messages.userId, users.id))
+                      .where(and(eq(messages.id, replyToId), eq(messages.channelId, channelId)))
+                : Promise.resolve([]),
+        ])
 
-        if (!channel) {
+        const access = accessRows[0]
+        if (!access) {
             res.status(404).json({ message: 'Channel not found' })
             return
         }
 
-        if (channel.type !== 'TEXT') {
+        if (access.channelType !== 'TEXT') {
             res.status(400).json({ message: 'Not a text channel' })
             return
         }
 
-        const membership = await db
-            .select()
-            .from(serverMembers)
-            .where(and(eq(serverMembers.serverId, channel.serverId), eq(serverMembers.userId, userId)))
-
-        if (membership.length === 0) {
+        if (!access.memberId) {
             res.status(403).json({ message: 'You are not a member of this server' })
             return
         }
 
-        let validReplyId: string | null = null
-        if (replyToId) {
-            const [targetMsg] = await db
-                .select({ id: messages.id })
-                .from(messages)
-                .where(and(eq(messages.id, replyToId), eq(messages.channelId, channelId)))
-            if (targetMsg) validReplyId = targetMsg.id
-        }
+        const userRecord = userRows[0]
+        if (!userRecord) throw new Error('User not found')
 
-        const newMessage = await db.transaction(async (tx) => {
-            const [created] = await tx
+        const replyTarget = replyRows[0] ?? null
+
+        const { created, savedAttachments } = await db.transaction(async (tx) => {
+            const [inserted] = await tx
                 .insert(messages)
                 .values({
                     content: cleanContent,
                     userId,
                     channelId,
-                    replyToId: validReplyId,
+                    replyToId: replyTarget?.id ?? null,
                 })
                 .returning()
 
-            if (!created) throw new Error('Insert failed')
+            if (!inserted) throw new Error('Insert failed')
 
-            if (validAttachments.length > 0) {
-                await tx.insert(attachments).values(
-                    validAttachments.map((a) => ({
-                        url: a.url.trim(),
-                        filename: (a.filename || 'image').slice(0, 120),
-                        mimeType: (a.mimeType || 'image/png').slice(0, 64),
-                        size: Number(a.size) || 0,
-                        messageId: created.id,
-                    }))
-                )
-            }
+            const insertedAtts =
+                validAttachments.length > 0
+                    ? await tx
+                          .insert(attachments)
+                          .values(
+                              validAttachments.map((a) => ({
+                                  url: a.url.trim(),
+                                  filename: (a.filename || 'image').slice(0, 120),
+                                  mimeType: (a.mimeType || 'image/png').slice(0, 64),
+                                  size: Number(a.size) || 0,
+                                  messageId: inserted.id,
+                              }))
+                          )
+                          .returning({
+                              id: attachments.id,
+                              url: attachments.url,
+                              filename: attachments.filename,
+                              mimeType: attachments.mimeType,
+                              size: attachments.size,
+                          })
+                    : []
 
-            return created
+            return { created: inserted, savedAttachments: insertedAtts }
         })
 
-        const [userRecord] = await db
-            .select({ id: users.id, username: users.username, avatar: users.avatar })
-            .from(users)
-            .where(eq(users.id, userId))
-
-        if (!userRecord) throw new Error('User not found')
-
-        const [hydrated] = await hydrateChannelMessages([
-            {
-                id: newMessage.id,
-                content: newMessage.content,
-                createdAt: newMessage.createdAt,
-                updatedAt: newMessage.updatedAt,
-                replyToId: newMessage.replyToId,
-                user: userRecord,
-            },
-        ])
-
-        const payload = { ...hydrated, channelId }
+        const payload = {
+            id: created.id,
+            content: created.content,
+            createdAt: created.createdAt,
+            updatedAt: created.updatedAt,
+            replyToId: created.replyToId,
+            user: userRecord,
+            attachments: savedAttachments,
+            reactions: [] as ReactionSummary[],
+            replyTo: replyTarget,
+            channelId,
+        }
         getIO().to(`channel:${channelId}`).emit('message:new', payload)
-        getIO().to(`server:${channel.serverId}`).emit('channel:activity', {
-            serverId: channel.serverId,
+        getIO().to(`server:${access.serverId}`).emit('channel:activity', {
+            serverId: access.serverId,
             channelId,
             userId,
         })

@@ -8,6 +8,7 @@ import InviteModal from "../server/InviteModal";
 import ServerMenu from "../server/ServerMenu";
 import { useMembers } from "../../store/useMembers";
 import { useVoicePresence } from "../../store/useVoicePresence";
+import { useConnection } from "../../store/useConnection";
 import { usePermissions } from "../../hooks/usePermissions";
 
 interface ChannelData {
@@ -122,28 +123,40 @@ const ChannelList = () => {
     const { isAdmin } = usePermissions()
     const members = useMembers((s) => s.members)
     const voiceUsersMap = useVoicePresence((s) => s.channels)
+    const syncVersion = useConnection((s) => s.syncVersion)
+    const prevServerIdRef = useRef<string | null>(null)
 
     useEffect(() => {
         if (!selectedServer) return
         const loadAll = () => useMembers.getState().load(selectedServer.id)
         loadAll()
         return onServerUrlChange(loadAll)
-    }, [selectedServer?.id])
+    }, [selectedServer?.id, syncVersion])
 
     useEffect(() => {
-        if (!selectedServer) return
+        if (!selectedServer) {
+            prevServerIdRef.current = null
+            return
+        }
 
+        const serverChanged = prevServerIdRef.current !== selectedServer.id
+        prevServerIdRef.current = selectedServer.id
         let cancelled = false
+
         const fetchChannels = () => {
-            setChannels([])
+            if (serverChanged) setChannels([])
             api.get(`/servers/${selectedServer.id}/channels`)
                 .then((res) => {
                     if (cancelled) return
                     const list: ChannelData[] = res.data.map(toChannel)
                     setChannels(list)
 
-                    const firstText = list.find((c) => c.type === "text")
-                    if (firstText) setSelectedChannel(firstText)
+                    const currentChannel = useStore.getState().selectedChannel
+                    const stillExists = currentChannel && list.some((c) => c.id === currentChannel.id)
+                    if (!stillExists) {
+                        const firstText = list.find((c) => c.type === "text")
+                        if (firstText) setSelectedChannel(firstText)
+                    }
                 })
                 .catch((err) => console.error(err))
         }
@@ -154,7 +167,7 @@ const ChannelList = () => {
             cancelled = true
             unsub()
         }
-    }, [selectedServer?.id])
+    }, [selectedServer?.id, syncVersion])
 
     useEffect(() => {
         if (!selectedServer) return
@@ -270,29 +283,29 @@ const ChannelList = () => {
                     onClose={() => setInviteOpen(false)}
                 />
             )}
-            <div className="w-full flex flex-row justify-between items-center">
+            <div className="h-12 border-b border-line px-3 flex flex-row justify-between items-center shrink-0">
                 <ServerMenu />
                 {isAdmin && (
-                    <div
+                    <button
+                        type="button"
                         onClick={() => setInviteOpen(true)}
                         title="Invite people"
-                        className="p-2.5 flex justify-center items-center hover:bg-hover text-fg-2 hover:text-fg hover:cursor-pointer rounded-xl transition"
+                        className="p-1.5 flex justify-center items-center hover:bg-hover text-fg-2 hover:text-fg hover:cursor-pointer rounded-lg transition shrink-0"
                     >
-                        <UserRoundPlus />
-                    </div>
+                        <UserRoundPlus size={16} />
+                    </button>
                 )}
             </div>
-            <div className="p-px w-[60%] bg-line my-2 self-center"></div>
-            <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
+            <div className="flex flex-col flex-1 overflow-y-auto px-2 py-3 gap-4">
                 <div>
-                    <div className="w-full flex flex-row justify-between p-2">
-                        <p className="text-sm text-fg-2">Text channels</p>
+                    <div className="w-full flex flex-row items-center justify-between px-2 mb-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">Text Channels</p>
                         {isAdmin && (
                             <button
                                 onClick={() => setModal("text")}
-                                className="hover:text-fg hover:cursor-pointer text-fg-2 transition"
+                                className="hover:text-fg hover:cursor-pointer text-fg-muted transition"
                             >
-                                <Plus size={18} />
+                                <Plus size={15} />
                             </button>
                         )}
                     </div>
@@ -311,15 +324,15 @@ const ChannelList = () => {
                         />
                     ))}
                 </div>
-                <div className="mt-4">
-                    <div className="w-full flex flex-row justify-between p-2">
-                        <p className="text-sm text-fg-2">Voice channels</p>
+                <div>
+                    <div className="w-full flex flex-row items-center justify-between px-2 mb-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">Voice Channels</p>
                         {isAdmin && (
                             <button
                                 onClick={() => setModal("voice")}
-                                className="hover:text-fg text-fg-2 transition hover:cursor-pointer"
+                                className="hover:text-fg text-fg-muted transition hover:cursor-pointer"
                             >
-                                <Plus size={18} />
+                                <Plus size={15} />
                             </button>
                         )}
                     </div>

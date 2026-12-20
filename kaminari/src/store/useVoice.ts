@@ -59,6 +59,7 @@ interface VoiceState {
 }
 
 let room: Room | null = null
+let joinSeq = 0
 const audioElsByParticipant = new Map<string, Set<HTMLMediaElement>>()
 let aloneTimer: ReturnType<typeof setTimeout> | null = null
 let mutedBeforeDeafen = false
@@ -136,6 +137,9 @@ export const useVoice = create<VoiceState>((set, get) => ({
     volumes: {},
 
     join: async (channelId) => {
+        if (get().channelId === channelId && (get().connecting || room)) {
+            return true
+        }
         get().leave()
         if (!isBrowserSupported()) {
             const msg = "Voice does not work in this window. Use the Windows app, or open Kaminari in Chrome, Edge or Brave."
@@ -144,10 +148,13 @@ export const useVoice = create<VoiceState>((set, get) => ({
             set({ error: msg, connecting: false, channelId: null })
             return false
         }
+        const seq = ++joinSeq
         set({ connecting: true, error: "", channelId })
 
         try {
             const res = await api.post(`/voice/${channelId}/token`)
+            if (seq !== joinSeq) return false
+
             const next = new Room()
             room = next
 
@@ -243,7 +250,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
             })
 
             await next.connect(res.data.url, res.data.token)
-            if (room !== next) {
+            if (seq !== joinSeq || room !== next) {
                 next.disconnect()
                 return false
             }
@@ -252,6 +259,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
             if (!next.canPlaybackAudio) {
                 await next.startAudio().catch(() => {})
             }
+            if (seq !== joinSeq || room !== next) return false
 
             if (get().inputDeviceId) {
                 await next.switchActiveDevice("audioinput", get().inputDeviceId).catch(() => {})
@@ -259,6 +267,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
             if (get().outputDeviceId) {
                 await next.switchActiveDevice("audiooutput", get().outputDeviceId).catch(() => {})
             }
+            if (seq !== joinSeq || room !== next) return false
 
             let micOk = true
             try {
@@ -267,6 +276,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
                 console.error("mic failed:", e)
                 micOk = false
             }
+            if (seq !== joinSeq || room !== next) return false
 
             mutedBeforeDeafen = !micOk
             const snap = snapshot()
@@ -283,6 +293,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
             syncAloneTimer()
             return true
         } catch (err: any) {
+            if (seq !== joinSeq) return false
             console.error("voice join failed:", err)
             const message = err.response?.data?.message ?? err.message ?? "Could not join the voice channel"
             useStore.getState().leaveVoiceChannel()
@@ -294,6 +305,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
     },
 
     leave: () => {
+        joinSeq++
         clearAloneTimer()
         mutedBeforeDeafen = false
         const prevChannelId = get().channelId
@@ -419,11 +431,3 @@ export const useVoice = create<VoiceState>((set, get) => ({
         set((s) => ({ volumes: { ...s.volumes, [participantId]: clamped } }))
     },
 }))
-
-useStore.subscribe((state, prev) => {
-    const id = state.inVoiceChannel?.id ?? null
-    if (id === (prev.inVoiceChannel?.id ?? null)) return
-
-    if (id) void useVoice.getState().join(id)
-    else useVoice.getState().leave()
-})

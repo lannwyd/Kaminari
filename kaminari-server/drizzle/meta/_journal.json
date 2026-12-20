@@ -15,6 +15,13 @@
       "when": 1797804719490,
       "tag": "0001_cool_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797809521146,
+      "tag": "0002_green_daimon_hellstrom",
+      "breakpoints": true
     }
   ]
 }

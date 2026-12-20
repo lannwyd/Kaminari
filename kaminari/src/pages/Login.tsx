@@ -9,11 +9,13 @@ export default function Login() {
     const [serverUrl, setServerUrlLocal] = useState(getServerUrl)
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
+    const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const setAuth = useAuth((s) => s.setAuth)
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (loading) return
         setError("")
 
         const cleanUrl = normalizeServerUrl(serverUrl)
@@ -24,66 +26,79 @@ export default function Login() {
         }
         setServerUrl(cleanUrl)
 
+        setLoading(true)
         try {
             const { data } = await api.post("/auth/login", { email, password })
             setAuth(data.user, data.token)
             navigate("/app")
         } catch (err: any) {
-            setError(err.response?.data?.message ?? "Cannot reach the server")
+            setError(err.response?.data?.message ?? "Cannot reach the host server")
+        } finally {
+            setLoading(false)
         }
     }
 
     return (
-        <div className="flex items-center justify-center min-h-screen bg-base">
-            <div className="absolute top-5 left-5 flex flex-row gap-2 w-fit h-fit items-center">
-                <img src="/logo/kaminarilogocropped.png" alt="logo" className="h-10"/>
-                <p className="text-2xl text-fg font-black">Kaminari</p>
-            </div>
-            <div className="bg-surface border border-line p-8 rounded-lg w-full max-w-md">
-                <h1 className="text-fg text-2xl font-bold mb-2">Welcome back</h1>
-                <p className="text-fg-2 mb-6">Login to Kaminari</p>
+        <div className="min-h-screen bg-base flex flex-col items-center justify-center p-6">
+            <div className="w-full max-w-[390px] flex flex-col gap-5">
+                <div className="flex items-center justify-center gap-2.5">
+                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="h-8 w-8 object-contain" />
+                    <span className="text-lg font-bold tracking-tight text-fg">Kaminari</span>
+                </div>
 
-                {error && <p className="text-danger mb-4">{error}</p>}
-
-                <form onSubmit={handleLogin} className="flex flex-col gap-4">
-                    <ServerField value={serverUrl} onChange={setServerUrlLocal} />
-
-                    <div>
-                        <label className="text-fg-2 text-sm mb-1 block">Email</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full bg-field border border-line text-fg placeholder:text-fg-muted rounded px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
-                            placeholder="you@example.com"
-                            required
-                        />
+                <div className="bg-surface border border-line rounded-xl p-6 shadow-2xl">
+                    <div className="mb-5">
+                        <h1 className="text-lg font-bold tracking-tight text-fg">Sign in</h1>
+                        <p className="text-xs text-fg-2 mt-0.5">Connect to tonight&apos;s host server</p>
                     </div>
 
-                    <div>
-                        <label className="text-fg-2 text-sm mb-1 block">Password</label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full bg-field border border-line text-fg placeholder:text-fg-muted rounded px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
-                            placeholder="••••••••"
-                            required
-                        />
-                    </div>
+                    {error && (
+                        <div className="mb-4 px-3 py-2 rounded-lg bg-danger/10 border border-danger/40 text-danger text-xs">
+                            {error}
+                        </div>
+                    )}
 
-                    <button
-                        type="submit"
-                        className="bg-brand hover:bg-brand-hover text-white font-semibold py-2 rounded transition"
-                    >
-                        Login
-                    </button>
-                </form>
+                    <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
+                        <ServerField value={serverUrl} onChange={setServerUrlLocal} />
 
-                <p className="text-fg-2 text-sm mt-4">
-                    Don't have an account?{" "}
-                    <Link to="/register" className="text-brand-text hover:underline">
-                        Register
+                        <div className="pt-1 border-t border-line/70">
+                            <label className="text-fg-2 text-xs font-medium mb-1.5 block">Email</label>
+                            <input
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
+                                placeholder="you@example.com"
+                                required
+                            />
+                        </div>
+
+                        <div>
+                            <label className="text-fg-2 text-xs font-medium mb-1.5 block">Password</label>
+                            <input
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full bg-field border border-line text-fg placeholder:text-fg-muted text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
+                                placeholder="••••••••"
+                                required
+                            />
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="mt-1 bg-brand hover:bg-brand-hover text-white text-sm font-semibold py-2.5 rounded-lg transition cursor-pointer disabled:opacity-50"
+                        >
+                            {loading ? "Signing in..." : "Sign in"}
+                        </button>
+                    </form>
+                </div>
+
+                <p className="text-fg-muted text-xs text-center">
+                    Need an account?{" "}
+                    <Link to="/register" className="text-brand-text hover:underline font-medium">
+                        Create one
                     </Link>
                 </p>
             </div>

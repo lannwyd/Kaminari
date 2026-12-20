@@ -3,7 +3,8 @@ import { Plus, X, Compass, Upload } from "lucide-react"
 import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
 import { useToast } from "../../store/useToast"
-import { api, onServerUrlChange, resolveAssetUrl } from "../../lib/api"
+import { useConnection } from "../../store/useConnection"
+import { api, isNetworkError, onServerUrlChange, resolveAssetUrl } from "../../lib/api"
 import JoinServerModal from "./JoinServerModal"
 
 const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: () => void }) => {
@@ -137,19 +138,34 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
 const ServerList = () => {
     const [modal, setModal] = useState<"create" | "join" | null>(null)
     const { servers, setServers, setSelectedServer, setView } = useStore()
+    const syncVersion = useConnection((s) => s.syncVersion)
 
     useEffect(() => {
         const loadServers = () => {
             api.get("/servers")
-                .then((res) => setServers(res.data))
+                .then((res) => {
+                    const list = Array.isArray(res.data) ? res.data : []
+                    setServers(list)
+                    const current = useStore.getState().selectedServer
+                    if (current) {
+                        const refreshed = list.find((s: { id: string }) => s.id === current.id)
+                        if (refreshed) {
+                            useStore.getState().patchServer(refreshed)
+                        } else {
+                            useStore.getState().setSelectedServer(null)
+                        }
+                    }
+                })
                 .catch((err: any) => {
                     console.error(err)
-                    useToast.getState().error(err.response?.data?.message ?? "Failed to load servers")
+                    if (!isNetworkError(err)) {
+                        useToast.getState().error(err.response?.data?.message ?? "Failed to load servers")
+                    }
                 })
         }
         loadServers()
         return onServerUrlChange(loadServers)
-    }, [])
+    }, [syncVersion])
 
     return (
         <>
@@ -158,15 +174,15 @@ const ServerList = () => {
             )}
             {modal === "join" && <JoinServerModal onClose={() => setModal(null)} />}
 
-            <div className="w-16 flex flex-col items-center py-2 gap-2">
+            <div className="w-16 bg-base border-r border-line flex flex-col items-center py-3 gap-2 shrink-0">
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
-                    className="flex items-center justify-center bg-indigo-700 p-1 rounded-xl cursor-pointer hover:bg-brand-soft transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
+                    className="flex items-center justify-center bg-raised border border-line p-1.5 rounded-xl cursor-pointer hover:border-brand/50 hover:bg-hover transition-all w-11 h-11 overflow-hidden"
                     title="Friends & Direct Messages"
                 >
-                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="w-full h-full object-contain" />
+                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="w-full h-full object-contain" />
                 </div>
-                <div className="p-px w-[60%] bg-line"></div>
+                <div className="w-7 h-px bg-line my-0.5" />
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">
                     <div className="flex flex-col gap-2 overflow-y-scroll no-scrollbar h-full items-center w-full py-0.5">
                         {servers.map((server) => (
@@ -178,22 +194,22 @@ const ServerList = () => {
                             />
                         ))}
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-base to-transparent pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 right-0 h-10 bg-linear-to-t from-base to-transparent pointer-events-none" />
                 </div>
-                <div className="p-px w-[60%] bg-line"></div>
+                <div className="w-7 h-px bg-line my-0.5" />
                 <button
                     onClick={() => setModal("create")}
                     title="Create a server"
-                    className="flex items-center justify-center bg-hover hover:cursor-pointer hover:bg-online p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                    className="flex items-center justify-center bg-field border border-line hover:cursor-pointer hover:bg-online hover:border-online p-1.5 rounded-xl transition-all w-11 h-11 group"
                 >
-                    <Plus size={20} className="text-online group-hover:text-white transition" />
+                    <Plus size={19} className="text-online group-hover:text-white transition" />
                 </button>
                 <button
                     onClick={() => setModal("join")}
                     title="Join server by invite"
-                    className="flex items-center justify-center bg-hover hover:cursor-pointer hover:bg-brand p-1.5 rounded-xl transition-all hover:rounded-2xl w-11 h-11 group"
+                    className="flex items-center justify-center bg-field border border-line hover:cursor-pointer hover:bg-brand hover:border-brand p-1.5 rounded-xl transition-all w-11 h-11 group"
                 >
-                    <Compass size={19} className="text-fg-2 group-hover:text-white transition" />
+                    <Compass size={18} className="text-fg-2 group-hover:text-white transition" />
                 </button>
             </div>
         </>

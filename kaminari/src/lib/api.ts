@@ -59,6 +59,13 @@ const recordRecentServerUrl = (cleanUrl: string) => {
     }
 }
 
+/** Check whether an error came from an unreachable/offline host rather than an HTTP response. */
+export function isNetworkError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false
+    const e = err as { response?: unknown; code?: string }
+    return !e.response || e.code === 'ERR_NETWORK' || e.code === 'ECONNABORTED'
+}
+
 /** Resolve a relative server asset path (e.g. /uploads/...) against the active server URL. */
 export function resolveAssetUrl(url?: string | null): string | undefined {
     if (!url) return undefined
@@ -117,7 +124,8 @@ export async function switchHostUrl(url: string): Promise<'kept' | 'logged_out'>
             tokenValidOnNewHost = true
         }
     } catch (err: any) {
-        if (err.response?.status !== 401) {
+        const status = err?.response?.status
+        if (status !== 401 && status !== 404) {
             throw err
         }
     }

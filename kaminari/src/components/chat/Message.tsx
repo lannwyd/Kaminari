@@ -2,6 +2,7 @@ import { Pencil, Trash2, Reply, SmilePlus, X } from "lucide-react"
 import { useState } from "react"
 import { renderMarkdown } from "../../lib/markdown"
 import { resolveAssetUrl } from "../../lib/api"
+import { useAuth } from "../../store/useAuth"
 import Avatar from "../Avatar"
 
 export interface MessageAttachment {
@@ -78,6 +79,10 @@ const Message = ({
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
+    const me = useAuth((s) => s.user)
+    const isMe = Boolean(me && message.user.id === me.id)
+    const displayAvatar = isMe && me?.avatar !== undefined ? me.avatar : message.user.avatar
+    const displayName = isMe && me?.username ? me.username : message.user.username
 
     const startEdit = () => {
         setValue(message.content)
@@ -162,7 +167,7 @@ const Message = ({
 
             <div className="group relative flex flex-row rounded-lg px-2 py-1 hover:bg-hover/40">
                 <div className="w-14 shrink-0 pt-0.5">
-                    <Avatar src={message.user.avatar} size="h-10 w-10" />
+                    <Avatar src={displayAvatar} size="h-10 w-10" />
                 </div>
 
                 <div className="flex flex-col gap-1 min-w-0 flex-1">
@@ -174,7 +179,7 @@ const Message = ({
                     )}
 
                     <div className="flex flex-row items-baseline gap-2">
-                        <p className="text-sm font-semibold text-fg">{message.user.username}</p>
+                        <p className="text-sm font-semibold text-fg">{displayName}</p>
                         <p className="text-xs text-fg-muted">{formatTime(message.createdAt)}</p>
                         {wasEdited(message) && <p className="text-xs text-fg-muted">(edited)</p>}
                     </div>

@@ -4,6 +4,7 @@ import { TopFriendsSection } from "./TopFriendsSection"
 import { useStore } from "../../store/useStore"
 import { useFriends, type Friend } from "../../store/useFriends"
 import { usePresence } from "../../store/usePresence"
+import { useConnection } from "../../store/useConnection"
 import { onServerUrlChange } from "../../lib/api"
 import Avatar from "../Avatar"
 
@@ -73,12 +74,13 @@ const FriendsList = () => {
     const openDM = useStore((s) => s.openDM)
     const { friends, pending, outgoing, blocked, tab, load, accept, decline, remove, block, unblock } = useFriends()
     const onlineIds = usePresence((s) => s.onlineIds)
+    const syncVersion = useConnection((s) => s.syncVersion)
     const [query, setQuery] = useState("")
 
     useEffect(() => {
         load()
         return onServerUrlChange(load)
-    }, [])
+    }, [syncVersion])
 
     const q = query.trim().toLowerCase()
     const matches = (name: string) => name.toLowerCase().includes(q)

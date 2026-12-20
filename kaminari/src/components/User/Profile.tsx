@@ -18,6 +18,7 @@ const MiniProfile = () => {
     const logout = useAuth((s) => s.logout)
     const online = usePresence((s) => (me ? s.onlineIds.includes(me.id) : false))
     const connected = useConnection((s) => s.connected)
+    const phase = useConnection((s) => s.phase)
     const theme = useTheme((s) => s.theme)
     const setTheme = useTheme((s) => s.setTheme)
 
@@ -28,7 +29,7 @@ const MiniProfile = () => {
     if (!me) return null
 
     const isOnline = online || connected
-    const status = isOnline ? "Online" : "Connecting..."
+    const status = isOnline ? "Online" : phase === "offline" ? "Host Offline" : "Connecting..."
     const dot = isOnline ? "bg-online" : "bg-fg-muted"
 
     const handleCopy = async () => {
@@ -47,7 +48,7 @@ const MiniProfile = () => {
             {settingsTab && <SettingsModal initialTab={settingsTab} onClose={() => setSettingsTab(null)} />}
             {open && <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />}
 
-            <div className="relative mt-auto shrink-0">
+            <div className="relative mt-auto border-t border-line px-2 py-2 shrink-0">
                 {open && (
                     <div className="absolute bottom-full left-0 right-0 mb-2 z-50 bg-raised border border-line rounded-lg p-3 flex flex-col gap-1 shadow-xl">
                         <div className="flex flex-row items-center gap-2 pb-2 border-b border-line">

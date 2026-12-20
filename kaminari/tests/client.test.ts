@@ -11,12 +11,15 @@ const storage = new Map<string, string>()
 const { usePresence } = await import("../src/store/usePresence")
 const { useUnread } = await import("../src/store/useUnread")
 const { useToast } = await import("../src/store/useToast")
-const { normalizeServerUrl, isValidServerUrl } = await import("../src/lib/api")
+const { useConnection } = await import("../src/store/useConnection")
+const { normalizeServerUrl, isValidServerUrl, isNetworkError } = await import("../src/lib/api")
+const { getCachedChat, setCachedChat, patchUserInCache, clearChatCache } = await import("../src/lib/chatCache")
 
 describe("client stores", () => {
     beforeEach(() => {
         usePresence.getState().clear()
         useUnread.getState().reset()
+        useConnection.getState().reset()
     })
 
     it("tracks scoped presence list, online, and offline events", () => {
@@ -57,5 +60,49 @@ describe("client stores", () => {
         expect(normalizeServerUrl(" https://abc.trycloudflare.com/// ")).toBe("https://abc.trycloudflare.com")
         expect(isValidServerUrl("https://abc.trycloudflare.com")).toBe(true)
         expect(isValidServerUrl("ftp://invalid.com")).toBe(false)
+        expect(isNetworkError({ code: "ERR_NETWORK" })).toBe(true)
+        expect(isNetworkError({ response: { status: 401 } })).toBe(false)
+    })
+
+    it("tracks connection phases, retry nonces, and resync counters", () => {
+        const conn = useConnection.getState()
+        expect(conn.phase).toBe("connecting")
+        expect(conn.syncVersion).toBe(0)
+
+        conn.setConnecting("https://host-a.trycloudflare.com")
+        expect(useConnection.getState().checking).toBe(true)
+        expect(useConnection.getState().hostUrl).toBe("https://host-a.trycloudflare.com")
+
+        conn.setOffline("No host server is responding")
+        expect(useConnection.getState().phase).toBe("offline")
+        expect(useConnection.getState().connected).toBe(false)
+
+        conn.requestRetry()
+        expect(useConnection.getState().probeNonce).toBe(1)
+
+        conn.setConnected("https://host-b.trycloudflare.com")
+        conn.bumpSync()
+        expect(useConnection.getState().phase).toBe("connected")
+        expect(useConnection.getState().connected).toBe(true)
+        expect(useConnection.getState().syncVersion).toBe(1)
+    })
+
+    it("caches messages and updates user avatars across cached messages", () => {
+        clearChatCache()
+        setCachedChat("h:c:1", {
+            hasMore: false,
+            messages: [
+                {
+                    id: "m1",
+                    content: "hi",
+                    createdAt: null,
+                    user: { id: "u1", username: "old", avatar: "/old.png" },
+                },
+            ],
+        })
+        patchUserInCache({ id: "u1", username: "newname", avatar: "/new.png" })
+        const entry = getCachedChat("h:c:1")
+        expect(entry?.messages[0]?.user.avatar).toBe("/new.png")
+        expect(entry?.messages[0]?.user.username).toBe("newname")
     })
 })

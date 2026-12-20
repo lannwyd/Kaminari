@@ -8,7 +8,10 @@ import { useAuth } from "../../store/useAuth";
 import { useMembers } from "../../store/useMembers";
 import { useToast } from "../../store/useToast";
 import { useUnread } from "../../store/useUnread";
-import { api } from "../../lib/api";
+import { useConnection } from "../../store/useConnection";
+import { api, getServerUrl, isNetworkError } from "../../lib/api";
+import { applyUserPatchToMessages, getCachedChat, setCachedChat } from "../../lib/chatCache";
+import { onUserUpdated } from "../../lib/syncUser";
 import { socket } from "../../lib/socket"
 import type { DirectMessage } from "../../store/useDms";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -29,6 +32,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const me = useAuth((s) => s.user)
     const members = useMembers((s) => s.members)
     const { isAdmin } = usePermissions()
+    const syncVersion = useConnection((s) => s.syncVersion)
 
     const channelId = isDM ? undefined : selectedChannel?.id
     const dmUserId = isDM ? selectedDM?.id : undefined
@@ -45,6 +49,8 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null)
     const bottomRef = useRef<HTMLDivElement>(null)
     const skipNextAutoScroll = useRef(false)
+    const prevChannelRef = useRef<string | undefined>(undefined)
+    const prevDmRef = useRef<string | undefined>(undefined)
 
     const toChatMessage = (m: FullDM): ChatMessage => {
         const mine = m.senderId === me?.id
@@ -61,57 +67,137 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         }
     }
 
+    const cacheKey = channelId
+        ? `${getServerUrl()}:c:${channelId}`
+        : dmUserId
+            ? `${getServerUrl()}:dm:${dmUserId}`
+            : null
+
+    const updateMessagesAndCache = useCallback(
+        (key: string | null, updater: (prev: ChatMessage[]) => ChatMessage[], nextHasMore?: boolean) => {
+            setMessages((prev) => {
+                const next = updater(prev)
+                if (key) {
+                    const prevCache = getCachedChat(key)
+                    setCachedChat(key, {
+                        messages: next,
+                        hasMore: nextHasMore ?? prevCache?.hasMore ?? false,
+                    })
+                }
+                return next
+            })
+        },
+        []
+    )
+
     useEffect(() => {
-        setMessages([])
-        setHasMore(false)
-        setReplyTo(null)
-        if (!channelId) return
+        return onUserUpdated((u) => {
+            setMessages((prev) => applyUserPatchToMessages(prev, u))
+        })
+    }, [])
+
+    useEffect(() => {
+        const targetChanged = prevChannelRef.current !== channelId
+        prevChannelRef.current = channelId
+        if (!channelId) {
+            if (targetChanged) {
+                setMessages([])
+                setHasMore(false)
+                setReplyTo(null)
+            }
+            return
+        }
+
+        const key = `${getServerUrl()}:c:${channelId}`
+        const cached = getCachedChat(key)
+        if (targetChanged) {
+            setReplyTo(null)
+            if (cached) {
+                setMessages(cached.messages)
+                setHasMore(cached.hasMore)
+                setLoading(false)
+            } else {
+                setMessages([])
+                setHasMore(false)
+                setLoading(true)
+            }
+        }
 
         let cancelled = false
-        setLoading(true)
         void useUnread.getState().markChannelRead(channelId)
 
         api.get(`/channels/${channelId}/messages`)
             .then((res) => {
                 if (cancelled) return
-                const list = Array.isArray(res.data) ? res.data : (res.data?.messages ?? [])
+                const list: ChatMessage[] = Array.isArray(res.data) ? res.data : (res.data?.messages ?? [])
+                const more = Boolean(res.data?.hasMore)
+                if (cached) skipNextAutoScroll.current = true
                 setMessages(list)
-                setHasMore(Boolean(res.data?.hasMore))
+                setHasMore(more)
+                setCachedChat(key, { messages: list, hasMore: more })
             })
             .catch((err: any) => {
                 console.error(err)
-                if (!cancelled) useToast.getState().error(err.response?.data?.message ?? "Failed to load messages")
+                if (!cancelled && !isNetworkError(err)) {
+                    useToast.getState().error(err.response?.data?.message ?? "Failed to load messages")
+                }
             })
             .finally(() => { if (!cancelled) setLoading(false) })
 
         return () => { cancelled = true }
-    }, [channelId])
+    }, [channelId, syncVersion])
 
     useEffect(() => {
-        setMessages([])
-        setHasMore(false)
-        setReplyTo(null)
-        if (!dmUserId) return
+        const targetChanged = prevDmRef.current !== dmUserId
+        prevDmRef.current = dmUserId
+        if (!dmUserId) {
+            if (targetChanged) {
+                setMessages([])
+                setHasMore(false)
+                setReplyTo(null)
+            }
+            return
+        }
+
+        const key = `${getServerUrl()}:dm:${dmUserId}`
+        const cached = getCachedChat(key)
+        if (targetChanged) {
+            setReplyTo(null)
+            if (cached) {
+                setMessages(cached.messages)
+                setHasMore(cached.hasMore)
+                setLoading(false)
+            } else {
+                setMessages([])
+                setHasMore(false)
+                setLoading(true)
+            }
+        }
 
         let cancelled = false
-        setLoading(true)
         void useUnread.getState().markDmRead(dmUserId)
 
         api.get(`/users/${dmUserId}/messages`)
             .then((res) => {
                 if (cancelled) return
-                const list: FullDM[] = Array.isArray(res.data) ? res.data : (res.data?.messages ?? [])
-                setMessages(list.map(toChatMessage))
-                setHasMore(Boolean(res.data?.hasMore))
+                const rawList: FullDM[] = Array.isArray(res.data) ? res.data : (res.data?.messages ?? [])
+                const list = rawList.map(toChatMessage)
+                const more = Boolean(res.data?.hasMore)
+                if (cached) skipNextAutoScroll.current = true
+                setMessages(list)
+                setHasMore(more)
+                setCachedChat(key, { messages: list, hasMore: more })
             })
             .catch((err: any) => {
                 console.error(err)
-                if (!cancelled) useToast.getState().error(err.response?.data?.message ?? "Failed to load conversation")
+                if (!cancelled && !isNetworkError(err)) {
+                    useToast.getState().error(err.response?.data?.message ?? "Failed to load conversation")
+                }
             })
             .finally(() => { if (!cancelled) setLoading(false) })
 
         return () => { cancelled = true }
-    }, [dmUserId])
+    }, [dmUserId, syncVersion])
 
     useEffect(() => {
         if (skipNextAutoScroll.current) {
@@ -135,13 +221,13 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 const res = await api.get(`/channels/${channelId}/messages`, { params: { before: oldest } })
                 const older: ChatMessage[] = res.data?.messages ?? []
                 skipNextAutoScroll.current = true
-                setMessages((prev) => [...older, ...prev])
+                updateMessagesAndCache(cacheKey, (prev) => [...older, ...prev], Boolean(res.data?.hasMore))
                 setHasMore(Boolean(res.data?.hasMore))
             } else if (dmUserId) {
                 const res = await api.get(`/users/${dmUserId}/messages`, { params: { before: oldest } })
                 const older: ChatMessage[] = (res.data?.messages ?? []).map(toChatMessage)
                 skipNextAutoScroll.current = true
-                setMessages((prev) => [...older, ...prev])
+                updateMessagesAndCache(cacheKey, (prev) => [...older, ...prev], Boolean(res.data?.hasMore))
                 setHasMore(Boolean(res.data?.hasMore))
             }
             requestAnimationFrame(() => {
@@ -179,25 +265,25 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         const onNew = (msg: Live) => {
             if (msg.channelId !== channelId) return
             clearTypingFor(msg.user.id)
-            setMessages((prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
+            updateMessagesAndCache(cacheKey, (prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
             if (msg.user.id !== me?.id) void useUnread.getState().markChannelRead(channelId)
         }
 
         const onUpdate = (msg: { id: string; content: string; updatedAt: string; channelId: string }) => {
             if (msg.channelId !== channelId) return
-            setMessages((prev) => prev.map((m) =>
+            updateMessagesAndCache(cacheKey, (prev) => prev.map((m) =>
                 m.id === msg.id ? { ...m, content: msg.content, updatedAt: msg.updatedAt } : m
             ))
         }
 
         const onDelete = (data: { id: string; channelId: string }) => {
             if (data.channelId !== channelId) return
-            setMessages((prev) => prev.filter((m) => m.id !== data.id))
+            updateMessagesAndCache(cacheKey, (prev) => prev.filter((m) => m.id !== data.id))
         }
 
         const onReaction = (data: { messageId: string; channelId: string; reactions: MessageReaction[] }) => {
             if (data.channelId !== channelId) return
-            setMessages((prev) => prev.map((m) =>
+            updateMessagesAndCache(cacheKey, (prev) => prev.map((m) =>
                 m.id === data.messageId ? { ...m, reactions: data.reactions } : m
             ))
         }
@@ -244,7 +330,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 (m.senderId === dmUserId && m.receiverId === me?.id) ||
                 (m.senderId === me?.id && m.receiverId === dmUserId)
             if (!belongs) return
-            setMessages((prev) => prev.some((x) => x.id === m.id) ? prev : [...prev, toChatMessage(m)])
+            updateMessagesAndCache(cacheKey, (prev) => prev.some((x) => x.id === m.id) ? prev : [...prev, toChatMessage(m)])
             if (m.senderId === dmUserId) void useUnread.getState().markDmRead(dmUserId)
         }
 
@@ -253,7 +339,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 (m.senderId === dmUserId && m.receiverId === me?.id) ||
                 (m.senderId === me?.id && m.receiverId === dmUserId)
             if (!belongs) return
-            setMessages((prev) => prev.map((x) =>
+            updateMessagesAndCache(cacheKey, (prev) => prev.map((x) =>
                 x.id === m.id ? { ...x, content: m.content, updatedAt: m.updatedAt ?? null } : x
             ))
         }
@@ -263,7 +349,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 (d.senderId === dmUserId && d.receiverId === me?.id) ||
                 (d.senderId === me?.id && d.receiverId === dmUserId)
             if (!belongs) return
-            setMessages((prev) => prev.filter((x) => x.id !== d.id))
+            updateMessagesAndCache(cacheKey, (prev) => prev.filter((x) => x.id !== d.id))
         }
 
         socket.on("dm:new", onDm)
@@ -289,11 +375,11 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         }
         if (channelId) {
             const res = await api.post(`/channels/${channelId}/messages`, payload)
-            setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data])
+            updateMessagesAndCache(cacheKey, (prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data])
             setReplyTo(null)
         } else if (dmUserId) {
             const res = await api.post(`/users/${dmUserId}/messages`, payload)
-            setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, toChatMessage(res.data)])
+            updateMessagesAndCache(cacheKey, (prev) => prev.some((m) => m.id === res.data.id) ? prev : [...prev, toChatMessage(res.data)])
             setReplyTo(null)
         }
     }
@@ -301,13 +387,13 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const handleEdit = async (id: string, content: string) => {
         if (isDM) {
             const res = await api.patch(`/dms/${id}`, { content })
-            setMessages((prev) => prev.map((m) =>
+            updateMessagesAndCache(cacheKey, (prev) => prev.map((m) =>
                 m.id === id ? { ...m, content: res.data.content, updatedAt: res.data.updatedAt } : m
             ))
             return
         }
         const res = await api.patch(`/messages/${id}`, { content })
-        setMessages((prev) => prev.map((m) =>
+        updateMessagesAndCache(cacheKey, (prev) => prev.map((m) =>
             m.id === id ? { ...m, content: res.data.content, updatedAt: res.data.updatedAt } : m
         ))
     }
@@ -315,16 +401,16 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const handleDelete = async (id: string) => {
         if (isDM) {
             await api.delete(`/dms/${id}`)
-            setMessages((prev) => prev.filter((m) => m.id !== id))
+            updateMessagesAndCache(cacheKey, (prev) => prev.filter((m) => m.id !== id))
             return
         }
         await api.delete(`/messages/${id}`)
-        setMessages((prev) => prev.filter((m) => m.id !== id))
+        updateMessagesAndCache(cacheKey, (prev) => prev.filter((m) => m.id !== id))
     }
 
     const handleReact = async (id: string, emoji: string) => {
         const res = await api.post(`/messages/${id}/reactions`, { emoji })
-        setMessages((prev) => prev.map((m) =>
+        updateMessagesAndCache(cacheKey, (prev) => prev.map((m) =>
             m.id === id ? { ...m, reactions: res.data.reactions } : m
         ))
     }
@@ -345,23 +431,23 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex flex-row items-center justify-between border-b border-line p-2 shrink-0">
-                <div className="flex flex-row gap-2.5 items-center rounded-lg p-2">
+            <div className="h-12 flex flex-row items-center justify-between border-b border-line px-4 shrink-0">
+                <div className="flex flex-row gap-2 items-center min-w-0">
                     {isDM
-                        ? <AtSign size={20} className="text-fg" />
-                        : <ScrollText size={20} className="text-fg" />
+                        ? <AtSign size={17} className="text-fg-2 shrink-0" />
+                        : <ScrollText size={17} className="text-fg-2 shrink-0" />
                     }
-                    <p className="text-fg text-sm">{title}</p>
+                    <p className="text-fg text-sm font-semibold tracking-tight truncate">{title}</p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 shrink-0">
                     {!isDM && (
                         <button
                             type="button"
                             onClick={() => setShowMembers((v) => !v)}
                             title={showMembers ? "Hide members" : "Show members"}
-                            className={`p-1.5 rounded-lg hover:bg-hover cursor-pointer transition ${showMembers ? "bg-hover text-fg" : "bg-surface text-fg-2"}`}
+                            className={`p-1.5 rounded-lg hover:bg-hover cursor-pointer transition ${showMembers ? "bg-hover text-fg" : "text-fg-2"}`}
                         >
-                            <UsersRound size={20} />
+                            <UsersRound size={17} />
                         </button>
                     )}
                 </div>
@@ -369,7 +455,7 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
             <div className="flex flex-row flex-1 overflow-hidden">
                 <div className="flex-1 flex flex-col overflow-hidden">
-                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar px-4">
+                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4">
                         {hasMore ? (
                             <div className="flex justify-center py-4">
                                 <button
@@ -382,13 +468,20 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                                 </button>
                             </div>
                         ) : (
-                            <div className="flex flex-col justify-center items-center py-6">
-                                <p className="text-3xl text-fg w-[50%] text-center p-2">
-                                    {isDM ? selectedDM?.username ?? "" : `Welcome to #${selectedChannel?.name ?? ""}`}
-                                </p>
-                                <p className="text-xl w-[50%] text-center text-fg-2">
-                                    {isDM ? "This is the start of your conversation" : "This is the start of the channel"}
-                                </p>
+                            <div className="pt-8 pb-5 mb-4 border-b border-line/70 flex items-start gap-3.5">
+                                <div className="w-11 h-11 rounded-xl bg-field border border-line flex items-center justify-center text-fg-2 shrink-0">
+                                    {isDM ? <AtSign size={20} /> : <ScrollText size={20} />}
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-lg font-bold tracking-tight text-fg truncate">
+                                        {isDM ? selectedDM?.username ?? "" : `#${selectedChannel?.name ?? ""}`}
+                                    </p>
+                                    <p className="text-xs text-fg-muted mt-0.5">
+                                        {isDM
+                                            ? `Direct messages with ${selectedDM?.username ?? "this user"}.`
+                                            : `Beginning of the #${selectedChannel?.name ?? "channel"} channel.`}
+                                    </p>
+                                </div>
                             </div>
                         )}
 

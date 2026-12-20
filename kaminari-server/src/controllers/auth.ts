@@ -23,7 +23,7 @@ export const me = async (req: AuthRequest, res: Response) => {
             .where(eq(users.id, req.userId!))
 
         if (!user) {
-            res.status(404).json({ message: 'User not found' })
+            res.status(401).json({ message: 'Session invalid — please sign in again' })
             return
         }
 

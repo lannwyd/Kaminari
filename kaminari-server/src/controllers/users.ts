@@ -4,6 +4,7 @@ import { db } from '../db.js'
 import { users } from '../schema.js'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
+import { broadcastUserUpdated } from '../socket.js'
 import { validatePassword, validateSafeUrl, validateUsername } from '../utils/validation.js'
 
 export const updateMe = async (req: AuthRequest, res: Response) => {
@@ -62,6 +63,9 @@ export const updateMe = async (req: AuthRequest, res: Response) => {
                 avatar: users.avatar
             })
 
+        if (updated) {
+            void broadcastUserUpdated(updated)
+        }
         res.json(updated)
     } catch (error) {
         const code = (error as any)?.cause?.code ?? (error as any)?.code

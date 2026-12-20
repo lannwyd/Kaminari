@@ -15,18 +15,32 @@ const MAX_ATTACHMENTS = 4
 async function hydrateDirectMessages(rows: (typeof directMessages.$inferSelect)[]) {
     if (rows.length === 0) return []
     const ids = rows.map((r) => r.id)
+    const replyIds = [...new Set(rows.map((r) => r.replyToId).filter((x): x is string => Boolean(x)))]
 
-    const attRows = await db
-        .select({
-            id: attachments.id,
-            url: attachments.url,
-            filename: attachments.filename,
-            mimeType: attachments.mimeType,
-            size: attachments.size,
-            dmId: attachments.dmId,
-        })
-        .from(attachments)
-        .where(inArray(attachments.dmId, ids))
+    const [attRows, replyRows] = await Promise.all([
+        db
+            .select({
+                id: attachments.id,
+                url: attachments.url,
+                filename: attachments.filename,
+                mimeType: attachments.mimeType,
+                size: attachments.size,
+                dmId: attachments.dmId,
+            })
+            .from(attachments)
+            .where(inArray(attachments.dmId, ids)),
+        replyIds.length > 0
+            ? db
+                  .select({
+                      id: directMessages.id,
+                      content: directMessages.content,
+                      username: users.username,
+                  })
+                  .from(directMessages)
+                  .innerJoin(users, eq(directMessages.senderId, users.id))
+                  .where(inArray(directMessages.id, replyIds))
+            : Promise.resolve([]),
+    ])
 
     const attByDm = new Map<string, Omit<(typeof attRows)[number], 'dmId'>[]>()
     for (const a of attRows) {
@@ -36,20 +50,8 @@ async function hydrateDirectMessages(rows: (typeof directMessages.$inferSelect)[
         attByDm.set(a.dmId, list)
     }
 
-    const replyIds = [...new Set(rows.map((r) => r.replyToId).filter((x): x is string => Boolean(x)))]
     const replyMap = new Map<string, { id: string; content: string; username: string }>()
-    if (replyIds.length > 0) {
-        const replyRows = await db
-            .select({
-                id: directMessages.id,
-                content: directMessages.content,
-                username: users.username,
-            })
-            .from(directMessages)
-            .innerJoin(users, eq(directMessages.senderId, users.id))
-            .where(inArray(directMessages.id, replyIds))
-        for (const rep of replyRows) replyMap.set(rep.id, rep)
-    }
+    for (const rep of replyRows) replyMap.set(rep.id, rep)
 
     return rows.map((row) => ({
         ...row,
@@ -189,70 +191,88 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-        const [targetUser] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, targetUserId))
+        const [targetRows, blockedRows, replyRows] = await Promise.all([
+            db.select({ id: users.id }).from(users).where(eq(users.id, targetUserId)),
+            db
+                .select({ id: friends.id })
+                .from(friends)
+                .where(
+                    and(
+                        eq(friends.status, 'BLOCKED'),
+                        or(
+                            and(eq(friends.senderId, userId), eq(friends.receiverId, targetUserId)),
+                            and(eq(friends.senderId, targetUserId), eq(friends.receiverId, userId))
+                        )
+                    )
+                ),
+            replyToId
+                ? db
+                      .select({
+                          id: directMessages.id,
+                          content: directMessages.content,
+                          username: users.username,
+                      })
+                      .from(directMessages)
+                      .innerJoin(users, eq(directMessages.senderId, users.id))
+                      .where(eq(directMessages.id, replyToId))
+                : Promise.resolve([]),
+        ])
 
-        if (!targetUser) {
+        if (!targetRows[0]) {
             res.status(404).json({ message: 'User not found' })
             return
         }
 
-        const [blocked] = await db
-            .select()
-            .from(friends)
-            .where(and(
-                eq(friends.status, 'BLOCKED'),
-                or(
-                    and(eq(friends.senderId, userId), eq(friends.receiverId, targetUserId)),
-                    and(eq(friends.senderId, targetUserId), eq(friends.receiverId, userId))
-                )
-            ))
-
-        if (blocked) {
+        if (blockedRows[0]) {
             res.status(403).json({ message: 'You cannot message this user' })
             return
         }
 
-        let validReplyId: string | null = null
-        if (replyToId) {
-            const [targetMsg] = await db
-                .select({ id: directMessages.id })
-                .from(directMessages)
-                .where(eq(directMessages.id, replyToId))
-            if (targetMsg) validReplyId = targetMsg.id
-        }
+        const replyTarget = replyRows[0] ?? null
 
-        const message = await db.transaction(async (tx) => {
-            const [created] = await tx
+        const { created, savedAttachments } = await db.transaction(async (tx) => {
+            const [inserted] = await tx
                 .insert(directMessages)
                 .values({
                     content: cleanContent,
                     senderId: userId,
                     receiverId: targetUserId,
-                    replyToId: validReplyId,
+                    replyToId: replyTarget?.id ?? null,
                 })
                 .returning()
 
-            if (!created) throw new Error('DM insert failed')
+            if (!inserted) throw new Error('DM insert failed')
 
-            if (validAttachments.length > 0) {
-                await tx.insert(attachments).values(
-                    validAttachments.map((a) => ({
-                        url: a.url.trim(),
-                        filename: (a.filename || 'image').slice(0, 120),
-                        mimeType: (a.mimeType || 'image/png').slice(0, 64),
-                        size: Number(a.size) || 0,
-                        dmId: created.id,
-                    }))
-                )
-            }
+            const insertedAtts =
+                validAttachments.length > 0
+                    ? await tx
+                          .insert(attachments)
+                          .values(
+                              validAttachments.map((a) => ({
+                                  url: a.url.trim(),
+                                  filename: (a.filename || 'image').slice(0, 120),
+                                  mimeType: (a.mimeType || 'image/png').slice(0, 64),
+                                  size: Number(a.size) || 0,
+                                  dmId: inserted.id,
+                              }))
+                          )
+                          .returning({
+                              id: attachments.id,
+                              url: attachments.url,
+                              filename: attachments.filename,
+                              mimeType: attachments.mimeType,
+                              size: attachments.size,
+                          })
+                    : []
 
-            return created
+            return { created: inserted, savedAttachments: insertedAtts }
         })
 
-        const [hydrated] = await hydrateDirectMessages([message])
+        const hydrated = {
+            ...created,
+            attachments: savedAttachments,
+            replyTo: replyTarget,
+        }
         getIO().to(`user:${targetUserId}`).to(`user:${userId}`).emit('dm:new', hydrated)
 
         res.status(201).json(hydrated)

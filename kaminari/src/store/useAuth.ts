@@ -48,8 +48,11 @@ export const useAuth = create<AuthState>((set, get) => ({
             if (res.data?.id) {
                 get().updateUser(res.data)
             }
-        } catch {
-            // 401 is handled by axios interceptor; network errors keep cached session until online
+        } catch (err: any) {
+            // 401 is handled by axios interceptor; clear stale sessions if an account no longer exists (404)
+            if (err?.response?.status === 404) {
+                get().logout()
+            }
         }
     },
 }))

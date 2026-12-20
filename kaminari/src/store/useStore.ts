@@ -39,6 +39,7 @@ interface AppState {
     setSelectedServer: (server: Server | null) => void
     setSelectedChannel: (channel: Channel | null) => void
     openDM: (user: User) => void
+    patchDmUser: (user: User) => void
     joinVoiceChannel: (channel: Channel) => void
     leaveVoiceChannel: () => void
     reset: () => void
@@ -81,6 +82,12 @@ export const useStore = create<AppState>((set) => ({
         selectedChannel: null,
         view: "dm"
     }),
+
+    patchDmUser: (user) => set((state) => ({
+        selectedDM: state.selectedDM?.id === user.id
+            ? { ...state.selectedDM, username: user.username, ...(user.avatar !== undefined ? { avatar: user.avatar } : {}) }
+            : state.selectedDM,
+    })),
 
     joinVoiceChannel: (channel) => set({
         inVoiceChannel: channel,

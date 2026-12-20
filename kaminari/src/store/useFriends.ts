@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { api } from "../lib/api"
+import { api, isNetworkError } from "../lib/api"
 import { useToast } from "./useToast"
 
 export interface Friend {
@@ -39,6 +39,7 @@ interface FriendsState {
     remove: (friendshipId: string) => Promise<void>
     block: (userId: string) => Promise<void>
     unblock: (friendshipId: string) => Promise<void>
+    patchUser: (user: { id: string; username: string; avatar?: string | null }) => void
     reset: () => void
 }
 
@@ -67,7 +68,9 @@ export const useFriends = create<FriendsState>((set, get) => ({
             })
         } catch (err: any) {
             console.error(err)
-            useToast.getState().error(err.response?.data?.message ?? "Failed to load friends")
+            if (!isNetworkError(err)) {
+                useToast.getState().error(err.response?.data?.message ?? "Failed to load friends")
+            }
         }
     },
 
@@ -125,6 +128,17 @@ export const useFriends = create<FriendsState>((set, get) => ({
             console.error(err)
             useToast.getState().error(err.response?.data?.message ?? "Failed to unblock user")
         }
+    },
+
+    patchUser: (u) => {
+        const patchPerson = <T extends { id: string; username: string; avatar?: string | null }>(p: T): T =>
+            p.id === u.id ? { ...p, username: u.username, ...(u.avatar !== undefined ? { avatar: u.avatar } : {}) } : p
+        set((s) => ({
+            friends: s.friends.map(patchPerson),
+            pending: s.pending.map((p) => ({ ...p, sender: patchPerson(p.sender) })),
+            outgoing: s.outgoing.map((o) => ({ ...o, receiver: patchPerson(o.receiver) })),
+            blocked: s.blocked.map((b) => ({ ...b, user: patchPerson(b.user) })),
+        }))
     },
 
     reset: () => set({ friends: [], pending: [], outgoing: [], blocked: [], tab: "all" }),

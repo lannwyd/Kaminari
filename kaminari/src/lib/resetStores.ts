@@ -6,6 +6,7 @@ import { useVoice } from "../store/useVoice"
 import { useVoicePresence } from "../store/useVoicePresence"
 import { useConnection } from "../store/useConnection"
 import { useUnread } from "../store/useUnread"
+import { clearChatCache } from "./chatCache"
 
 export const resetAllStores = () => {
     useStore.getState().reset()
@@ -16,4 +17,5 @@ export const resetAllStores = () => {
     useVoicePresence.getState().reset()
     useConnection.getState().reset()
     useUnread.getState().reset()
+    clearChatCache()
 }

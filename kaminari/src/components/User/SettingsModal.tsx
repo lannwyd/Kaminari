@@ -6,6 +6,7 @@ import { useAuth } from "../../store/useAuth"
 import { useTheme, type ThemePreference } from "../../store/useTheme"
 import { useVoice } from "../../store/useVoice"
 import { useToast } from "../../store/useToast"
+import { applyUserUpdate } from "../../lib/syncUser"
 import {
     api,
     getRecentServerUrls,
@@ -33,7 +34,6 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
     const [tab, setTab] = useState<SettingsTab>(initialTab)
 
     const me = useAuth((s) => s.user)
-    const updateUser = useAuth((s) => s.updateUser)
     const theme = useTheme((s) => s.theme)
     const setTheme = useTheme((s) => s.setTheme)
     const toast = useToast()
@@ -95,7 +95,7 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                 headers: { "Content-Type": "multipart/form-data" },
             })
             const res = await api.patch("/users/me", { avatar: up.data.url })
-            updateUser(res.data)
+            applyUserUpdate(res.data)
             toast.success("Avatar updated")
         } catch (err: any) {
             setProfileError(err.response?.data?.message ?? "Failed to upload avatar")
@@ -112,7 +112,7 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
         setProfileError("")
         try {
             const res = await api.patch("/users/me", { username: name })
-            updateUser(res.data)
+            applyUserUpdate(res.data)
             toast.success("Profile updated")
         } catch (err: any) {
             setProfileError(err.response?.data?.message ?? "Failed to update profile")

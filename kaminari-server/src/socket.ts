@@ -103,6 +103,18 @@ const emitToUsers = (userIds: Iterable<string>, event: string, payload: unknown)
     if (hasRecipients) target.emit(event, payload)
 }
 
+/** Broadcast updated profile fields to self and visible peers (friends + shared server co-members). */
+export const broadcastUserUpdated = async (user: {
+    id: string
+    username: string
+    avatar: string | null
+}) => {
+    if (!io) return
+    const peers = await getVisiblePeerIds(user.id)
+    peers.add(user.id)
+    emitToUsers(peers, 'user:updated', user)
+}
+
 /** Notify two users of each other's current online status (e.g. after friend accept). */
 export const syncMutualPresence = (userA: string, userB: string) => {
     if (!io) return
