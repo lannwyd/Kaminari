@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Server } from "lucide-react";
+import { ArrowUpRight, HardDrives } from "@phosphor-icons/react/ssr";
 import type { AppInstallers } from "@/lib/releases";
 import { formatBytes } from "@/lib/utils";
 import { BoltLogo } from "@/components/ui/BoltLogo";
@@ -50,7 +50,7 @@ export function ApplicationCard({
                 title="Host Launcher"
                 className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-md border border-[#30204F] bg-[#1A1038] text-[#A65BFF]"
               >
-                <Server className="h-3.5 w-3.5" />
+                <HardDrives weight="duotone" className="h-3.5 w-3.5" />
               </span>
             )}
           </div>
@@ -124,7 +124,7 @@ export function ApplicationCard({
           className="inline-flex items-center gap-1.5 font-medium text-[#C9B7FF] transition-colors hover:text-[#F5F0FF]"
         >
           <span>{secondaryLink.label}</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
+          <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
         </Link>
         <a
           href={releasesUrl}

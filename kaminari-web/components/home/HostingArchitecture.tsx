@@ -1,32 +1,32 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check, Database, Monitor, Server } from "lucide-react";
+import { Check, Database, HardDrives, Monitor } from "@phosphor-icons/react/ssr";
 
 const NODES = [
   {
     icon: Monitor,
     title: "Kaminari Desktop Client",
-    subtitle: "Tauri + React",
-    detail: "Installed by every friend to join servers, DMs, and voice calls.",
+    subtitle: "Desktop App",
+    detail: "Installed by every member for messaging, direct messages, and voice rooms.",
   },
   {
-    icon: Server,
+    icon: HardDrives,
     title: "Kaminari Server",
-    subtitle: "Windows Launcher",
-    detail: "Run temporarily by whichever trusted friend is hosting tonight.",
+    subtitle: "Host Launcher",
+    detail: "Run by whoever in your group has the fastest, most reliable connection.",
   },
   {
     icon: Database,
-    title: "Shared Neon PostgreSQL",
-    subtitle: "+ Optional Cloudinary",
-    detail: "External database and media storage configured by your group.",
+    title: "Shared Persistent Storage",
+    subtitle: "External Database & Media",
+    detail: "A single shared store keeps accounts, servers, and chat history synced across hosts.",
   },
 ];
 
 const POINTS = [
-  "One shared database.",
-  "Easy setup on Windows.",
+  "Best connection hosts.",
+  "One shared persistent store.",
   "No permanently rented application server.",
 ];
 
@@ -80,7 +80,7 @@ export function HostingArchitecture() {
                     <div key={node.title} className="flex flex-col items-stretch">
                       <div className="flex items-start gap-4 rounded-xl border border-[#30204F] bg-[#1A1038]/80 px-5 py-4 transition-colors hover:border-[#873CFF]/50">
                         <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#30204F] bg-[#120A2B] text-[#A65BFF]">
-                          <Icon className="h-5 w-5" />
+                          <Icon weight="duotone" className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,8 +112,8 @@ export function HostingArchitecture() {
               </div>
 
               <p className="mt-5 border-t border-[#30204F]/70 pt-4 text-xs text-[#A99CC7] leading-relaxed">
-                Your group connects its own Neon PostgreSQL database and optional Cloudinary
-                account — Kaminari does not host or lock away your data.
+                Your group connects its own external storage — Kaminari never locks your history
+                to a single host machine.
               </p>
             </div>
           </motion.div>
@@ -136,15 +136,15 @@ export function HostingArchitecture() {
             </h2>
 
             <p className="mt-5 text-base leading-relaxed text-[#A99CC7]">
-              Any trusted friend can host the server from their own PC, while everyone keeps the
-              same accounts, servers, channels, and chat history.
+              Whoever has the fastest network and hardware can host the server from their own PC,
+              while everyone keeps the same accounts, servers, channels, and chat history.
             </p>
 
             <ul className="mt-7 space-y-3.5">
               {POINTS.map((point) => (
                 <li key={point} className="flex items-center gap-3 text-sm sm:text-base text-[#F5F0FF]">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#873CFF]/45 bg-[#1A1038] text-[#A65BFF]">
-                    <Check className="h-3.5 w-3.5" />
+                    <Check weight="bold" className="h-3.5 w-3.5" />
                   </span>
                   <span>{point}</span>
                 </li>

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Download } from "lucide-react";
+import { ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/ssr";
 import { mergeChangelogWithReleases } from "@/lib/changelog";
 import { getReleaseSnapshot } from "@/lib/releases";
 import { cn, formatReleaseDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Changelog",
-  description: "Chronological release history for Kaminari, Kaminari Server, and kaminari-server.",
+  description: "Chronological release history for Kaminari and Kaminari Server.",
 };
 
 export const revalidate = 300;
@@ -45,7 +45,7 @@ export default async function ChangelogPage() {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#30204F] bg-[#120A2B] px-4 py-2.5 text-xs font-semibold text-[#C9B7FF] transition-colors hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
           >
             <span>GitHub Releases</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
           </a>
         </div>
 
@@ -80,49 +80,52 @@ export default async function ChangelogPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {rel ? (
-                      <>
-                        {rel.client.exe && (
+                  {/* Only show download links on the latest release; older releases never show download buttons */}
+                  {isLatest && (
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {rel ? (
+                        <>
+                          {rel.client.exe && (
+                            <a
+                              href={rel.client.exe.url}
+                              download={rel.client.exe.name}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#873CFF] px-3 py-1.5 text-xs font-semibold text-[#F5F0FF] hover:bg-[#9752FF]"
+                            >
+                              <DownloadSimple weight="bold" className="h-3.5 w-3.5" />
+                              <span>Client (.exe)</span>
+                            </a>
+                          )}
+                          {rel.server.exe && (
+                            <a
+                              href={rel.server.exe.url}
+                              download={rel.server.exe.name}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#30204F] bg-[#1A1038] px-3 py-1.5 text-xs font-semibold text-[#F5F0FF] hover:border-[#873CFF]/60"
+                            >
+                              <DownloadSimple weight="duotone" className="h-3.5 w-3.5 text-[#A65BFF]" />
+                              <span>Server (.exe)</span>
+                            </a>
+                          )}
                           <a
-                            href={rel.client.exe.url}
-                            download={rel.client.exe.name}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#873CFF] px-3 py-1.5 text-xs font-semibold text-[#F5F0FF] hover:bg-[#9752FF]"
+                            href={rel.htmlUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#30204F] bg-[#0B061C] px-3 py-1.5 text-xs text-[#C9B7FF] hover:border-[#873CFF]/60"
                           >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>Client (.exe)</span>
+                            <span>Release page</span>
+                            <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
                           </a>
-                        )}
-                        {rel.server.exe && (
-                          <a
-                            href={rel.server.exe.url}
-                            download={rel.server.exe.name}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#30204F] bg-[#1A1038] px-3 py-1.5 text-xs font-semibold text-[#F5F0FF] hover:border-[#873CFF]/60"
-                          >
-                            <Download className="h-3.5 w-3.5 text-[#A65BFF]" />
-                            <span>Server (.exe)</span>
-                          </a>
-                        )}
-                        <a
-                          href={rel.htmlUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#30204F] bg-[#0B061C] px-3 py-1.5 text-xs text-[#C9B7FF] hover:border-[#873CFF]/60"
+                        </>
+                      ) : (
+                        <Link
+                          href="/downloads"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#30204F] bg-[#1A1038] px-3.5 py-1.5 text-xs font-medium text-[#C9B7FF] transition-colors hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
                         >
-                          <span>Release page</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      </>
-                    ) : (
-                      <Link
-                        href="/downloads"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#30204F] bg-[#1A1038] px-3.5 py-1.5 text-xs font-medium text-[#C9B7FF] transition-colors hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
-                      >
-                        <Download className="h-3.5 w-3.5 text-[#A65BFF]" />
-                        <span>Downloads</span>
-                      </Link>
-                    )}
-                  </div>
+                          <DownloadSimple weight="duotone" className="h-3.5 w-3.5 text-[#A65BFF]" />
+                          <span>Downloads</span>
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-6 space-y-5">

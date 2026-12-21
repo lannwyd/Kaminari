@@ -1,45 +1,32 @@
 "use client";
 
 import { motion } from "framer-motion";
-import {
-  Database,
-  Hash,
-  Image as ImageIcon,
-  MessageSquareHeart,
-  Share2,
-  Video,
-} from "lucide-react";
+import { ChatsCircle, Crop, Hash, SpeakerHigh } from "@phosphor-icons/react/ssr";
 
 const FEATURES = [
   {
     icon: Hash,
-    title: "Servers & Channels",
-    description: "Create and manage servers, channels, and roles.",
+    title: "Servers, Channels & Roles",
+    description:
+      "Organize communities with text and voice channels, role permissions, invite codes, and synced unread counters.",
   },
   {
-    icon: Video,
-    title: "Voice & Video",
-    description: "Crystal-clear voice communication and video calls.",
+    icon: SpeakerHigh,
+    title: "Voice, Video & Screen Share",
+    description:
+      "Join low-latency voice rooms with camera sharing, screen streaming, mute/deafen controls, and per-user volume sliders.",
   },
   {
-    icon: MessageSquareHeart,
-    title: "Friends & DMs",
-    description: "Stay connected with your friends.",
+    icon: Crop,
+    title: "Image Editor & Live Sync",
+    description:
+      "Zoom, pan, rotate, and crop avatars, server icons, and multi-image attachments before sending — updating live across active chats.",
   },
   {
-    icon: ImageIcon,
-    title: "Media & Customization",
-    description: "Upload, edit, and personalize your images.",
-  },
-  {
-    icon: Database,
-    title: "Your Data",
-    description: "Your community, your data, your control.",
-  },
-  {
-    icon: Share2,
-    title: "Friend-Hosted",
-    description: "No permanently rented server required. Take turns hosting with trusted friends.",
+    icon: ChatsCircle,
+    title: "Friends, DMs & Presence",
+    description:
+      "Send friend requests, start direct messages, manage blocks, and track online or active voice status in real time.",
   },
 ];
 
@@ -66,13 +53,13 @@ export function Features() {
                 <span className="text-[#A65BFF]">you don&apos;t.</span>
               </h2>
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#A99CC7]">
-                A complete communication platform, designed for you and your friends.
+                Focused desktop chat and voice features built for fast daily hangouts — without bloat.
               </p>
             </div>
           </motion.div>
 
-          {/* 3x2 Feature grid */}
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* 2x2 Feature grid */}
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
             {FEATURES.map((feature, index) => {
               const Icon = feature.icon;
               return (
@@ -81,11 +68,11 @@ export function Features() {
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.4, delay: index * 0.04, ease: "easeOut" }}
+                  transition={{ duration: 0.4, delay: index * 0.05, ease: "easeOut" }}
                   className="group rounded-xl border border-[#30204F] bg-[#120A2B] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#873CFF]/55 hover:bg-[#1A1038]/85"
                 >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#30204F] bg-[#1A1038] text-[#A65BFF] transition-colors group-hover:border-[#873CFF]/45">
-                    <Icon className="h-5 w-5" />
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#30204F] bg-[#1A1038] text-[#A65BFF] transition-colors group-hover:border-[#873CFF]/45">
+                    <Icon weight="duotone" className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 text-base font-semibold tracking-tight text-[#F5F0FF]">
                     {feature.title}

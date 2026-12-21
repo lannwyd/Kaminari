@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Kaminari",
   },
   description:
-    "A lightweight, friend-hosted communication platform built for you and your friends. Keep your servers, messages, and community — all in one place.",
+    "A lightweight, self-hosted communication platform built for you and your friends. Keep your servers, messages, and community — all in one place.",
   icons: {
     icon: "/icon.png",
     apple: "/icon.png",

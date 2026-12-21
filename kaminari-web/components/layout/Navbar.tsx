@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Github, Menu, X } from "lucide-react";
+import { GithubLogo, List, X } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +87,7 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
             aria-label="Kaminari on GitHub"
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#30204F] bg-[#120A2B]/80 text-[#A99CC7] transition-colors hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
           >
-            <Github className="h-4 w-4" />
+            <GithubLogo weight="regular" className="h-4 w-4" />
           </a>
           <Link
             href="/changelog"
@@ -105,7 +105,7 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
           aria-expanded={mobileOpen}
           className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#30204F] bg-[#120A2B]/90 text-[#F5F0FF]"
         >
-          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {mobileOpen ? <X weight="bold" className="h-4 w-4" /> : <List weight="bold" className="h-4 w-4" />}
         </button>
       </div>
 
@@ -141,7 +141,7 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-xs font-medium text-[#A99CC7] hover:text-[#F5F0FF]"
                 >
-                  <Github className="h-4 w-4" />
+                  <GithubLogo weight="regular" className="h-4 w-4" />
                   GitHub Repository
                 </a>
                 <Link

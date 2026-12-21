@@ -51,8 +51,8 @@ jobs:
           projectPath: kaminari
           tagName: v__VERSION__
           releaseName: Kaminari v__VERSION__
-          releaseBody: 'Download the Windows installers below (`Kaminari` for everyone, `Kaminari Server` for the friend hosting tonight). Windows may show a SmartScreen warning because installers are not code-signed — click "More info", then "Run anyway".'
-          releaseDraft: true
+          releaseBody: 'Download the Windows installers below (`Kaminari` for everyone, `Kaminari Server` for the active host). Windows may show a SmartScreen warning because installers are not code-signed — click "More info", then "Run anyway".'
+          releaseDraft: false
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -64,7 +64,7 @@ jobs:
           args: --config src-tauri/tauri.release.conf.json
           tagName: v__VERSION__
           releaseName: Kaminari v__VERSION__
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

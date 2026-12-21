@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { CaretDown } from "@phosphor-icons/react/ssr";
 import type { DocCategory } from "@/lib/docs-content";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,8 @@ export function DocsSidebar({ categories }: DocsSidebarProps) {
           className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-[#F5F0FF]"
         >
           <span>Documentation Navigation</span>
-          <ChevronDown
+          <CaretDown
+            weight="bold"
             className={cn(
               "h-4 w-4 text-[#A65BFF] transition-transform",
               mobileOpen && "rotate-180"

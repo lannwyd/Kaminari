@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Github } from "lucide-react";
+import { GithubLogo } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 import { WindowsIcon } from "@/components/ui/WindowsIcon";
 
@@ -59,7 +59,7 @@ export function FinalCTA({ repoUrl }: FinalCTAProps) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-[#30204F] bg-[#120A2B]/85 px-6 py-3.5 text-sm font-semibold text-[#F5F0FF] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#873CFF]/60 hover:bg-[#1A1038]"
           >
-            <Github className="h-4 w-4 text-[#C9B7FF]" />
+            <GithubLogo weight="regular" className="h-4 w-4 text-[#C9B7FF]" />
             View on GitHub
           </a>
         </div>

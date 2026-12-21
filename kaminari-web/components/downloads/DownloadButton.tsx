@@ -1,4 +1,4 @@
-import { Download, ExternalLink } from "lucide-react";
+import { ArrowSquareOut, DownloadSimple } from "@phosphor-icons/react/ssr";
 import type { InstallerAsset } from "@/lib/releases";
 import { cn, formatBytes } from "@/lib/utils";
 import { WindowsIcon } from "@/components/ui/WindowsIcon";
@@ -29,7 +29,7 @@ export function DownloadButton({
           rel="noopener noreferrer"
           className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#30204F] bg-[#1A1038] px-5 py-3.5 text-sm font-semibold text-[#F5F0FF] transition-colors hover:border-[#873CFF]/60 hover:bg-[#23154B]"
         >
-          <ExternalLink className="h-4 w-4 text-[#A65BFF]" />
+          <ArrowSquareOut weight="regular" className="h-4 w-4 text-[#A65BFF]" />
           <span>View Releases on GitHub</span>
         </a>
       );
@@ -73,7 +73,10 @@ export function DownloadButton({
       )}
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <Download className="h-4 w-4 shrink-0 text-[#A65BFF] transition-transform group-hover:translate-y-0.5" />
+        <DownloadSimple
+          weight="duotone"
+          className="h-4 w-4 shrink-0 text-[#A65BFF] transition-transform group-hover:translate-y-0.5"
+        />
         <div className="min-w-0">
           <p className="font-medium text-[#F5F0FF]">{label}</p>
           <p className="truncate font-mono text-[11px] text-[#A99CC7]">{asset.name}</p>

@@ -1,18 +1,18 @@
 "use client";
 
 import {
+  GearSix,
   Hash,
   Headphones,
-  ImagePlus,
-  Mic,
-  PhoneOff,
+  ImageSquare,
+  MagnifyingGlass,
+  Microphone,
+  PaperPlaneRight,
+  PhoneDisconnect,
   Plus,
-  Search,
-  Send,
-  Settings,
+  SpeakerHigh,
   Users,
-  Volume2,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 
 interface KaminariClientWindowProps {
@@ -20,12 +20,12 @@ interface KaminariClientWindowProps {
 }
 
 /**
- * Faithful visual replica of the Kaminari desktop client (kaminari/src/pages/Main.tsx)
- * styled with the actual desktop app tokens (#0E0D16, #151421, #6650E6, #3DDC97).
+ * Architectural preview of the Kaminari desktop client window
+ * styled with the actual desktop app palette (#0E0D16, #151421, #6650E6, #3DDC97).
  */
 export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
   return (
-    <div className="relative rounded-2xl border border-[#30204F] bg-[#0E0D16] shadow-[0_28px_80px_-20px_rgba(7,3,18,0.95)] overflow-hidden text-left select-none">
+    <div className="relative rounded-2xl border border-[#30204F] bg-[#0E0D16] shadow-[0_32px_90px_-24px_rgba(7,3,18,0.95),0_0_55px_-20px_rgba(135,60,255,0.28)] overflow-hidden text-left select-none">
       {/* Subtle Windows title bar */}
       <div className="flex h-8 items-center justify-between border-b border-[#2E2A47] bg-[#0B061C] px-3.5 text-[11px] text-[#8A85A8]">
         <div className="flex items-center gap-2">
@@ -40,9 +40,9 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
         </div>
       </div>
 
-      {/* Desktop workspace grid mirroring Main.tsx */}
+      {/* Desktop workspace grid */}
       <div className="relative flex h-[380px] sm:h-[420px] bg-[#0E0D16] text-[#B4B0CF]">
-        {/* ServerList rail */}
+        {/* Server rail */}
         <div className="flex w-[52px] shrink-0 flex-col items-center gap-2.5 border-r border-[#2E2A47] bg-[#0E0D16] py-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E2A47] bg-[#151421]">
             <BoltLogo className="h-5 w-5" decorative />
@@ -56,16 +56,16 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
             SH
           </div>
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl border border-dashed border-[#2E2A47] text-[#8A85A8]">
-            <Plus className="h-4 w-4" />
+            <Plus weight="bold" className="h-4 w-4" />
           </div>
         </div>
 
-        {/* ChannelList + MiniProfile */}
+        {/* Channel sidebar + MiniProfile */}
         <div className="hidden sm:flex w-44 shrink-0 flex-col border-r border-[#2E2A47] bg-[#12111D]">
           <div className="flex h-11 items-center justify-between border-b border-[#2E2A47] px-3">
             <span className="truncate text-xs font-semibold text-[#EDEBFA]">Late Night</span>
             <span className="rounded bg-[#272050] px-1.5 py-0.5 font-mono text-[9px] text-[#9B8CFF]">
-              HOSTED
+              LIVE
             </span>
           </div>
 
@@ -76,12 +76,12 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
               </p>
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 rounded-md bg-[#221F38] px-2 py-1.5 font-medium text-[#EDEBFA]">
-                  <Hash className="h-3.5 w-3.5 text-[#9B8CFF]" />
+                  <Hash weight="bold" className="h-3.5 w-3.5 text-[#9B8CFF]" />
                   <span>general</span>
                 </div>
                 <div className="flex items-center justify-between rounded-md px-2 py-1.5 text-[#8A85A8]">
                   <span className="flex items-center gap-2">
-                    <Hash className="h-3.5 w-3.5" />
+                    <Hash weight="bold" className="h-3.5 w-3.5" />
                     <span>clips</span>
                   </span>
                   <span className="rounded-full bg-[#6650E6] px-1.5 text-[9px] font-semibold text-white">
@@ -89,7 +89,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[#8A85A8]">
-                  <Hash className="h-3.5 w-3.5" />
+                  <Hash weight="bold" className="h-3.5 w-3.5" />
                   <span>watch-party</span>
                 </div>
               </div>
@@ -101,7 +101,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
               </p>
               <div className="space-y-1">
                 <div className="flex items-center gap-2 rounded-md bg-[#272050]/70 px-2 py-1.5 text-[#EDEBFA]">
-                  <Volume2 className="h-3.5 w-3.5 text-[#3DDC97]" />
+                  <SpeakerHigh weight="duotone" className="h-3.5 w-3.5 text-[#3DDC97]" />
                   <span>General Voice</span>
                 </div>
                 <div className="ml-4 space-y-1.5 pt-0.5 text-[11px] text-[#B4B0CF]">
@@ -136,7 +136,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                 <p className="text-[10px] text-[#3DDC97]">Online</p>
               </div>
             </div>
-            <Settings className="h-3.5 w-3.5 text-[#8A85A8]" />
+            <GearSix weight="regular" className="h-3.5 w-3.5 text-[#8A85A8]" />
           </div>
         </div>
 
@@ -145,12 +145,12 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           {/* Channel Header */}
           <div className="flex h-11 items-center justify-between border-b border-[#2E2A47] px-4 shrink-0">
             <div className="flex items-center gap-2">
-              <Hash className="h-4 w-4 text-[#8A85A8]" />
+              <Hash weight="bold" className="h-4 w-4 text-[#8A85A8]" />
               <span className="text-xs font-semibold text-[#EDEBFA]">general</span>
             </div>
             <div className="flex items-center gap-3 text-[#8A85A8]">
-              <Search className="h-3.5 w-3.5" />
-              <Users className="h-3.5 w-3.5 text-[#EDEBFA]" />
+              <MagnifyingGlass weight="regular" className="h-3.5 w-3.5" />
+              <Users weight="regular" className="h-3.5 w-3.5 text-[#EDEBFA]" />
             </div>
           </div>
 
@@ -172,7 +172,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                   <span className="text-[10px] text-[#8A85A8]">today at 21:14</span>
                 </div>
                 <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">
-                  Just spun up Kaminari Server on my PC — link is live in DMs!
+                  Server is live on my fiber line — join link sent in DMs.
                 </p>
               </div>
             </div>
@@ -191,7 +191,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                   <span className="text-[10px] text-[#8A85A8]">today at 21:15</span>
                 </div>
                 <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">
-                  Switched hosts in 2 seconds without even logging out. Hopping into General Voice.
+                  Switched hosts without logging out. Hopping into General Voice.
                 </p>
                 <div className="mt-1.5 inline-flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-md border border-[#6650E6]/50 bg-[#272050] px-1.5 py-0.5 text-[10px] text-[#EDEBFA]">
@@ -221,7 +221,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           <div className="mx-3 mb-2 self-end w-60 rounded-xl border border-[#30204F] bg-[#0E0D16]/95 p-2.5 shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#3DDC97]" />
+                <SpeakerHigh weight="duotone" className="h-3.5 w-3.5 shrink-0 text-[#3DDC97]" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold leading-tight text-[#3DDC97]">
                     Voice Connected
@@ -229,18 +229,18 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                   <p className="truncate text-[11px] text-[#EDEBFA]">General Voice</p>
                 </div>
               </div>
-              <span className="font-mono text-[9px] text-[#8A85A8]">24 ms</span>
+              <span className="font-mono text-[9px] text-[#8A85A8]">18 ms</span>
             </div>
 
             <div className="mt-2 grid grid-cols-3 gap-1">
               <div className="flex items-center justify-center rounded-md bg-[#1D1B2D] py-1 text-[#B4B0CF]">
-                <Mic className="h-3.5 w-3.5" />
+                <Microphone weight="regular" className="h-3.5 w-3.5" />
               </div>
               <div className="flex items-center justify-center rounded-md bg-[#1D1B2D] py-1 text-[#B4B0CF]">
-                <Headphones className="h-3.5 w-3.5" />
+                <Headphones weight="regular" className="h-3.5 w-3.5" />
               </div>
               <div className="flex items-center justify-center rounded-md bg-[#FF6B7A]/20 py-1 text-[#FF6B7A]">
-                <PhoneOff className="h-3.5 w-3.5" />
+                <PhoneDisconnect weight="fill" className="h-3.5 w-3.5" />
               </div>
             </div>
           </div>
@@ -248,10 +248,10 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           {/* Message Input */}
           <div className="px-3 pb-3 shrink-0">
             <div className="flex items-center gap-2 rounded-lg border border-[#2E2A47] bg-[#1D1B2D] px-3 py-2 text-xs text-[#8A85A8]">
-              <ImagePlus className="h-4 w-4 shrink-0" />
+              <ImageSquare weight="regular" className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">Message #general</span>
               <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6650E6] text-white">
-                <Send className="h-3 w-3" />
+                <PaperPlaneRight weight="fill" className="h-3 w-3" />
               </div>
             </div>
           </div>

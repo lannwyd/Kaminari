@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Github, Hash, ShieldCheck, Video } from "lucide-react";
+import { GithubLogo } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 import { WindowsIcon } from "@/components/ui/WindowsIcon";
 import { KaminariClientWindow } from "@/components/home/KaminariClientWindow";
@@ -12,30 +12,21 @@ interface HeroProps {
   repoUrl: string;
 }
 
-const HIGHLIGHTS = [
-  { icon: Hash, label: "Servers & Channels" },
-  { icon: Video, label: "Voice & Video" },
-  { icon: ShieldCheck, label: "Your Data, Your Control" },
-];
-
 export function Hero({ version, repoUrl }: HeroProps) {
   return (
     <section className="relative overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-24 lg:min-h-[calc(100vh-2rem)] lg:flex lg:items-center">
       {/* Subtle atmospheric dark-violet lighting & minimal geometric slash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-      >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div
           className="absolute -top-24 left-1/4 h-[460px] w-[640px] rounded-full opacity-20 blur-[140px]"
           style={{ background: "radial-gradient(circle, #873CFF 0%, transparent 70%)" }}
         />
         <div
-          className="absolute top-1/3 right-[-8%] h-[420px] w-[420px] rounded-full opacity-20 blur-[130px]"
+          className="absolute top-1/4 right-[-6%] h-[460px] w-[460px] rounded-full opacity-25 blur-[130px]"
           style={{ background: "radial-gradient(circle, #A65BFF 0%, transparent 72%)" }}
         />
         <div className="bg-grain absolute inset-0" />
-        {/* Restrained Japanese-inspired diagonal razor line */}
+        {/* Restrained Japanese-inspired diagonal hairline */}
         <div className="absolute right-[18%] top-0 h-[130%] w-px origin-top rotate-[18deg] bg-gradient-to-b from-transparent via-[#30204F]/60 to-transparent" />
       </div>
 
@@ -46,13 +37,9 @@ export function Hero({ version, repoUrl }: HeroProps) {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: "easeOut" }}
-            className="lg:col-span-6 flex flex-col items-start"
+            className="lg:col-span-5 flex flex-col items-start"
           >
-            <span className="inline-flex items-center rounded-full border border-[#873CFF]/45 bg-[#120A2B]/90 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.14em] text-[#C9B7FF]">
-              FRIEND-HOSTED. ALWAYS TOGETHER.
-            </span>
-
-            <h1 className="mt-6 text-5xl sm:text-6xl lg:text-[4.5rem] font-extrabold tracking-tight text-[#F5F0FF] leading-[0.98]">
+            <h1 className="text-5xl sm:text-6xl lg:text-[4.5rem] font-extrabold tracking-tight text-[#F5F0FF] leading-[0.98]">
               Kaminari
             </h1>
 
@@ -61,8 +48,8 @@ export function Hero({ version, repoUrl }: HeroProps) {
               <span className="text-[#A65BFF]">Together.</span>
             </p>
 
-            <p className="mt-5 max-w-xl text-base sm:text-[17px] leading-relaxed text-[#A99CC7]">
-              A lightweight, friend-hosted communication platform built for you and your friends.
+            <p className="mt-5 max-w-lg text-base sm:text-[17px] leading-relaxed text-[#A99CC7]">
+              A lightweight, self-hosted communication platform built for you and your friends.
               Keep your servers, messages, and community — all in one place.
             </p>
 
@@ -81,51 +68,39 @@ export function Hero({ version, repoUrl }: HeroProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#30204F] bg-[#120A2B]/80 px-5 py-3.5 text-sm font-semibold text-[#F5F0FF] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#873CFF]/60 hover:bg-[#1A1038]"
               >
-                <Github className="h-4 w-4 text-[#C9B7FF]" />
+                <GithubLogo weight="regular" className="h-4 w-4 text-[#C9B7FF]" />
                 View on GitHub
               </a>
             </div>
-
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#30204F]/70 pt-6">
-              {HIGHLIGHTS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="flex items-center gap-2 text-xs font-medium text-[#A99CC7]">
-                    <Icon className="h-3.5 w-3.5 text-[#A65BFF]" />
-                    <span>{item.label}</span>
-                  </div>
-                );
-              })}
-            </div>
           </motion.div>
 
-          {/* Right column — Desktop client preview over standalone engraved bolt */}
+          {/* Right column — Visible glowing standalone bolt framing a level desktop client window */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08, ease: "easeOut" }}
-            className="relative lg:col-span-6"
+            className="relative lg:col-span-7 pt-10 sm:pt-14 lg:pt-16 lg:pr-14"
           >
-            {/* Decorative standalone engraved lightning bolt backdrop with restrained violet glow */}
+            {/* Towering standalone engraved lightning bolt positioned cleanly in open top-right skyline */}
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: "easeOut" }}
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-8 sm:-top-20 sm:-right-12 z-0 flex items-center justify-center"
+              className="pointer-events-none absolute -top-6 right-0 sm:-top-8 sm:right-2 lg:-top-10 lg:-right-4 z-0 flex items-center justify-center"
             >
               <div
-                className="absolute h-80 w-80 rounded-full opacity-35 blur-[75px]"
-                style={{ background: "radial-gradient(circle, #873CFF 0%, transparent 70%)" }}
+                className="absolute h-80 w-80 sm:h-96 sm:w-96 rounded-full opacity-45 blur-[85px]"
+                style={{ background: "radial-gradient(circle, #873CFF 0%, #A65BFF 35%, transparent 72%)" }}
               />
               <BoltLogo
                 decorative
-                className="relative h-[340px] w-[240px] sm:h-[420px] sm:w-[300px] opacity-30 drop-shadow-[0_0_26px_rgba(135,60,255,0.45)]"
+                className="relative h-[260px] w-[190px] sm:h-[360px] sm:w-[260px] lg:h-[430px] lg:w-[310px] opacity-65 drop-shadow-[0_0_32px_rgba(135,60,255,0.6)]"
               />
             </motion.div>
 
-            {/* Slightly tilted realistic Kaminari desktop client window */}
-            <div className="relative z-10 transition-transform duration-500 lg:rotate-[-1.25deg] lg:hover:rotate-0">
+            {/* Straight architectural client preview window (no tilted rotation) */}
+            <div className="relative z-10 transition-transform duration-300 hover:-translate-y-1">
               <KaminariClientWindow version={version} />
             </div>
           </motion.div>

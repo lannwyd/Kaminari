@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowsClockwise, ArrowSquareOut, Warning } from "@phosphor-icons/react/ssr";
 import type { ChangelogEntry } from "@/lib/changelog";
 import type { ReleaseSnapshot } from "@/lib/releases";
 import { formatReleaseDate } from "@/lib/utils";
@@ -77,7 +77,10 @@ export function DownloadsClientView({
             disabled={refreshing}
             className="inline-flex items-center gap-2 rounded-xl border border-[#30204F] bg-[#120A2B] px-3.5 py-2.5 text-xs font-medium text-[#F5F0FF] transition-colors hover:border-[#873CFF]/60 hover:bg-[#1A1038] disabled:opacity-60 cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#A65BFF] ${refreshing ? "animate-spin" : ""}`} />
+            <ArrowsClockwise
+              weight="bold"
+              className={`h-3.5 w-3.5 text-[#A65BFF] ${refreshing ? "animate-spin" : ""}`}
+            />
             <span>{refreshing ? "Checking..." : "Refresh Releases"}</span>
           </button>
         </div>
@@ -87,16 +90,16 @@ export function DownloadsClientView({
       {snapshot.status !== "ok" && (
         <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-[#873CFF]/45 bg-[#1A1038]/80 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#A65BFF]" />
+            <Warning weight="duotone" className="mt-0.5 h-5 w-5 shrink-0 text-[#A65BFF]" />
             <div className="text-sm">
               <p className="font-semibold text-[#F5F0FF]">
                 {snapshot.status === "empty"
-                  ? "Waiting for first published GitHub Release"
+                  ? "Waiting for published GitHub release assets"
                   : "Unable to retrieve live GitHub Releases"}
               </p>
               <p className="mt-1 text-xs sm:text-sm text-[#A99CC7]">
                 {snapshot.errorMessage ||
-                  "Direct installer downloads will populate here automatically as soon as a release is published on GitHub."}
+                  "Direct installer downloads will populate here automatically as soon as the release is published on GitHub."}
               </p>
             </div>
           </div>
@@ -108,7 +111,7 @@ export function DownloadsClientView({
             className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#30204F] bg-[#0B061C] px-4 py-2.5 text-xs font-semibold text-[#F5F0FF] transition-colors hover:border-[#873CFF]/70"
           >
             <span>Open GitHub Releases</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#A65BFF]" />
+            <ArrowSquareOut weight="regular" className="h-3.5 w-3.5 text-[#A65BFF]" />
           </a>
         </div>
       )}
@@ -133,9 +136,9 @@ export function DownloadsClientView({
           kind="server"
           title="Kaminari Server"
           subtitle="Host Launcher"
-          description="Host your community and let your friends connect to your server."
+          description="Host your community from the fastest connection and let everyone stay synced."
           version={snapshot.latestVersion}
-          compatibility="Windows 10 / 11 (x64) + Node.js"
+          compatibility="Windows 10 / 11 (x64)"
           formats=".exe / .msi"
           installers={serverInstallers}
           primaryLabel="Download Server"

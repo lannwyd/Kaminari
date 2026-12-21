@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Github } from "lucide-react";
+import { GithubLogo } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 
 interface FooterProps {
@@ -48,14 +48,14 @@ export function Footer({ version, repoUrl }: FooterProps) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F5F0FF]"
             >
-              <Github className="h-4 w-4" />
+              <GithubLogo weight="regular" className="h-4 w-4" />
               <span>GitHub</span>
             </a>
           </div>
         </div>
 
         <div className="mt-10 border-t border-[#30204F]/60 pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-[#A99CC7]">
-          <p>© 2026 Kaminari. A friend-hosted communication platform.</p>
+          <p>© 2026 Kaminari. A self-hosted communication platform.</p>
           <div className="flex items-center gap-5">
             <Link href="/changelog" className="transition-colors hover:text-[#F5F0FF]">
               Release History
