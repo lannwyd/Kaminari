@@ -1,7 +1,8 @@
-import { Hash, Volume2, Pencil, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
+import { Hash, Volume2, Pencil, Trash2, X, ArrowUp, ArrowDown, Bell, BellOff } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { useUnread } from "../../store/useUnread";
+import { useNotificationSettings } from "../../store/useNotificationSettings";
 import { api, resolveAssetUrl } from "../../lib/api";
 
 interface ChannelModalProps {
@@ -146,15 +147,24 @@ const ChannelItem = ({
     const [modal, setModal] = useState<"edit" | "delete" | null>(null)
     const { setSelectedChannel, joinVoiceChannel, selectedChannel, selectedServer, inVoiceChannel, view } = useStore()
     const unreadCount = useUnread((s) => (type === "text" ? s.channels[id]?.count ?? 0 : 0))
+    const isChannelMuted = useNotificationSettings((s) => s.mutedChannels.includes(id))
+    const isServerMuted = useNotificationSettings((s) =>
+        selectedServer?.id ? s.mutedServers.includes(selectedServer.id) : false
+    )
+    const toggleChannelMute = useNotificationSettings((s) => s.toggleChannelMute)
 
     const active = type === "text"
         ? view === "channel" && selectedChannel?.id === id
         : inVoiceChannel?.id === id
 
     const handleRightClick = (e: React.MouseEvent) => {
+        if (type !== "text" && !canManage) return
         e.preventDefault()
-        if (!canManage) return
-        setMenu({ x: e.clientX, y: e.clientY })
+        const menuWidth = 192
+        const menuHeight = canManage ? 190 : 48
+        const x = Math.min(e.clientX, window.innerWidth - menuWidth - 8)
+        const y = Math.min(e.clientY, window.innerHeight - menuHeight - 8)
+        setMenu({ x: Math.max(8, x), y: Math.max(8, y) })
     }
 
     const handleClick = () => {
@@ -187,34 +197,47 @@ const ChannelItem = ({
                         className="fixed z-50 bg-raised border border-line rounded-lg p-1 shadow-xl flex flex-col gap-0.5 w-48"
                         style={{ top: menu.y, left: menu.x }}
                     >
-                        <button
-                            onClick={() => { setModal("edit"); closeMenu() }}
-                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
-                        >
-                            <Pencil size={13} /> Edit Channel
-                        </button>
-                        {canMoveUp && onMove && (
+                        {type === "text" && (
                             <button
-                                onClick={() => { onMove(id, -1); closeMenu() }}
-                                className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
+                                onClick={() => { toggleChannelMute(id); closeMenu() }}
+                                className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full cursor-pointer"
                             >
-                                <ArrowUp size={13} /> Move Up
+                                {isChannelMuted ? <Bell size={13} /> : <BellOff size={13} />}
+                                {isChannelMuted ? "Unmute Channel" : "Mute Channel"}
                             </button>
                         )}
-                        {canMoveDown && onMove && (
-                            <button
-                                onClick={() => { onMove(id, 1); closeMenu() }}
-                                className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full"
-                            >
-                                <ArrowDown size={13} /> Move Down
-                            </button>
+                        {canManage && (
+                            <>
+                                <button
+                                    onClick={() => { setModal("edit"); closeMenu() }}
+                                    className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full cursor-pointer"
+                                >
+                                    <Pencil size={13} /> Edit Channel
+                                </button>
+                                {canMoveUp && onMove && (
+                                    <button
+                                        onClick={() => { onMove(id, -1); closeMenu() }}
+                                        className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full cursor-pointer"
+                                    >
+                                        <ArrowUp size={13} /> Move Up
+                                    </button>
+                                )}
+                                {canMoveDown && onMove && (
+                                    <button
+                                        onClick={() => { onMove(id, 1); closeMenu() }}
+                                        className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-hover text-fg-2 hover:text-fg text-xs w-full cursor-pointer"
+                                    >
+                                        <ArrowDown size={13} /> Move Down
+                                    </button>
+                                )}
+                                <button
+                                    onClick={() => { setModal("delete"); closeMenu() }}
+                                    className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-danger/20 text-danger text-xs w-full cursor-pointer"
+                                >
+                                    <Trash2 size={13} /> Delete Channel
+                                </button>
+                            </>
                         )}
-                        <button
-                            onClick={() => { setModal("delete"); closeMenu() }}
-                            className="flex flex-row items-center gap-2 px-3 py-2 rounded-lg hover:bg-danger/20 text-danger text-xs w-full"
-                        >
-                            <Trash2 size={13} /> Delete Channel
-                        </button>
                     </div>
                 </>
             )}
@@ -226,6 +249,9 @@ const ChannelItem = ({
                         : <Volume2 size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
                     }
                     <p className={`text-[13px] truncate flex-1 ${active ? "font-semibold text-fg" : unreadCount > 0 ? "text-fg font-semibold" : "font-medium"}`}>{name}</p>
+                    {type === "text" && (isChannelMuted || isServerMuted) && (
+                        <BellOff size={12} className="text-fg-muted shrink-0" />
+                    )}
                     {unreadCount > 0 && !active && (
                         <span className="bg-danger text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none shrink-0">
                             {unreadCount > 99 ? "99+" : unreadCount}

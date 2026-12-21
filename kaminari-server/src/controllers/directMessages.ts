@@ -191,8 +191,9 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-        const [targetRows, blockedRows, replyRows] = await Promise.all([
+        const [targetRows, senderRows, blockedRows, replyRows] = await Promise.all([
             db.select({ id: users.id }).from(users).where(eq(users.id, targetUserId)),
+            db.select({ username: users.username }).from(users).where(eq(users.id, userId)),
             db
                 .select({ id: friends.id })
                 .from(friends)
@@ -270,6 +271,7 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
 
         const hydrated = {
             ...created,
+            senderUsername: senderRows[0]?.username,
             attachments: savedAttachments,
             replyTo: replyTarget,
         }

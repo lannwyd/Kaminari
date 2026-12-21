@@ -1,4 +1,4 @@
-import { X, User, Palette, Radio, Check, Upload, Mic, RefreshCw, Trash2 } from "lucide-react"
+import { X, User, Palette, Radio, Check, Upload, Mic, RefreshCw, Trash2, Bell, BellOff } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import axios from "axios"
 import { Room } from "livekit-client"
@@ -6,6 +6,10 @@ import { useAuth } from "../../store/useAuth"
 import { useTheme, type ThemePreference } from "../../store/useTheme"
 import { useVoice } from "../../store/useVoice"
 import { useToast } from "../../store/useToast"
+import { useStore } from "../../store/useStore"
+import { useDms } from "../../store/useDms"
+import { useNotificationSettings } from "../../store/useNotificationSettings"
+import { notifyIncomingMessage } from "../../lib/notifications"
 import { applyUserUpdate } from "../../lib/syncUser"
 import {
     api,
@@ -19,7 +23,7 @@ import Avatar from "../Avatar"
 import ImageAdjustModal from "../ImageAdjustModal"
 import { APP_VERSION } from "../../lib/version"
 
-export type SettingsTab = "account" | "appearance" | "voice" | "connection"
+export type SettingsTab = "account" | "appearance" | "notifications" | "voice" | "connection"
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
     { value: "system", label: "System" },
@@ -39,6 +43,10 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
     const theme = useTheme((s) => s.theme)
     const setTheme = useTheme((s) => s.setTheme)
     const toast = useToast()
+    const servers = useStore((s) => s.servers)
+    const dmConversations = useDms((s) => s.conversations)
+    const notif = useNotificationSettings()
+    const [testingNotif, setTestingNotif] = useState(false)
 
     // Account state
     const [username, setUsername] = useState(me?.username ?? "")
@@ -240,6 +248,9 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                     <button type="button" onClick={() => setTab("appearance")} className={navItemClass(tab === "appearance")}>
                         <Palette size={14} /> Appearance
                     </button>
+                    <button type="button" onClick={() => setTab("notifications")} className={navItemClass(tab === "notifications")}>
+                        {notif.muteAll ? <BellOff size={14} className="text-danger" /> : <Bell size={14} />} Notifications
+                    </button>
                     <button type="button" onClick={() => setTab("voice")} className={navItemClass(tab === "voice")}>
                         <Mic size={14} /> Voice &amp; Audio
                     </button>
@@ -259,9 +270,11 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                                 ? "Account"
                                 : tab === "appearance"
                                     ? "Appearance"
-                                    : tab === "voice"
-                                        ? "Voice & Audio"
-                                        : "Host Connection"}
+                                    : tab === "notifications"
+                                        ? "Notifications"
+                                        : tab === "voice"
+                                            ? "Voice & Audio"
+                                            : "Host Connection"}
                         </p>
                         <button type="button" onClick={onClose} className="text-fg-muted hover:text-fg transition cursor-pointer">
                             <X size={18} />
@@ -395,6 +408,124 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                                         )
                                     })}
                                 </div>
+                            </div>
+                        )}
+
+                        {tab === "notifications" && (
+                            <div className="flex flex-col gap-4">
+                                <p className="text-xs text-fg-2">
+                                    Control Windows desktop notifications and sounds when Kaminari is minimized or in the background. Unread red badges stay visible even when muted.
+                                </p>
+
+                                <div className="flex flex-col gap-2">
+                                    {[
+                                        {
+                                            label: "Mute All (Do Not Disturb)",
+                                            desc: "Silence all desktop notifications and message chimes.",
+                                            checked: notif.muteAll,
+                                            onToggle: () => notif.setPreference("muteAll", !notif.muteAll),
+                                        },
+                                        {
+                                            label: "Notification Sound",
+                                            desc: "Play a subtle chime when an unmuted message arrives in background.",
+                                            checked: notif.soundEnabled,
+                                            onToggle: () => notif.setPreference("soundEnabled", !notif.soundEnabled),
+                                        },
+                                        {
+                                            label: "Direct Message Notifications",
+                                            desc: "Show Windows notifications for incoming DMs.",
+                                            checked: notif.notifyDms,
+                                            onToggle: () => notif.setPreference("notifyDms", !notif.notifyDms),
+                                        },
+                                        {
+                                            label: "Server Channel Notifications",
+                                            desc: "Show Windows notifications for text channel messages.",
+                                            checked: notif.notifyChannels,
+                                            onToggle: () => notif.setPreference("notifyChannels", !notif.notifyChannels),
+                                        },
+                                    ].map((row) => (
+                                        <button
+                                            key={row.label}
+                                            type="button"
+                                            onClick={row.onToggle}
+                                            className="flex items-center justify-between gap-3 bg-field border border-line rounded-lg px-3.5 py-2.5 text-left hover:bg-hover/60 transition cursor-pointer"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-semibold text-fg">{row.label}</p>
+                                                <p className="text-[11px] text-fg-muted mt-0.5">{row.desc}</p>
+                                            </div>
+                                            <span
+                                                className={`w-9 h-5 rounded-full p-0.5 flex items-center shrink-0 transition ${
+                                                    row.checked ? "bg-brand justify-end" : "bg-line justify-start"
+                                                }`}
+                                            >
+                                                <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex items-center gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        disabled={testingNotif}
+                                        onClick={async () => {
+                                            setTestingNotif(true)
+                                            const ok = await notifyIncomingMessage({
+                                                kind: "test",
+                                                title: "Kaminari Test Notification",
+                                                body: "Desktop notifications are working :zap:",
+                                                forceTest: true,
+                                            })
+                                            setTestingNotif(false)
+                                            if (ok) {
+                                                toast.success("Test notification sent")
+                                            } else {
+                                                toast.error("Notification permission blocked or unavailable")
+                                            }
+                                        }}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                                    >
+                                        <Bell size={13} />
+                                        {testingNotif ? "Sending..." : "Send Test Notification"}
+                                    </button>
+                                </div>
+
+                                {(notif.mutedServers.length > 0 || notif.mutedChannels.length > 0 || notif.mutedDms.length > 0) && (
+                                    <div className="pt-3 border-t border-line flex flex-col gap-2">
+                                        <p className="text-[11px] uppercase font-semibold text-fg-muted">Muted Overrides</p>
+                                        {notif.mutedServers.map((sid) => {
+                                            const label = servers.find((s) => s.id === sid)?.name ?? `Server (${sid.slice(0, 6)})`
+                                            return (
+                                                <div key={`s-${sid}`} className="flex items-center justify-between bg-field border border-line rounded-lg px-3 py-1.5 text-xs">
+                                                    <span className="text-fg-2 truncate">Server: {label}</span>
+                                                    <button type="button" onClick={() => notif.unmuteServer(sid)} className="text-brand-text hover:underline cursor-pointer shrink-0">
+                                                        Unmute
+                                                    </button>
+                                                </div>
+                                            )
+                                        })}
+                                        {notif.mutedChannels.map((cid) => (
+                                            <div key={`c-${cid}`} className="flex items-center justify-between bg-field border border-line rounded-lg px-3 py-1.5 text-xs">
+                                                <span className="text-fg-2 truncate">Channel: {cid.slice(0, 8)}</span>
+                                                <button type="button" onClick={() => notif.unmuteChannel(cid)} className="text-brand-text hover:underline cursor-pointer shrink-0">
+                                                    Unmute
+                                                </button>
+                                            </div>
+                                        ))}
+                                        {notif.mutedDms.map((uid) => {
+                                            const label = dmConversations.find((c) => c.user.id === uid)?.user.username ?? `User (${uid.slice(0, 6)})`
+                                            return (
+                                                <div key={`d-${uid}`} className="flex items-center justify-between bg-field border border-line rounded-lg px-3 py-1.5 text-xs">
+                                                    <span className="text-fg-2 truncate">DM: {label}</span>
+                                                    <button type="button" onClick={() => notif.unmuteDm(uid)} className="text-brand-text hover:underline cursor-pointer shrink-0">
+                                                        Unmute
+                                                    </button>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         )}
 

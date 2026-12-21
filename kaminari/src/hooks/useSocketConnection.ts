@@ -11,7 +11,7 @@ import { useMembers, type Member } from "../store/useMembers"
 import { useVoicePresence } from "../store/useVoicePresence"
 import { useConnection } from "../store/useConnection"
 import { useUnread } from "../store/useUnread"
-import { notifyIfBackground } from "../lib/notifications"
+import { ensureNotificationPermission, notifyIncomingMessage } from "../lib/notifications"
 import { resetAllStores } from "../lib/resetStores"
 import { applyUserUpdate } from "../lib/syncUser"
 
@@ -96,6 +96,7 @@ export const useSocketConnection = () => {
             setConnected(activeHost)
             void useAuth.getState().verifySession()
             void useUnread.getState().load()
+            void ensureNotificationPermission()
             if (needsResyncRef.current) {
                 needsResyncRef.current = false
                 bumpSync()
@@ -118,23 +119,40 @@ export const useSocketConnection = () => {
             scheduleOfflineGrace("Disconnected from host")
         }
 
-        const onDm = (m: DirectMessage) => {
+        const onDm = (m: DirectMessage & { senderUsername?: string }) => {
             const myId = useAuth.getState().user?.id
             if (!myId) return
             useDms.getState().onNewMessage(m, myId)
 
             const app = useStore.getState()
             const viewingThisDm = app.view === "dm" && app.selectedDM?.id === m.senderId
-            if (m.senderId !== myId && !viewingThisDm) {
-                useUnread.getState().incrementDm(m.senderId)
+            if (m.senderId !== myId) {
+                if (!viewingThisDm) {
+                    useUnread.getState().incrementDm(m.senderId)
+                }
                 const senderName =
-                    useDms.getState().conversations.find((c) => c.user.id === m.senderId)?.user.username ??
+                    m.senderUsername ||
+                    useDms.getState().conversations.find((c) => c.user.id === m.senderId)?.user.username ||
+                    useFriends.getState().friends.find((f) => f.id === m.senderId)?.username ||
                     "Direct Message"
-                void notifyIfBackground(senderName, m.content || "Sent an attachment")
+                void notifyIncomingMessage({
+                    kind: "dm",
+                    title: senderName,
+                    body: m.content || "Sent an attachment",
+                    senderId: m.senderId,
+                })
             }
         }
 
-        const onChannelActivity = (d: { serverId: string; channelId: string; userId: string }) => {
+        const onChannelActivity = (d: {
+            serverId: string
+            channelId: string
+            userId: string
+            serverName?: string
+            channelName?: string
+            username?: string
+            preview?: string
+        }) => {
             const myId = useAuth.getState().user?.id
             if (d.userId === myId) return
             const app = useStore.getState()
@@ -142,6 +160,21 @@ export const useSocketConnection = () => {
             if (!viewingThisChannel) {
                 useUnread.getState().incrementChannel(d.serverId, d.channelId)
             }
+            const serverName =
+                d.serverName || app.servers.find((s) => s.id === d.serverId)?.name || "Kaminari"
+            const channelLabel = d.channelName ? `#${d.channelName}` : "New message"
+            const title = `${channelLabel} · ${serverName}`
+            const body = d.username
+                ? `${d.username}: ${d.preview || "Sent a message"}`
+                : (d.preview || "New message received")
+            void notifyIncomingMessage({
+                kind: "channel",
+                title,
+                body,
+                serverId: d.serverId,
+                channelId: d.channelId,
+                senderId: d.userId,
+            })
         }
 
         const onMemberJoined = (d: { serverId: string; member: Member }) =>

@@ -1,7 +1,8 @@
-import { ChevronDown, Pencil, LogOut, Trash2, X, Settings } from "lucide-react"
+import { ChevronDown, Pencil, LogOut, Trash2, X, Settings, Bell, BellOff } from "lucide-react"
 import { useState } from "react"
 import { useStore } from "../../store/useStore"
 import { usePermissions } from "../../hooks/usePermissions"
+import { useNotificationSettings } from "../../store/useNotificationSettings"
 import { api } from "../../lib/api"
 import ServerSettingsModal from "./ServerSettingsModal"
 
@@ -134,6 +135,8 @@ const ServerModal = ({ mode, serverId, name, onClose }: {
 const ServerMenu = () => {
     const server = useStore((s) => s.selectedServer)
     const { isOwner, isAdmin } = usePermissions()
+    const isMuted = useNotificationSettings((s) => (server ? s.mutedServers.includes(server.id) : false))
+    const toggleServerMute = useNotificationSettings((s) => s.toggleServerMute)
     const [open, setOpen] = useState(false)
     const [modal, setModal] = useState<Mode | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
@@ -172,11 +175,19 @@ const ServerMenu = () => {
                     className="hover:bg-hover hover:cursor-pointer rounded-lg flex justify-start items-center gap-1.5 p-1.5"
                 >
                     <p className="text-sm font-bold text-fg truncate flex-1">{server.name}</p>
+                    {isMuted && <BellOff size={13} className="shrink-0 text-fg-muted" />}
                     <ChevronDown size={16} className="shrink-0 text-fg-2" />
                 </div>
 
                 {open && (
                     <div className="absolute left-0 top-full mt-1 z-50 w-44 bg-raised border border-line rounded-lg p-1 shadow-xl flex flex-col gap-0.5">
+                        <button
+                            onClick={() => { toggleServerMute(server.id); setOpen(false) }}
+                            className={`${itemClass} text-fg-2 hover:text-fg cursor-pointer`}
+                        >
+                            {isMuted ? <Bell size={13} /> : <BellOff size={13} />}
+                            {isMuted ? "Unmute server" : "Mute server"}
+                        </button>
                         {isAdmin && (
                             <button
                                 onClick={() => { setOpen(false); setSettingsOpen(true) }}

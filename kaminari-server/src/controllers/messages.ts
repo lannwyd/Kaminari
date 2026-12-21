@@ -1,6 +1,6 @@
 import type { Response } from 'express'
 import { db } from '../db.js'
-import { attachments, channels, messageReactions, messages, serverMembers, users } from '../schema.js'
+import { attachments, channels, messageReactions, messages, serverMembers, servers, users } from '../schema.js'
 import { eq, and, desc, lt, inArray } from 'drizzle-orm'
 import type { AuthRequest } from '../middleware/auth.js'
 import { getIO } from '../socket.js'
@@ -230,10 +230,13 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
                 .select({
                     channelId: channels.id,
                     channelType: channels.type,
+                    channelName: channels.name,
                     serverId: channels.serverId,
+                    serverName: servers.name,
                     memberId: serverMembers.id,
                 })
                 .from(channels)
+                .innerJoin(servers, eq(servers.id, channels.serverId))
                 .leftJoin(
                     serverMembers,
                     and(eq(serverMembers.serverId, channels.serverId), eq(serverMembers.userId, userId))
@@ -332,6 +335,10 @@ export const createMessage = async (req: AuthRequest, res: Response) => {
             serverId: access.serverId,
             channelId,
             userId,
+            serverName: access.serverName,
+            channelName: access.channelName,
+            username: userRecord.username,
+            preview: cleanContent ? cleanContent.slice(0, 140) : 'Sent an attachment',
         })
 
         res.status(201).json(payload)

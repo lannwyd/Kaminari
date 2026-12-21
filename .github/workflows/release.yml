@@ -45,6 +45,24 @@ jobs:
           Push-Location kaminari-host; npm ci; Pop-Location
         shell: pwsh
 
+      - name: Clear existing installer assets on re-tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $assetsJson = gh release view $tag --json assets 2>$null
+          if ($LASTEXITCODE -eq 0 -and $assetsJson) {
+            $assets = ($assetsJson | ConvertFrom-Json).assets
+            foreach ($a in $assets) {
+              if ($a.name -match '\.(exe|msi|sig)$') {
+                Write-Host "Deleting existing asset: $($a.name)"
+                gh release delete-asset $tag "$($a.name)" --yes
+              }
+            }
+          }
+        shell: pwsh
+
       - name: Build Kaminari Client
         uses: tauri-apps/tauri-action@v0
         with:

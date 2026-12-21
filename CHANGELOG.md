@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Consecutive message grouping within 5 minutes, date dividers (`Today`, `Yesterday`, formatted dates), smart auto-scroll with unread "Jump to latest" pill, and MRU in-memory `chatCache`.
   - Real-time `user:updated` socket propagation so avatar/username updates refresh across active chats, cached messages, members, DMs, and friends immediately.
   - Categorized, searchable chat emoji picker (`EmojiPicker`), `:shortcode:` autocomplete (`Tab` to insert) and Markdown resolution, plus a full `+` reaction picker beyond the 6 quick presets.
+  - Native Windows background toast notifications (`tauri-plugin-notification`) for both Direct Messages and server text channels with global Do Not Disturb, sound toggle, DM/channel toggles, per-server/per-channel/per-DM mute menus, `1500ms` sound cooldown, `:shortcode:` preview formatting, click-to-focus, and a Settings test button.
 - **Database Performance**:
   - Migration adding indexes across `messages`, `direct_messages`, `attachments`, and `message_reactions`, paired with parallelized message history queries.
 
@@ -32,7 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Auto-detected bundled `resources\kaminari-server` and Windows verbatim paths cleanly inside installed builds of **Kaminari Server**.
-- Kept red unread indicators visible on text channels when viewing a voice channel (`view === "channel"` check).
+- Kept red unread indicators visible on text channels when viewing a voice channel (`view === "channel"` check), restored taskbar-minimized windows on tray click (`unminimize()`), and included `senderUsername` on first-time DM notifications.
 - Guarded duplicate voice room joins via sequence tracking (`joinSeq`) when switching channels or mounts.
 - Cleared stale authentication sessions cleanly on `401`/`404` responses when switching hosts or databases.
 

@@ -1,9 +1,10 @@
-import { Settings, Copy, Check, LogOut, Pencil, Radio } from "lucide-react";
+import { Settings, Copy, Check, LogOut, Pencil, Radio, Bell, BellOff } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../store/useAuth";
 import { usePresence } from "../../store/usePresence";
 import { useConnection } from "../../store/useConnection";
 import { useTheme, type ThemePreference } from "../../store/useTheme";
+import { useNotificationSettings } from "../../store/useNotificationSettings";
 import Avatar from "../Avatar";
 import SettingsModal, { type SettingsTab } from "./SettingsModal";
 
@@ -21,6 +22,8 @@ const MiniProfile = () => {
     const phase = useConnection((s) => s.phase)
     const theme = useTheme((s) => s.theme)
     const setTheme = useTheme((s) => s.setTheme)
+    const muteAll = useNotificationSettings((s) => s.muteAll)
+    const toggleMuteAll = useNotificationSettings((s) => s.toggleMuteAll)
 
     const [open, setOpen] = useState(false)
     const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
@@ -119,6 +122,19 @@ const MiniProfile = () => {
                         <p className="text-xs font-semibold text-fg truncate">{me.username}</p>
                         <p className="text-xs text-fg-muted truncate">{status}</p>
                     </div>
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            toggleMuteAll()
+                        }}
+                        title={muteAll ? "Unmute notifications (Do Not Disturb is on)" : "Mute all notifications"}
+                        className={`p-1 rounded-md hover:bg-raised transition cursor-pointer shrink-0 ${
+                            muteAll ? "text-danger" : "text-fg-muted hover:text-fg"
+                        }`}
+                    >
+                        {muteAll ? <BellOff size={14} /> : <Bell size={14} />}
+                    </button>
                     <Settings size={14} className="text-fg-muted shrink-0" />
                 </div>
             </div>

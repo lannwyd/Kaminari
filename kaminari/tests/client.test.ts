@@ -16,6 +16,12 @@ const { normalizeServerUrl, isValidServerUrl, isNetworkError } = await import(".
 const { getCachedChat, setCachedChat, patchUserInCache, clearChatCache } = await import("../src/lib/chatCache")
 const { dayKey, formatDayLabel, shouldGroupMessage } = await import("../src/lib/messageFeed")
 const { replaceEmojiShortcodes, searchEmojis, recordRecentEmoji, getRecentEmojis } = await import("../src/lib/emojis")
+const {
+    useNotificationSettings,
+    shouldNotifyDmFromState,
+    shouldNotifyChannelFromState,
+} = await import("../src/store/useNotificationSettings")
+const { formatNotificationBody } = await import("../src/lib/notifications")
 const { APP_VERSION } = await import("../src/lib/version")
 
 describe("client stores", () => {
@@ -139,5 +145,34 @@ describe("client stores", () => {
         recordRecentEmoji("⚡")
         recordRecentEmoji("🔥")
         expect(getRecentEmojis()).toEqual(["🔥", "⚡"])
+    })
+
+    it("evaluates global, category, and per-target notification mute rules", () => {
+        const store = useNotificationSettings.getState()
+        store.resetSettings()
+
+        expect(shouldNotifyDmFromState(useNotificationSettings.getState(), "u2")).toBe(true)
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s1", "c1")).toBe(true)
+
+        store.toggleDmMute("u2")
+        expect(shouldNotifyDmFromState(useNotificationSettings.getState(), "u2")).toBe(false)
+        expect(shouldNotifyDmFromState(useNotificationSettings.getState(), "u3")).toBe(true)
+
+        store.toggleChannelMute("c1")
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s1", "c1")).toBe(false)
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s1", "c2")).toBe(true)
+
+        store.toggleServerMute("s1")
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s1", "c2")).toBe(false)
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s2", "c3")).toBe(true)
+
+        store.setPreference("notifyChannels", false)
+        expect(shouldNotifyChannelFromState(useNotificationSettings.getState(), "s2", "c3")).toBe(false)
+
+        store.setPreference("muteAll", true)
+        expect(shouldNotifyDmFromState(useNotificationSettings.getState(), "u3")).toBe(false)
+
+        expect(formatNotificationBody("  GG :fire: :zap:  ")).toBe("GG 🔥 ⚡")
+        expect(formatNotificationBody("")).toBe("Sent an attachment")
     })
 })
