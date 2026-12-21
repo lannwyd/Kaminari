@@ -16,13 +16,13 @@
   "server": {
     "exe": {
       "name": "Kaminari Server_0.2.0_x64-setup.exe",
-      "size": 4947862,
-      "sha256": "ab2afb55467302a5361b831b4a18bcc037b2a64ccdf888f0c3d2c009f1518806"
+      "size": 4948342,
+      "sha256": "a24ea1d6bff2577ba2a7ab6e95a6665dfca9dd83eabe1c880735467576f9ce3e"
     },
     "msi": {
       "name": "Kaminari Server_0.2.0_x64_en-US.msi",
-      "size": 10874357,
-      "sha256": "9926f15392dcb97754cf9009a62755dd7fb4e8a4447bb683f4a051c2a54d4c82"
+      "size": 10890741,
+      "sha256": "e26a8e7b7b87a4ce2576a65615be76fa51291adad330a6dde6bacc3a6fd34a85"
     }
   },
   "checksumFiles": [
