@@ -7,6 +7,33 @@ const BUNDLE_PREFIX = "kaminari-host-v1:";
 const PLAIN_BUNDLE_PREFIX = "kaminari-host-plain-v1:";
 const ITERATIONS = 200_000;
 
+function resolveVoiceFields(config) {
+    const livekitUrl = config.livekitUrl?.trim() || "";
+    const livekitApiKey = config.livekitApiKey?.trim() || "";
+    const livekitApiSecret = config.livekitApiSecret?.trim() || "";
+    const hasCloudCreds = Boolean(livekitUrl && livekitApiKey && livekitApiSecret);
+    const voiceMode =
+        config.voiceMode === "local"
+            ? "local"
+            : config.voiceMode === "cloud" || hasCloudCreds
+                ? "cloud"
+                : "cloud";
+
+    if (voiceMode === "cloud" && livekitUrl && !/^wss?:\/\/|^https:\/\//i.test(livekitUrl)) {
+        throw new Error("LIVEKIT_URL must start with wss:// or https://");
+    }
+    if (voiceMode === "cloud" && livekitUrl && /^ws:\/\//i.test(livekitUrl)) {
+        throw new Error("LIVEKIT_URL must use wss:// (encrypted) for LiveKit Cloud.");
+    }
+
+    return {
+        voiceMode,
+        livekitUrl: voiceMode === "cloud" ? livekitUrl : "",
+        livekitApiKey: voiceMode === "cloud" ? livekitApiKey : "",
+        livekitApiSecret: voiceMode === "cloud" ? livekitApiSecret : "",
+    };
+}
+
 /** Encode a shared group host configuration without a passphrase (for private distribution only). */
 export function packPlainHostBundle(config) {
     if (!config.databaseUrl?.trim()) {
@@ -15,15 +42,16 @@ export function packPlainHostBundle(config) {
     if (!config.jwtSecret?.trim()) {
         throw new Error("JWT_SECRET is required to pack a locked group bundle.");
     }
+    const voice = resolveVoiceFields(config);
     const shareable = {
         databaseUrl: config.databaseUrl.trim(),
         directUrl: config.directUrl?.trim() || null,
         jwtSecret: config.jwtSecret.trim(),
         port: Number(config.port) || 3000,
-        voiceMode: config.voiceMode === "cloud" ? "cloud" : "local",
-        livekitUrl: config.livekitUrl?.trim() || "",
-        livekitApiKey: config.livekitApiKey?.trim() || "",
-        livekitApiSecret: config.livekitApiSecret?.trim() || "",
+        voiceMode: voice.voiceMode,
+        livekitUrl: voice.livekitUrl,
+        livekitApiKey: voice.livekitApiKey,
+        livekitApiSecret: voice.livekitApiSecret,
         cloudinaryCloudName: config.cloudinaryCloudName?.trim() || "",
         cloudinaryApiKey: config.cloudinaryApiKey?.trim() || "",
         cloudinaryApiSecret: config.cloudinaryApiSecret?.trim() || "",
@@ -71,15 +99,16 @@ export async function packHostBundle(config, passphrase) {
         throw new Error("Passphrase must be at least 4 characters.");
     }
 
+    const voice = resolveVoiceFields(config);
     const shareable = {
         databaseUrl: config.databaseUrl.trim(),
         directUrl: config.directUrl?.trim() || null,
         jwtSecret: config.jwtSecret.trim(),
         port: Number(config.port) || 3000,
-        voiceMode: config.voiceMode === "cloud" ? "cloud" : "local",
-        livekitUrl: null,
-        livekitApiKey: null,
-        livekitApiSecret: null,
+        voiceMode: voice.voiceMode,
+        livekitUrl: voice.livekitUrl || null,
+        livekitApiKey: voice.livekitApiKey || null,
+        livekitApiSecret: voice.livekitApiSecret || null,
         cloudinaryCloudName: config.cloudinaryCloudName?.trim() || null,
         cloudinaryApiKey: config.cloudinaryApiKey?.trim() || null,
         cloudinaryApiSecret: config.cloudinaryApiSecret?.trim() || null,
@@ -172,6 +201,10 @@ async function main() {
                 "  --database-url <url>   Override DATABASE_URL",
                 "  --direct-url <url>     Override DIRECT_URL",
                 "  --jwt-secret <hex>     Override JWT_SECRET",
+                "  --voice-mode <mode>    cloud (default) | local",
+                "  --livekit-url <url>    Override LIVEKIT_URL (wss://...livekit.cloud)",
+                "  --livekit-key <key>    Override LIVEKIT_API_KEY",
+                "  --livekit-secret <s>   Override LIVEKIT_API_SECRET",
                 "  --cloud-name <name>    Override CLOUDINARY_CLOUD_NAME",
                 "  --api-key <key>        Override CLOUDINARY_API_KEY",
                 "  --api-secret <secret>  Override CLOUDINARY_API_SECRET",
@@ -194,6 +227,10 @@ async function main() {
     let databaseUrl = flags["database-url"] ?? fileEnv.DATABASE_URL ?? "";
     let directUrl = flags["direct-url"] ?? fileEnv.DIRECT_URL ?? "";
     let jwtSecret = flags["jwt-secret"] ?? fileEnv.JWT_SECRET ?? "";
+    const livekitUrl = flags["livekit-url"] ?? fileEnv.LIVEKIT_URL ?? "";
+    const livekitApiKey = flags["livekit-key"] ?? fileEnv.LIVEKIT_API_KEY ?? "";
+    const livekitApiSecret = flags["livekit-secret"] ?? fileEnv.LIVEKIT_API_SECRET ?? "";
+    const voiceMode = flags["voice-mode"] === "local" ? "local" : "cloud";
     const cloudinaryCloudName = flags["cloud-name"] ?? fileEnv.CLOUDINARY_CLOUD_NAME ?? "";
     const cloudinaryApiKey = flags["api-key"] ?? fileEnv.CLOUDINARY_API_KEY ?? "";
     const cloudinaryApiSecret = flags["api-secret"] ?? fileEnv.CLOUDINARY_API_SECRET ?? "";
@@ -244,6 +281,10 @@ async function main() {
         databaseUrl,
         directUrl: directUrl || null,
         jwtSecret,
+        voiceMode,
+        livekitUrl: livekitUrl || null,
+        livekitApiKey: livekitApiKey || null,
+        livekitApiSecret: livekitApiSecret || null,
         cloudinaryCloudName: cloudinaryCloudName || null,
         cloudinaryApiKey: cloudinaryApiKey || null,
         cloudinaryApiSecret: cloudinaryApiSecret || null,

@@ -12,7 +12,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
         return
     }
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string }
+        const decoded = jwt.verify(token, process.env.JWT_SECRET!, { algorithms: ['HS256'] }) as { userId: string }
         req.userId = decoded.userId
         next()
     } catch {

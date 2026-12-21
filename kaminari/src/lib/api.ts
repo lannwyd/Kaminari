@@ -30,6 +30,27 @@ export function isValidServerUrl(url: string): boolean {
     }
 }
 
+/** Return true if a URL targets the local loopback interface. */
+export function isLocalhostServerUrl(url: string): boolean {
+    try {
+        const host = new URL(normalizeServerUrl(url)).hostname
+        return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+    } catch {
+        return false
+    }
+}
+
+/** Check that a server URL uses https:// (or http:// on localhost). */
+export function isSecureServerUrl(url: string): boolean {
+    try {
+        const parsed = new URL(normalizeServerUrl(url))
+        if (parsed.protocol === 'https:') return true
+        return parsed.protocol === 'http:' && isLocalhostServerUrl(url)
+    } catch {
+        return false
+    }
+}
+
 /** Read the saved server URL, falling back to VITE_API_URL or localhost:3000. */
 export function getServerUrl(): string {
     const saved = localStorage.getItem(SERVER_URL_KEY)
@@ -90,14 +111,26 @@ export function setServerUrl(url: string): void {
     }
 }
 
+export interface SwitchHostOptions {
+    /** Called before sending the active session token to a previously unseen host. */
+    confirmSendToken?: (targetUrl: string) => boolean | Promise<boolean>
+}
+
 /**
  * Switch to a new host URL while preserving the active login session if both hosts
- * share the same database and JWT secret. Falls back to logout if the token is rejected.
+ * share the same database and JWT secret. Checks /health unauthenticated first and
+ * asks for confirmation before forwarding the bearer token to a new host.
  */
-export async function switchHostUrl(url: string): Promise<'kept' | 'logged_out'> {
+export async function switchHostUrl(
+    url: string,
+    options?: SwitchHostOptions
+): Promise<'kept' | 'logged_out'> {
     const clean = normalizeServerUrl(url)
     if (!isValidServerUrl(clean)) {
         throw new Error('Address must start with http:// or https://')
+    }
+    if (!isSecureServerUrl(clean)) {
+        throw new Error('Remote host addresses must use https:// to protect your session token.')
     }
 
     const prev = getServerUrl()
@@ -113,20 +146,42 @@ export async function switchHostUrl(url: string): Promise<'kept' | 'logged_out'>
         return 'logged_out'
     }
 
+    // Check host reachability without sending credentials first.
+    const health = await axios.get(`${clean}/health`, { timeout: 10_000 })
+    if (!health.data?.ok) {
+        throw new Error('That address did not respond as a Kaminari host.')
+    }
+
+    const isKnownHost = getRecentServerUrls().includes(clean)
+    let allowedToSendToken = isKnownHost
+    if (!isKnownHost) {
+        const confirmFn =
+            options?.confirmSendToken ??
+            ((target: string) =>
+                typeof window !== 'undefined' && typeof window.confirm === 'function'
+                    ? window.confirm(
+                          `Keep your current session on this new host?\n\n${target}\n\nClick OK only if you trust this host with your login token. Click Cancel to switch and sign in fresh.`
+                      )
+                    : false)
+        allowedToSendToken = await confirmFn(clean)
+    }
+
     let tokenValidOnNewHost = false
-    try {
-        const res = await axios.get(`${clean}/api/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` },
-            timeout: 10_000,
-        })
-        if (res.data?.id) {
-            useAuth.getState().updateUser(res.data)
-            tokenValidOnNewHost = true
-        }
-    } catch (err: any) {
-        const status = err?.response?.status
-        if (status !== 401 && status !== 404) {
-            throw err
+    if (allowedToSendToken) {
+        try {
+            const res = await axios.get(`${clean}/api/auth/me`, {
+                headers: { Authorization: `Bearer ${token}` },
+                timeout: 10_000,
+            })
+            if (res.data?.id) {
+                useAuth.getState().updateUser(res.data)
+                tokenValidOnNewHost = true
+            }
+        } catch (err: any) {
+            const status = err?.response?.status
+            if (status !== 401 && status !== 404) {
+                throw err
+            }
         }
     }
 

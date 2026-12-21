@@ -19,6 +19,16 @@ const MAX_LOGS: usize = 300;
 const VOICE_TCP_PORT: u16 = 7881;
 const VOICE_UDP_PORT: u16 = 7882;
 
+const CLOUDFLARED_URL: &str =
+    "https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-windows-amd64.exe";
+const CLOUDFLARED_SHA256: &str =
+    "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264";
+
+const LIVEKIT_ZIP_URL: &str =
+    "https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip";
+const LIVEKIT_ZIP_SHA256: &str =
+    "e97e314cde8907ed0a99aebca43f569f9e1ddb0a04e995c37bd04c4acf202734";
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HostConfig {
@@ -301,20 +311,62 @@ fn extract_trycloudflare_url(line: &str) -> Option<String> {
 }
 
 fn random_hex(bytes: usize) -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let mut seed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(1) as u64;
+    let mut buf = vec![0u8; bytes];
+    getrandom::getrandom(&mut buf).expect("OS CSPRNG unavailable");
     let mut out = String::with_capacity(bytes * 2);
-    for i in 0..bytes {
-        seed ^= seed << 13;
-        seed ^= seed >> 7;
-        seed ^= seed << 17;
-        seed = seed.wrapping_add(i as u64 + 0x9e37_79b9_7f4a_7c15);
-        out.push_str(&format!("{:02x}", (seed & 0xff) as u8));
+    for b in buf {
+        out.push_str(&format!("{b:02x}"));
     }
     out
+}
+
+fn verify_sha256(path: &std::path::Path, expected_hex: &str) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let mut file = std::fs::File::open(path).map_err(|e| format!("Failed to read file for verification: {e}"))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = file.read(&mut buf).map_err(|e| format!("Failed reading file for checksum: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    let digest = hasher.finalize();
+    let actual_hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    if actual_hex != expected_hex.to_ascii_lowercase() {
+        return Err(format!(
+            "SHA-256 checksum mismatch (expected {expected_hex}, got {actual_hex}). Aborting install."
+        ));
+    }
+    Ok(())
+}
+
+fn extract_livekit_exe(zip_path: &std::path::Path, dest_exe: &std::path::Path) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| format!("Failed to open LiveKit archive: {e}"))?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("Invalid LiveKit zip archive: {e}"))?;
+
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| format!("Failed reading zip entry: {e}"))?;
+        let Some(safe_path) = entry.enclosed_name() else {
+            continue;
+        };
+        let is_target = safe_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.eq_ignore_ascii_case("livekit-server.exe"))
+            .unwrap_or(false);
+        if is_target && entry.is_file() {
+            let mut out = std::fs::File::create(dest_exe)
+                .map_err(|e| format!("Failed to create livekit-server.exe: {e}"))?;
+            std::io::copy(&mut entry, &mut out)
+                .map_err(|e| format!("Failed to extract livekit-server.exe: {e}"))?;
+            return Ok(());
+        }
+    }
+    Err("livekit-server.exe not found inside verified archive.".into())
 }
 
 fn spawn_log_reader<R>(
@@ -440,79 +492,57 @@ async fn install_tool(
                 return Err("Auto-download is currently implemented for Windows only.".into());
             }
             let target = bdir.join("cloudflared.exe");
-            push_log(&runtime, &app, "[setup] Downloading cloudflared.exe...".into()).await;
+            let temp_target = bdir.join("cloudflared.exe.download");
+            push_log(&runtime, &app, "[setup] Downloading pinned cloudflared 2026.12.2...".into()).await;
             let mut cmd = Command::new("curl.exe");
-            cmd.args([
-                "-fsSL",
-                "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe",
-                "-o",
-            ])
-            .arg(&target);
+            cmd.args(["-fsSL", CLOUDFLARED_URL, "-o"]).arg(&temp_target);
             configure_hidden_command(&mut cmd);
             let out = cmd.output().await.map_err(|e| e.to_string())?;
             if !out.status.success() {
+                let _ = std::fs::remove_file(&temp_target);
                 return Err(String::from_utf8_lossy(&out.stderr).to_string());
             }
-            push_log(&runtime, &app, "[setup] cloudflared.exe installed.".into()).await;
+            if let Err(e) = verify_sha256(&temp_target, CLOUDFLARED_SHA256) {
+                let _ = std::fs::remove_file(&temp_target);
+                return Err(e);
+            }
+            std::fs::rename(&temp_target, &target).map_err(|e| {
+                let _ = std::fs::remove_file(&temp_target);
+                format!("Failed to finalize cloudflared.exe: {e}")
+            })?;
+            push_log(&runtime, &app, "[setup] cloudflared.exe verified (SHA-256) and installed.".into()).await;
             Ok(target.to_string_lossy().to_string())
         }
         "livekit" => {
             if !cfg!(windows) {
                 return Err("Auto-download is currently implemented for Windows only.".into());
             }
-            push_log(&runtime, &app, "[setup] Fetching latest LiveKit Windows release...".into()).await;
-            let mut meta_cmd = Command::new("curl.exe");
-            meta_cmd.args([
-                "-fsSL",
-                "-H",
-                "Accept: application/vnd.github+json",
-                "https://api.github.com/repos/livekit/livekit/releases/latest",
-            ]);
-            configure_hidden_command(&mut meta_cmd);
-            let meta_out = meta_cmd.output().await.map_err(|e| e.to_string())?;
-            if !meta_out.status.success() {
-                return Err("Failed to query GitHub releases for LiveKit.".into());
-            }
-            let json: serde_json::Value =
-                serde_json::from_slice(&meta_out.stdout).map_err(|e| e.to_string())?;
-            let download_url = json["assets"]
-                .as_array()
-                .and_then(|arr| {
-                    arr.iter().find_map(|a| {
-                        let name = a["name"].as_str()?;
-                        if name.ends_with("windows_amd64.zip") {
-                            a["browser_download_url"].as_str().map(str::to_string)
-                        } else {
-                            None
-                        }
-                    })
-                })
-                .ok_or_else(|| "Could not find windows_amd64.zip asset in LiveKit release.".to_string())?;
-
-            let zip_path = bdir.join("livekit.zip");
-            push_log(&runtime, &app, format!("[setup] Downloading {download_url}...")).await;
+            let zip_path = bdir.join("livekit.zip.download");
+            let exe_path = bdir.join("livekit-server.exe");
+            push_log(&runtime, &app, "[setup] Downloading pinned LiveKit v1.14.1...".into()).await;
             let mut dl_cmd = Command::new("curl.exe");
-            dl_cmd.args(["-fsSL", &download_url, "-o"]).arg(&zip_path);
+            dl_cmd.args(["-fsSL", LIVEKIT_ZIP_URL, "-o"]).arg(&zip_path);
             configure_hidden_command(&mut dl_cmd);
             let dl_out = dl_cmd.output().await.map_err(|e| e.to_string())?;
             if !dl_out.status.success() {
+                let _ = std::fs::remove_file(&zip_path);
                 return Err(String::from_utf8_lossy(&dl_out.stderr).to_string());
             }
-
-            let mut tar_cmd = Command::new("tar.exe");
-            tar_cmd.arg("-xf").arg(&zip_path).arg("-C").arg(&bdir);
-            configure_hidden_command(&mut tar_cmd);
-            let tar_out = tar_cmd.output().await.map_err(|e| e.to_string())?;
+            if let Err(e) = verify_sha256(&zip_path, LIVEKIT_ZIP_SHA256) {
+                let _ = std::fs::remove_file(&zip_path);
+                return Err(e);
+            }
+            let extract_res = tokio::task::spawn_blocking({
+                let zip_clone = zip_path.clone();
+                let exe_clone = exe_path.clone();
+                move || extract_livekit_exe(&zip_clone, &exe_clone)
+            })
+            .await
+            .map_err(|e| format!("Extraction task failed: {e}"))?;
             let _ = std::fs::remove_file(&zip_path);
-            if !tar_out.status.success() {
-                return Err(String::from_utf8_lossy(&tar_out.stderr).to_string());
-            }
+            extract_res?;
 
-            let exe_path = bdir.join("livekit-server.exe");
-            if !exe_path.is_file() {
-                return Err("livekit-server.exe not found after extracting archive.".into());
-            }
-            push_log(&runtime, &app, "[setup] livekit-server.exe installed.".into()).await;
+            push_log(&runtime, &app, "[setup] livekit-server.exe verified (SHA-256) and installed.".into()).await;
             Ok(exe_path.to_string_lossy().to_string())
         }
         _ => Err(format!("Unknown tool: {tool}")),
@@ -529,6 +559,9 @@ async fn run_db_migrations(
 ) -> Result<String, String> {
     let dir = find_server_dir(&app, server_dir.as_deref())
         .ok_or_else(|| "kaminari-server folder not found.".to_string())?;
+    if !dir.join("package.json").is_file() {
+        return Err("Selected server folder is missing package.json.".into());
+    }
     let runtime = state.runtime.clone();
     push_log(&runtime, &app, "[db] Running Drizzle migrations...".into()).await;
 
@@ -583,7 +616,21 @@ async fn start_host(
 
     let port = if config.port == 0 { 3000 } else { config.port };
     let local_url = format!("http://127.0.0.1:{port}");
-    let use_local_lk = config.voice_mode != "cloud";
+    let use_local_lk = config.voice_mode == "local";
+
+    let mut lk_key = config.livekit_api_key.clone().unwrap_or_default();
+    let mut lk_secret = config.livekit_api_secret.clone().unwrap_or_default();
+    let mut lk_cloud_url = config.livekit_url.clone().unwrap_or_default();
+
+    if !use_local_lk {
+        let trimmed_url = lk_cloud_url.trim();
+        if trimmed_url.is_empty() || lk_key.trim().is_empty() || lk_secret.trim().is_empty() {
+            return Err("LiveKit Cloud URL, API Key, and API Secret are required for Cloud voice mode.".into());
+        }
+        if !trimmed_url.starts_with("wss://") && !trimmed_url.starts_with("https://") {
+            return Err("LiveKit Cloud URL must start with wss:// or https://.".into());
+        }
+    }
 
     {
         let mut rt = runtime.lock().await;
@@ -595,10 +642,6 @@ async fn start_host(
         let snap = HostState::snapshot(&rt);
         let _ = app.emit("host:status", snap);
     }
-
-    let mut lk_key = config.livekit_api_key.clone().unwrap_or_default();
-    let mut lk_secret = config.livekit_api_secret.clone().unwrap_or_default();
-    let mut lk_cloud_url = config.livekit_url.clone().unwrap_or_default();
 
     if use_local_lk {
         let Some(lk_exe) = find_livekit(&app) else {

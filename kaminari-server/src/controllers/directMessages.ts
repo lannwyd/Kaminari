@@ -215,7 +215,15 @@ export const sendDirectMessage = async (req: AuthRequest, res: Response) => {
                       })
                       .from(directMessages)
                       .innerJoin(users, eq(directMessages.senderId, users.id))
-                      .where(eq(directMessages.id, replyToId))
+                      .where(
+                          and(
+                              eq(directMessages.id, replyToId),
+                              or(
+                                  and(eq(directMessages.senderId, userId), eq(directMessages.receiverId, targetUserId)),
+                                  and(eq(directMessages.senderId, targetUserId), eq(directMessages.receiverId, userId))
+                              )
+                          )
+                      )
                 : Promise.resolve([]),
         ])
 

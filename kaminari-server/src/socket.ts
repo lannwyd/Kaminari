@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import { db } from './db.js'
 import { channels, friends, serverMembers } from './schema.js'
 import { eq, and, or, inArray } from 'drizzle-orm'
+import { isAllowedOrigin } from './utils/cors.js'
 
 let io: Server
 const online = new Map<string, Set<string>>()
@@ -174,14 +175,24 @@ const getMemberChannel = async (channelId: string, userId: string) => {
 
 export const initSocket = (httpServer: HttpServer) => {
     io = new Server(httpServer, {
-        cors: { origin: '*' },
+        cors: {
+            origin: (origin, callback) => {
+                if (isAllowedOrigin(origin)) {
+                    callback(null, true)
+                } else {
+                    callback(new Error('Origin not allowed by CORS'))
+                }
+            }
+        },
         // Prevent engine.io from racing with /livekit WebSocket upgrades
         destroyUpgrade: false
     })
 
     io.use((socket, next) => {
         try {
-            const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET!) as { userId: string }
+            const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET!, {
+                algorithms: ['HS256']
+            }) as { userId: string }
             socket.data.userId = decoded.userId
             next()
         } catch {

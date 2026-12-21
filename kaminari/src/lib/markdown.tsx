@@ -4,6 +4,16 @@ import { replaceEmojiShortcodes } from "./emojis"
 
 const handleLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault()
+    let hostLabel = href
+    try {
+        const parsed = new URL(href)
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return
+        hostLabel = parsed.hostname
+    } catch {
+        return
+    }
+    const ok = window.confirm(`Open external link in your browser?\n\nDomain: ${hostLabel}\nURL: ${href}`)
+    if (!ok) return
     openUrl(href).catch(() => {
         window.open(href, "_blank", "noopener,noreferrer")
     })

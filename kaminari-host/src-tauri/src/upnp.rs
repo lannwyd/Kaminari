@@ -63,14 +63,33 @@ fn ssdp_discover_location() -> Option<String> {
 
     let mut buf = [0u8; 4096];
     for _ in 0..8 {
-        let Ok((n, _)) = socket.recv_from(&mut buf) else {
+        let Ok((n, src)) = socket.recv_from(&mut buf) else {
             break;
+        };
+        let src_ip = match src.ip() {
+            IpAddr::V4(ip) if ip.is_private() => ip,
+            _ => continue,
         };
         let resp = String::from_utf8_lossy(&buf[..n]);
         for line in resp.lines() {
             if let Some((k, v)) = line.split_once(':') {
                 if k.trim().eq_ignore_ascii_case("LOCATION") {
-                    return Some(v.trim().to_string());
+                    let candidate = v.trim();
+                    let Ok(parsed) = reqwest::Url::parse(candidate) else {
+                        continue;
+                    };
+                    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+                        continue;
+                    }
+                    let Some(host_ip) = parsed
+                        .host_str()
+                        .and_then(|h| h.parse::<Ipv4Addr>().ok())
+                    else {
+                        continue;
+                    };
+                    if host_ip == src_ip && host_ip.is_private() {
+                        return Some(candidate.to_string());
+                    }
                 }
             }
         }
@@ -78,7 +97,14 @@ fn ssdp_discover_location() -> Option<String> {
     None
 }
 
+fn same_origin(a: &reqwest::Url, b: &reqwest::Url) -> bool {
+    a.scheme() == b.scheme()
+        && a.host_str() == b.host_str()
+        && a.port_or_known_default() == b.port_or_known_default()
+}
+
 fn find_wan_service(xml: &str, base_url: &str) -> Option<(String, String)> {
+    let base_parsed = reqwest::Url::parse(base_url).ok()?;
     let services = [
         "urn:schemas-upnp-org:service:WANIPConnection:1",
         "urn:schemas-upnp-org:service:WANIPConnection:2",
@@ -90,13 +116,15 @@ fn find_wan_service(xml: &str, base_url: &str) -> Option<(String, String)> {
             let window_end = (pos + 1200).min(xml.len());
             let slice = &xml[pos..window_end];
             if let Some(ctrl) = extract_tag(slice, "controlURL") {
-                let full = if ctrl.starts_with("http://") || ctrl.starts_with("https://") {
-                    ctrl
+                let resolved = if ctrl.starts_with("http://") || ctrl.starts_with("https://") {
+                    reqwest::Url::parse(&ctrl).ok()?
                 } else {
-                    let parsed = reqwest::Url::parse(base_url).ok()?;
-                    parsed.join(&ctrl).ok()?.to_string()
+                    base_parsed.join(&ctrl).ok()?
                 };
-                return Some((full, svc.to_string()));
+                if !same_origin(&base_parsed, &resolved) {
+                    continue;
+                }
+                return Some((resolved.to_string(), svc.to_string()));
             }
         }
     }
@@ -209,6 +237,7 @@ pub async fn map_voice_ports(tcp_port: u16, udp_port: u16) -> UpnpMapping {
 
     let Ok(client) = reqwest::Client::builder()
         .timeout(Duration::from_secs(4))
+        .redirect(reqwest::redirect::Policy::none())
         .build()
     else {
         return UpnpMapping {
@@ -307,6 +336,7 @@ pub async fn unmap_voice_ports(mapping: &UpnpMapping, tcp_port: u16, udp_port: u
     };
     if let Ok(client) = reqwest::Client::builder()
         .timeout(Duration::from_secs(3))
+        .redirect(reqwest::redirect::Policy::none())
         .build()
     {
         delete_mapping(&client, control_url, service_type, tcp_port, "TCP").await;

@@ -25,10 +25,10 @@ export function validateEmail(raw: unknown): string | null {
     return null
 }
 
-/** Validate a password (6 to 72 chars so bcrypt never truncates). Returns an error message or null. */
+/** Validate a password (8 to 72 chars so bcrypt never truncates). Returns an error message or null. */
 export function validatePassword(raw: unknown): string | null {
-    if (typeof raw !== 'string' || raw.length < 6 || raw.length > 72) {
-        return 'Password must be 6 to 72 characters'
+    if (typeof raw !== 'string' || raw.length < 8 || raw.length > 72) {
+        return 'Password must be 8 to 72 characters'
     }
     return null
 }
@@ -42,10 +42,10 @@ export function validateSafeUrl(raw: unknown, maxLen = 2048): string | null {
     if (trimmed.startsWith('/uploads/')) return null
     try {
         const parsed = new URL(trimmed)
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-            return 'URL must start with http:// or https://'
-        }
-        return null
+        const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+        if (parsed.protocol === 'https:') return null
+        if (parsed.protocol === 'http:' && isLocalHost) return null
+        return 'URL must start with https:// (or http://localhost for local dev)'
     } catch {
         return 'Invalid URL'
     }

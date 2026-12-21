@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { register, login, me } from '../controllers/auth.js'
 import { authMiddleware } from '../middleware/auth.js'
 
-const authLimiter = rateLimit({
+export const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: { message: 'Too many attempts. Try again in 15 minutes.' },

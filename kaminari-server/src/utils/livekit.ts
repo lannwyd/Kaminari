@@ -22,14 +22,16 @@ export function isLivekitProxyEnabled(): boolean {
     return Boolean(process.env.LIVEKIT_INTERNAL_URL?.trim() || process.env.LIVEKIT_PROXY === 'true')
 }
 
+const SAFE_HOST_RE = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/
+
 /** Build the public WebSocket URL returned to voice clients for a request. */
 export function resolvePublicLivekitUrl(req: Request): string | null {
     if (isLivekitProxyEnabled()) {
         const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
-        const proto = forwardedProto || req.protocol
+        const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : req.protocol
         const wsProto = proto === 'https' ? 'wss' : 'ws'
-        const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host')
-        if (host) return `${wsProto}://${host}/livekit`
+        const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host')?.trim()
+        if (host && SAFE_HOST_RE.test(host)) return `${wsProto}://${host}/livekit`
     }
     const direct = process.env.LIVEKIT_URL?.trim()
     return direct || null

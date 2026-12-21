@@ -9,6 +9,7 @@ import { checkDbHealth, pool } from './db.js'
 import { attachLivekitProxy } from './utils/livekitProxy.js'
 import { LOCAL_UPLOADS_DIR } from './utils/storage.js'
 import { APP_VERSION } from './utils/version.js'
+import { corsOriginHandler } from './utils/cors.js'
 
 import authRouter from './routes/auth.js'
 import serverRouter from './routes/server.js'
@@ -32,7 +33,8 @@ for (const key of ['DATABASE_URL', 'JWT_SECRET'] as const) {
 }
 
 const app = express()
-const PORT = process.env.PORT || 3000
+const PORT = Number(process.env.PORT) || 3000
+const BIND_HOST = process.env.BIND_HOST?.trim() || '127.0.0.1'
 const httpServer = createServer(app)
 
 app.set('trust proxy', 1)
@@ -56,11 +58,12 @@ const generalLimiter = rateLimit({
     legacyHeaders: false
 })
 
-app.use(cors())
+app.use(cors({ origin: corsOriginHandler }))
 app.use(express.json())
 app.use('/uploads', express.static(LOCAL_UPLOADS_DIR, {
     setHeaders: (res) => {
         res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
     }
 }))
 app.use('/api', generalLimiter)
@@ -121,6 +124,6 @@ const shutdown = async (signal: string) => {
 process.on('SIGINT', () => { void shutdown('SIGINT') })
 process.on('SIGTERM', () => { void shutdown('SIGTERM') })
 
-httpServer.listen(PORT, () => {
-    console.log(`⚡️ Kaminari server v${APP_VERSION} running at http://localhost:${PORT}`)
+httpServer.listen(PORT, BIND_HOST, () => {
+    console.log(`⚡️ Kaminari server v${APP_VERSION} running at http://${BIND_HOST}:${PORT}`)
 })

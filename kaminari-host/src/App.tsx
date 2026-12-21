@@ -35,7 +35,7 @@ const EMPTY_CONFIG: HostConfig = {
     directUrl: "",
     jwtSecret: "",
     port: 3000,
-    voiceMode: "local",
+    voiceMode: "cloud",
     livekitUrl: "",
     livekitApiKey: "",
     livekitApiSecret: "",
@@ -374,13 +374,13 @@ export default function App() {
                         onChange={(e) =>
                             setConfig({
                                 ...config,
-                                voiceMode: e.target.value === "cloud" ? "cloud" : "local",
+                                voiceMode: e.target.value === "local" ? "local" : "cloud",
                             })
                         }
                         className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     >
-                        <option value="local">Local livekit-server.exe (Free, Unlimited)</option>
-                        <option value="cloud">LiveKit Cloud Fallback (For CGNAT)</option>
+                        <option value="cloud">LiveKit Cloud (Recommended — Zero Setup)</option>
+                        <option value="local">Local livekit-server.exe (Advanced — Requires UPnP / Port Forward)</option>
                     </select>
                 </div>
                 <div>
@@ -563,7 +563,7 @@ export default function App() {
                                             <p className="text-xs text-fg-muted mt-0.5">
                                                 {config.voiceMode === "local"
                                                     ? "Voice: Local livekit-server + /livekit proxy (UPnP)"
-                                                    : "Voice: LiveKit Cloud fallback"}
+                                                    : "Voice: LiveKit Cloud"}
                                             </p>
                                         </div>
 
@@ -605,7 +605,7 @@ export default function App() {
                                             config.voiceMode === "cloud" ? (status.running ? "cloud" : "standby") : status.livekitUp ? "local" : "offline"
                                         )}
                                         {statusDot(Boolean(status.tunnelUrl), "Tunnel", status.tunnelUrl ? "connected" : status.running ? "connecting" : "offline")}
-                                        {status.upnp && (
+                                        {config.voiceMode === "local" && status.upnp && (
                                             <span
                                                 className={`text-[11px] font-mono ml-auto ${
                                                     status.upnp.cgnatWarning
@@ -617,7 +617,7 @@ export default function App() {
                                                 title={status.upnp.message}
                                             >
                                                 {status.upnp.cgnatWarning
-                                                    ? "CGNAT detected (use Cloud fallback if voice fails)"
+                                                    ? "CGNAT detected (switch to LiveKit Cloud)"
                                                     : status.upnp.mapped
                                                         ? `UPnP mapped (${status.upnp.externalIp ?? "ok"})`
                                                         : "Manual forward: 7881/TCP, 7882/UDP"}
@@ -631,7 +631,7 @@ export default function App() {
                                         {statusDot(Boolean(env?.nodeAvailable), "Node.js")}
                                         {statusDot(Boolean(env?.serverDir), "Backend", env?.serverDir ? (env.serverBuilt ? "built" : "source") : "missing")}
                                         {statusDot(Boolean(env?.cloudflaredPath), "cloudflared")}
-                                        {statusDot(Boolean(env?.livekitPath), "livekit-server")}
+                                        {config.voiceMode === "local" && statusDot(Boolean(env?.livekitPath), "livekit-server")}
                                     </div>
 
                                     <div className="flex items-center gap-2">
@@ -646,7 +646,7 @@ export default function App() {
                                                 {installingTool === "cloudflared" ? "Installing..." : "Install cloudflared"}
                                             </button>
                                         )}
-                                        {!env?.livekitPath && (
+                                        {config.voiceMode === "local" && !env?.livekitPath && (
                                             <button
                                                 type="button"
                                                 disabled={Boolean(installingTool)}

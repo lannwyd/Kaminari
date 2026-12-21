@@ -1,7 +1,7 @@
 import type { Response } from 'express'
-import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db.js'
-import { channels, directMessages, messages, readStates, serverMembers } from '../schema.js'
+import { channels, directMessages, friends, messages, readStates, serverMembers, users } from '../schema.js'
 import type { AuthRequest } from '../middleware/auth.js'
 
 export const getReadStates = async (req: AuthRequest, res: Response) => {
@@ -104,6 +104,30 @@ export const markRead = async (req: AuthRequest, res: Response) => {
                 .from(serverMembers)
                 .where(and(eq(serverMembers.serverId, ch.serverId), eq(serverMembers.userId, userId)))
             if (!member) {
+                res.status(403).json({ message: 'Forbidden' })
+                return
+            }
+        } else {
+            const [[targetUser], [blocked]] = await Promise.all([
+                db.select({ id: users.id }).from(users).where(eq(users.id, targetId)),
+                db
+                    .select({ id: friends.id })
+                    .from(friends)
+                    .where(
+                        and(
+                            eq(friends.status, 'BLOCKED'),
+                            or(
+                                and(eq(friends.senderId, userId), eq(friends.receiverId, targetId)),
+                                and(eq(friends.senderId, targetId), eq(friends.receiverId, userId))
+                            )
+                        )
+                    ),
+            ])
+            if (!targetUser) {
+                res.status(404).json({ message: 'User not found' })
+                return
+            }
+            if (blocked) {
                 res.status(403).json({ message: 'Forbidden' })
                 return
             }

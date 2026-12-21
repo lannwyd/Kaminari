@@ -60,16 +60,31 @@ export function mergeLockedConfig(
     localPrefs: Partial<HostConfig> | null,
     bundleDigest: string | null
 ): HostConfig {
+    const bundleHasCloud =
+        decoded.voiceMode === "cloud" &&
+        Boolean(decoded.livekitUrl?.trim() && decoded.livekitApiKey?.trim() && decoded.livekitApiSecret?.trim())
+
+    const useBundleVoice =
+        bundleHasCloud &&
+        (!localPrefs?.livekitUrl?.trim() || localPrefs?.voiceMode !== "cloud")
+
     return {
         ...decoded,
         port: localPrefs?.port && localPrefs.port > 0 ? localPrefs.port : decoded.port || 3000,
-        voiceMode:
-            localPrefs?.voiceMode === "cloud" || localPrefs?.voiceMode === "local"
+        voiceMode: useBundleVoice
+            ? "cloud"
+            : localPrefs?.voiceMode === "cloud" || localPrefs?.voiceMode === "local"
                 ? localPrefs.voiceMode
                 : decoded.voiceMode,
-        livekitUrl: localPrefs?.livekitUrl ?? decoded.livekitUrl ?? "",
-        livekitApiKey: localPrefs?.livekitApiKey ?? decoded.livekitApiKey ?? "",
-        livekitApiSecret: localPrefs?.livekitApiSecret ?? decoded.livekitApiSecret ?? "",
+        livekitUrl: useBundleVoice
+            ? (decoded.livekitUrl ?? "")
+            : (localPrefs?.livekitUrl?.trim() ? localPrefs.livekitUrl : decoded.livekitUrl ?? ""),
+        livekitApiKey: useBundleVoice
+            ? (decoded.livekitApiKey ?? "")
+            : (localPrefs?.livekitApiKey?.trim() ? localPrefs.livekitApiKey : decoded.livekitApiKey ?? ""),
+        livekitApiSecret: useBundleVoice
+            ? (decoded.livekitApiSecret ?? "")
+            : (localPrefs?.livekitApiSecret?.trim() ? localPrefs.livekitApiSecret : decoded.livekitApiSecret ?? ""),
         serverDir: localPrefs?.serverDir ?? null,
         lockedBundleDigest: bundleDigest,
     }
@@ -122,7 +137,12 @@ export function decodePlainHostBundle(bundle: string): HostConfig {
     return {
         ...cfg,
         port: cfg.port || 3000,
-        voiceMode: cfg.voiceMode === "cloud" ? "cloud" : "local",
+        voiceMode:
+            cfg.voiceMode === "cloud" || cfg.voiceMode === "local"
+                ? cfg.voiceMode
+                : cfg.livekitUrl && cfg.livekitApiKey && cfg.livekitApiSecret
+                    ? "cloud"
+                    : "cloud",
     }
 }
 
@@ -153,7 +173,10 @@ export async function decryptHostBundle(bundle: string, passphrase: string): Pro
         return {
             ...cfg,
             port: cfg.port || 3000,
-            voiceMode: cfg.voiceMode === "cloud" ? "cloud" : "local",
+            voiceMode:
+                cfg.voiceMode === "cloud" || cfg.voiceMode === "local"
+                    ? cfg.voiceMode
+                    : "cloud",
         }
     } catch {
         throw new Error("Wrong passphrase or corrupted group bundle")

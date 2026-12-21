@@ -22,17 +22,19 @@ describe('validation helpers', () => {
         expect(validateEmail('')).toBe('Email is required')
     })
 
-    it('validates password bounds for bcrypt', () => {
-        expect(validatePassword('secret1')).toBeNull()
-        expect(validatePassword('12345')).toContain('6 to 72')
-        expect(validatePassword('a'.repeat(73))).toContain('6 to 72')
+    it("validates password bounds for bcrypt", () => {
+        expect(validatePassword('secret12')).toBeNull()
+        expect(validatePassword('1234567')).toContain('8 to 72')
+        expect(validatePassword('a'.repeat(73))).toContain('8 to 72')
     })
 
     it('validates safe URLs and /uploads paths', () => {
         expect(validateSafeUrl('https://res.cloudinary.com/demo/image/upload/sample.jpg')).toBeNull()
+        expect(validateSafeUrl('http://localhost:3000/uploads/avatar/123.png')).toBeNull()
         expect(validateSafeUrl('/uploads/avatar/123.png')).toBeNull()
         expect(validateSafeUrl('')).toBeNull()
-        expect(validateSafeUrl('javascript:alert(1)')).toContain('http:// or https://')
+        expect(validateSafeUrl('http://example.com/insecure.png')).toContain('https://')
+        expect(validateSafeUrl('javascript:alert(1)')).toContain('https://')
     })
 })
 

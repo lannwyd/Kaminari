@@ -27,14 +27,18 @@ export const createInvite = async (req: AuthRequest, res: Response) => {
             ? Math.min(Number(expiresInHours), 24 * 30)
             : 24 * 7
 
+        const clampedMaxUses = Number(maxUses) > 0
+            ? Math.min(Math.floor(Number(maxUses)), 1000)
+            : null
+
         const [invite] = await db
             .insert(invites)
             .values({
-                code: randomBytes(6).toString('base64url'),
+                code: randomBytes(9).toString('base64url'),
                 serverId,
                 createdBy: userId,
                 expiresAt: new Date(Date.now() + hours * 60 * 60 * 1000),
-                maxUses: Number(maxUses) > 0 ? Number(maxUses) : null
+                maxUses: clampedMaxUses
             })
             .returning()
 

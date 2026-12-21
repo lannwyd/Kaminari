@@ -50,7 +50,8 @@ export default function HostWaitScreen() {
                 toast.info("Switched host — please sign in")
             }
         } catch (err: any) {
-            setSwitchError(err?.response?.data?.message ?? "That host server isn't reachable yet")
+            const msg = err?.response?.data?.message ?? (err instanceof Error ? err.message : null)
+            setSwitchError(msg || "That host server isn't reachable yet")
         } finally {
             setSwitching(false)
         }

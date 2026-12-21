@@ -86,4 +86,41 @@ describe("group host bundle encryption & locked mode", () => {
         expect(decoded.jwtSecret).toBe(sample.jwtSecret)
         expect(decoded.serverDir).toBeNull()
     })
+
+    it("preserves LiveKit Cloud credentials in encrypted and plain bundles and migrates stale local prefs", async () => {
+        const cloudSample: HostConfig = {
+            ...sample,
+            voiceMode: "cloud",
+            livekitUrl: "wss://demo-project.livekit.cloud",
+            livekitApiKey: "APIdemo123",
+            livekitApiSecret: "SECRETdemo456",
+        }
+
+        const packedEncrypted = await packHostBundle(cloudSample, "strong-group-passphrase")
+        const decodedEncrypted = await decryptHostBundle(packedEncrypted, "strong-group-passphrase")
+        expect(decodedEncrypted.voiceMode).toBe("cloud")
+        expect(decodedEncrypted.livekitUrl).toBe(cloudSample.livekitUrl)
+        expect(decodedEncrypted.livekitApiKey).toBe(cloudSample.livekitApiKey)
+        expect(decodedEncrypted.livekitApiSecret).toBe(cloudSample.livekitApiSecret)
+
+        const packedPlain = packPlainHostBundle(cloudSample)
+        const decodedPlain = decodePlainHostBundle(packedPlain)
+        expect(decodedPlain.voiceMode).toBe("cloud")
+        expect(decodedPlain.livekitUrl).toBe(cloudSample.livekitUrl)
+
+        const digest = await digestBundle(packedEncrypted)
+        const upgraded = mergeLockedConfig(
+            decodedEncrypted,
+            { port: 3000, voiceMode: "local", livekitUrl: "", livekitApiKey: "", livekitApiSecret: "" },
+            digest
+        )
+        expect(upgraded.voiceMode).toBe("cloud")
+        expect(upgraded.livekitUrl).toBe(cloudSample.livekitUrl)
+        expect(upgraded.livekitApiKey).toBe(cloudSample.livekitApiKey)
+        expect(upgraded.livekitApiSecret).toBe(cloudSample.livekitApiSecret)
+
+        expect(() =>
+            packPlainHostBundle({ ...cloudSample, livekitUrl: "ws://insecure.example" })
+        ).toThrow("wss://")
+    })
 })
