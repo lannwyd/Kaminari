@@ -1,34 +1,34 @@
 {
-  "version": "0.2.0",
-  "publishedAt": "2026-12-21",
-  "client": {
-    "exe": {
-      "name": "Kaminari_0.2.0_x64-setup.exe",
-      "size": 2292097,
-      "sha256": "caffd3bd3ea2f5029ab31333dd730eba1b8ab9d7412ed8a1cbfe5c1543e2cebd"
-    },
-    "msi": {
-      "name": "Kaminari_0.2.0_x64_en-US.msi",
-      "size": 3076096,
-      "sha256": "9858b80c93e9c03d89ebd5c80b37878e2ac46b9bc29c5a97c88c182937d07e50"
-    }
-  },
-  "server": {
-    "exe": {
-      "name": "Kaminari Server_0.2.0_x64-setup.exe",
-      "size": 4948342,
-      "sha256": "a24ea1d6bff2577ba2a7ab6e95a6665dfca9dd83eabe1c880735467576f9ce3e"
-    },
-    "msi": {
-      "name": "Kaminari Server_0.2.0_x64_en-US.msi",
-      "size": 10890741,
-      "sha256": "e26a8e7b7b87a4ce2576a65615be76fa51291adad330a6dde6bacc3a6fd34a85"
-    }
-  },
-  "checksumFiles": [
-    {
-      "name": "SHA256SUMS.txt",
-      "size": 394
-    }
-  ]
+    "version":  "0.2.0",
+    "publishedAt":  "2026-12-21",
+    "client":  {
+                   "exe":  {
+                               "name":  "Kaminari_0.2.0_x64-setup.exe",
+                               "size":  2291667,
+                               "sha256":  "8072717fee2e26522ed7e67bccc3fc70c9564ff152d5a49bd08f5365fab101f4"
+                           },
+                   "msi":  {
+                               "name":  "Kaminari_0.2.0_x64_en-US.msi",
+                               "size":  3076096,
+                               "sha256":  "d436de48f8f1df5fc5309d9ce87effa3f8d082bff3e45fa066bb51e7f4c502a4"
+                           }
+               },
+    "server":  {
+                   "exe":  {
+                               "name":  "Kaminari Server_0.2.0_x64-setup.exe",
+                               "size":  5015285,
+                               "sha256":  "0908045e00f97e3c4ee1c3102e262d98456e7857ff6c05d45454699ed10d11e2"
+                           },
+                   "msi":  {
+                               "name":  "Kaminari Server_0.2.0_x64_en-US.msi",
+                               "size":  10965153,
+                               "sha256":  "e628f841360d0ca073499b2b709e164514357c60ad93442b33f0ad71cb9a83b8"
+                           }
+               },
+    "checksumFiles":  [
+                          {
+                              "name":  "SHA256SUMS.txt",
+                              "size":  394
+                          }
+                      ]
 }
