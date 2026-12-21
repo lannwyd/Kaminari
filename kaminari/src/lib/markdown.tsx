@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { openUrl } from "@tauri-apps/plugin-opener"
+import { replaceEmojiShortcodes } from "./emojis"
 
 const handleLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault()
@@ -18,17 +19,17 @@ const renderInline = (text: string, keyPrefix: string): ReactNode[] => {
     for (const match of text.matchAll(TOKEN_RE)) {
         const start = match.index ?? 0
         if (start > lastIndex) {
-            out.push(text.slice(lastIndex, start))
+            out.push(replaceEmojiShortcodes(text.slice(lastIndex, start)))
         }
         const token = match[0]
         const key = `${keyPrefix}-${idx++}`
 
         if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
-            out.push(<strong key={key} className="font-semibold text-fg">{token.slice(2, -2)}</strong>)
+            out.push(<strong key={key} className="font-semibold text-fg">{replaceEmojiShortcodes(token.slice(2, -2))}</strong>)
         } else if (token.startsWith("~~") && token.endsWith("~~") && token.length > 4) {
-            out.push(<del key={key} className="line-through text-fg-muted">{token.slice(2, -2)}</del>)
+            out.push(<del key={key} className="line-through text-fg-muted">{replaceEmojiShortcodes(token.slice(2, -2))}</del>)
         } else if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
-            out.push(<em key={key} className="italic">{token.slice(1, -1)}</em>)
+            out.push(<em key={key} className="italic">{replaceEmojiShortcodes(token.slice(1, -1))}</em>)
         } else if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
             out.push(
                 <code key={key} className="bg-field border border-line/70 px-1.5 py-0.5 rounded text-xs font-mono text-fg">
@@ -54,7 +55,7 @@ const renderInline = (text: string, keyPrefix: string): ReactNode[] => {
     }
 
     if (lastIndex < text.length) {
-        out.push(text.slice(lastIndex))
+        out.push(replaceEmojiShortcodes(text.slice(lastIndex)))
     }
 
     return out

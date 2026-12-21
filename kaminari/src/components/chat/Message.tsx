@@ -1,9 +1,11 @@
-import { Pencil, Trash2, Reply, SmilePlus, X } from "lucide-react"
+import { Pencil, Trash2, Reply, SmilePlus, Plus, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { renderMarkdown } from "../../lib/markdown"
+import { QUICK_REACTION_EMOJIS } from "../../lib/emojis"
 import { resolveAssetUrl } from "../../lib/api"
 import { useAuth } from "../../store/useAuth"
 import Avatar from "../Avatar"
+import EmojiPicker from "./EmojiPicker"
 
 export interface MessageAttachment {
     id?: string
@@ -33,8 +35,6 @@ export interface ChatMessage {
         avatar?: string | null
     }
 }
-
-const QUICK_REACTIONS = ["👍", "❤️", "😂", "🔥", "👀", "🎉"]
 
 const formatTime = (iso: string | null) => {
     if (!iso) return ""
@@ -83,6 +83,7 @@ const Message = ({
     const [value, setValue] = useState(message.content)
     const [confirming, setConfirming] = useState(false)
     const [reactOpen, setReactOpen] = useState(false)
+    const [fullPickerPos, setFullPickerPos] = useState<{ top: number; left: number } | null>(null)
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState("")
@@ -148,12 +149,24 @@ const Message = ({
 
     const handleReact = async (emoji: string) => {
         setReactOpen(false)
+        setFullPickerPos(null)
         if (!onReact) return
         try {
             await onReact(message.id, emoji)
         } catch (err: any) {
             setError(err.response?.data?.message ?? "Failed to react")
         }
+    }
+
+    const openFullPicker = (anchorEl: HTMLElement) => {
+        setReactOpen(false)
+        const rect = anchorEl.getBoundingClientRect()
+        const pickerWidth = 304
+        const pickerHeight = 310
+        const left = Math.max(12, Math.min(rect.right - pickerWidth, window.innerWidth - pickerWidth - 12))
+        const fitsBelow = rect.bottom + pickerHeight + 8 <= window.innerHeight
+        const top = fitsBelow ? rect.bottom + 6 : Math.max(12, rect.top - pickerHeight - 6)
+        setFullPickerPos({ top, left })
     }
 
     const showActions = !editing && (canEdit || canDelete || Boolean(onReply) || Boolean(canReact))
@@ -317,7 +330,7 @@ const Message = ({
 
                 {reactOpen && (
                     <div className="absolute right-2 -top-10 flex flex-row items-center gap-1 bg-raised border border-line rounded-lg px-2 py-1 shadow-xl z-20">
-                        {QUICK_REACTIONS.map((emoji) => (
+                        {QUICK_REACTION_EMOJIS.map((emoji) => (
                             <button
                                 key={emoji}
                                 type="button"
@@ -327,6 +340,27 @@ const Message = ({
                                 {emoji}
                             </button>
                         ))}
+                        <button
+                            type="button"
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => openFullPicker(e.currentTarget)}
+                            title="More emojis"
+                            className="p-1 rounded hover:bg-hover text-fg-2 hover:text-fg cursor-pointer border-l border-line pl-1.5 ml-0.5"
+                        >
+                            <Plus size={14} />
+                        </button>
+                    </div>
+                )}
+
+                {fullPickerPos && (
+                    <div
+                        className="fixed z-50"
+                        style={{ top: fullPickerPos.top, left: fullPickerPos.left }}
+                    >
+                        <EmojiPicker
+                            onSelect={(emoji) => void handleReact(emoji)}
+                            onClose={() => setFullPickerPos(null)}
+                        />
                     </div>
                 )}
 

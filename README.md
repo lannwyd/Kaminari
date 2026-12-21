@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="kaminari-web/public/logos/kaminari-bolt.png" alt="Kaminari Logo" width="84" />
+  <img src="kaminari/public/logo/kaminarilogocropped.png" alt="Kaminari Logo" width="84" />
   <h1>Kaminari</h1>
   <p><strong>Chat. Voice. Together.</strong></p>
   <p>
     A lightweight, self-hosted desktop chat, voice, and video communication platform where anyone in your group can take turns hosting — while everyone keeps one shared community, accounts, servers, channels, and message history.
   </p>
   <p>
-    <a href="https://kaminari-app.vercel.app"><strong>Website</strong></a>
-    &nbsp;·&nbsp;
-    <a href="https://kaminari-app.vercel.app/downloads"><strong>Download Windows Installers (v0.2.0)</strong></a>
+    <a href="https://github.com/lannwyd/kaminari/releases"><strong>Download Windows Installers (v0.2.0)</strong></a>
     &nbsp;·&nbsp;
     <a href="docs/HOSTING.md"><strong>Hosting Guide</strong></a>
+    &nbsp;·&nbsp;
+    <a href="docs/DATABASE.md"><strong>Database Guide</strong></a>
     &nbsp;·&nbsp;
     <a href="CHANGELOG.md"><strong>Changelog</strong></a>
   </p>
@@ -25,8 +25,6 @@ Traditional communication apps lock your community behind central cloud servers,
 - **Anyone with a fast PC and connection can host** using **Kaminari Server**, a native Windows launcher that starts the backend API, local LiveKit voice engine, UPnP port forwarding, and a Cloudflare quick tunnel — with **no Docker required**.
 - **Everyone connects through Kaminari** using the host's active link. When another person takes over hosting later, members paste the new link inside **Kaminari** (or on the built-in reconnect screen) and keep their exact session, friends, DMs, servers, and chat history.
 - **Persistent shared state** lives in one shared PostgreSQL database (with optional Cloudinary media storage), while the host server itself stays lightweight and portable.
-
-> **Official Website & Direct Windows Installers:** [kaminari-app.vercel.app](https://kaminari-app.vercel.app) ([Downloads](https://kaminari-app.vercel.app/downloads) · [Documentation](https://kaminari-app.vercel.app/docs))
 
 ---
 
@@ -54,21 +52,6 @@ Traditional communication apps lock your community behind central cloud servers,
   </tr>
 </table>
 
-### Official Distribution Website (`kaminari-web`)
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/screenshots/website-hero.png" alt="Kaminari Official Website Hero" width="100%" />
-      <p><strong>Landing Page</strong> — Architecture overview, feature highlights, changelog, and setup documentation.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/screenshots/website-downloads.png" alt="Kaminari Website — Windows Installer Download Center" width="100%" />
-      <p><strong>Direct Distribution Center</strong> — One-click <code>.exe</code> and <code>.msi</code> downloads with file sizes and SHA-256 checksum verification.</p>
-    </td>
-  </tr>
-</table>
-
 ---
 
 ## Architecture
@@ -91,9 +74,8 @@ flowchart LR
 | [`kaminari/`](kaminari) | **Kaminari** desktop app used by every community member | Tauri 2, React 19, TypeScript, Tailwind CSS v4, Zustand, Socket.io Client, LiveKit Client |
 | [`kaminari-host/`](kaminari-host) | **Kaminari Server** Windows host GUI (no Docker required) | Tauri 2, Rust process/UPnP orchestrator, React 19, AES-GCM encrypted group bundle support |
 | [`kaminari-server/`](kaminari-server) | Backend API, real-time WebSocket hub, `/livekit` proxy, upload pipeline | Node.js 22, Express 5, Drizzle ORM, PostgreSQL (`pg`), Socket.io, LiveKit SDK, Multer |
-| [`kaminari-web/`](kaminari-web) | Official website, docs, changelog, and direct Windows installer distribution | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Framer Motion |
 | [`docs/`](docs) | Self-hosting setup guide and product screenshots | Markdown, PNG screenshots |
-| [`scripts/`](scripts) | Unified version syncing and release installer staging scripts | Node.js (`version.mjs`, `stage-installers.mjs`) |
+| [`scripts/`](scripts) | Unified version syncing across packages | Node.js (`version.mjs`) |
 
 ---
 
@@ -111,13 +93,13 @@ flowchart LR
 ## Getting Started (Windows)
 
 ### 1. Joining a Server (Members)
-1. Download **`Kaminari`** (`.exe` or `.msi`) from [kaminari-app.vercel.app/downloads](https://kaminari-app.vercel.app/downloads) (or [GitHub Releases](https://github.com/lannwyd/kaminari/releases)).
+1. Download **`Kaminari`** (`.exe` or `.msi`) from [GitHub Releases](https://github.com/lannwyd/kaminari/releases).
 2. If Windows SmartScreen appears (installers are currently unsigned), click **More info** -> **Run anyway**.
 3. Paste the active host's `https://....trycloudflare.com` URL into **Server address**, test connection, and register or log in.
 4. When a different friend hosts later, switch anytime from **Settings -> Host Connection** or directly on the offline wait screen without signing out.
 
 ### 2. Hosting for Your Group (Host)
-1. Download **`Kaminari Server`** from [kaminari-app.vercel.app/downloads](https://kaminari-app.vercel.app/downloads).
+1. Download **`Kaminari Server`** from [GitHub Releases](https://github.com/lannwyd/kaminari/releases).
 2. If your group built a pre-locked installer (`VITE_LOCKED_HOST_BUNDLE`), unlock once with your shared **Group Passphrase**. Otherwise import a bundle or configure PostgreSQL + `JWT_SECRET` in **Admin Setup**.
 3. Click **Install cloudflared** and **Install livekit-server** if prompted, then click **Start Server** and copy the `https://....trycloudflare.com` link to share.
 4. For full Neon PostgreSQL setup, optional Cloudinary storage, encrypted bundle packing, and CGNAT LiveKit Cloud fallback steps, follow [docs/HOSTING.md](docs/HOSTING.md).
@@ -158,16 +140,6 @@ npm run bundle:pack
 npm run tauri dev
 ```
 
-### 4. Official Website (`kaminari-web/`)
-
-```powershell
-cd kaminari-web
-npm install
-npm run dev
-```
-
-Opens at `http://localhost:3005`.
-
 ---
 
 ## Verification, Versioning & Releases
@@ -175,11 +147,8 @@ Opens at `http://localhost:3005`.
 All workspace versions are tracked from root [VERSION](VERSION) (`0.2.0`) and documented in [CHANGELOG.md](CHANGELOG.md).
 
 ```powershell
-# Verify all 12 manifests match root VERSION
+# Verify all 10 manifests match root VERSION
 node scripts/version.mjs --check
-
-# Verify staged Windows installers & SHA-256 manifest in kaminari-web
-node scripts/stage-installers.mjs --check
 
 # Bump VERSION and synchronize all packages
 node scripts/version.mjs 0.3.0

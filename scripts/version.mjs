@@ -19,8 +19,6 @@ export const VERSION_TARGETS = [
     { path: "kaminari-host/src-tauri/Cargo.toml", kind: "cargo-toml" },
     { path: "kaminari-server/package.json", kind: "json-pkg" },
     { path: "kaminari-server/package-lock.json", kind: "json-lock" },
-    { path: "kaminari-web/package.json", kind: "json-pkg" },
-    { path: "kaminari-web/package-lock.json", kind: "json-lock" },
 ];
 
 export function parseSemver(raw) {
@@ -124,17 +122,6 @@ export function syncVersions(nextVersion, repoRoot = REPO_ROOT) {
         if (nextRaw !== raw) {
             fs.writeFileSync(abs, nextRaw, "utf8");
             updated.push(target.path);
-        }
-    }
-
-    const rootChangelog = path.join(repoRoot, "CHANGELOG.md");
-    const webChangelog = path.join(repoRoot, "kaminari-web", "data", "CHANGELOG.md");
-    if (fs.existsSync(rootChangelog) && fs.existsSync(path.dirname(webChangelog))) {
-        const changelogRaw = fs.readFileSync(rootChangelog, "utf8");
-        const currentWeb = fs.existsSync(webChangelog) ? fs.readFileSync(webChangelog, "utf8") : null;
-        if (currentWeb !== changelogRaw) {
-            fs.writeFileSync(webChangelog, changelogRaw, "utf8");
-            updated.push("kaminari-web/data/CHANGELOG.md");
         }
     }
 

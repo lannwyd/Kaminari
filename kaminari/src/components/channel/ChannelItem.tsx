@@ -144,11 +144,11 @@ const ChannelItem = ({
 }: ChannelItemProps) => {
     const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
     const [modal, setModal] = useState<"edit" | "delete" | null>(null)
-    const { setSelectedChannel, joinVoiceChannel, selectedChannel, selectedServer, inVoiceChannel } = useStore()
+    const { setSelectedChannel, joinVoiceChannel, selectedChannel, selectedServer, inVoiceChannel, view } = useStore()
     const unreadCount = useUnread((s) => (type === "text" ? s.channels[id]?.count ?? 0 : 0))
 
     const active = type === "text"
-        ? selectedChannel?.id === id
+        ? view === "channel" && selectedChannel?.id === id
         : inVoiceChannel?.id === id
 
     const handleRightClick = (e: React.MouseEvent) => {

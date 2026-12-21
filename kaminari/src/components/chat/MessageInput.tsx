@@ -1,9 +1,11 @@
-import { Send, ImagePlus, Pencil, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { Send, ImagePlus, Pencil, X, Smile } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useToast } from "../../store/useToast"
 import { api } from "../../lib/api"
+import { searchEmojis, recordRecentEmoji } from "../../lib/emojis"
 import type { MessageAttachment } from "./Message"
 import ImageAdjustModal from "../ImageAdjustModal"
+import EmojiPicker from "./EmojiPicker"
 
 interface MessageInputProps {
     placeholder: string
@@ -32,6 +34,8 @@ const MessageInput = ({
     const [staged, setStaged] = useState<StagedImage[]>([])
     const [editingId, setEditingId] = useState<string | null>(null)
     const [sending, setSending] = useState(false)
+    const [emojiOpen, setEmojiOpen] = useState(false)
+    const [cursorPos, setCursorPos] = useState(0)
 
     const textareaRef = useRef<HTMLTextAreaElement>(null)
     const fileRef = useRef<HTMLInputElement>(null)
@@ -108,6 +112,7 @@ const MessageInput = ({
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const next = e.target.value
         setValue(next)
+        setCursorPos(e.target.selectionStart ?? next.length)
         resize(e.target)
 
         if (!onTyping) return
@@ -137,9 +142,41 @@ const MessageInput = ({
         }
     }
 
+    const shortcodeMatch = useMemo(() => {
+        if (disabled) return null
+        const slice = value.slice(0, cursorPos)
+        const m = slice.match(/(?:^|\s):([a-zA-Z0-9_+-]{2,})$/)
+        if (!m || !m[1]) return null
+        const matches = searchEmojis(m[1], 6)
+        if (matches.length === 0) return null
+        return {
+            start: slice.length - m[1].length - 1,
+            end: slice.length,
+            matches,
+        }
+    }, [value, cursorPos, disabled])
+
+    const insertEmojiAt = (emoji: string, replaceStart?: number, replaceEnd?: number) => {
+        const el = textareaRef.current
+        const start = replaceStart ?? el?.selectionStart ?? value.length
+        const end = replaceEnd ?? el?.selectionEnd ?? start
+        const next = value.slice(0, start) + emoji + value.slice(end)
+        const caret = start + emoji.length
+        setValue(next)
+        setCursorPos(caret)
+        recordRecentEmoji(emoji)
+        requestAnimationFrame(() => {
+            if (!textareaRef.current) return
+            textareaRef.current.focus()
+            textareaRef.current.setSelectionRange(caret, caret)
+            resize(textareaRef.current)
+        })
+    }
+
     const handleSend = async () => {
         const content = value.trim()
         if ((!content && staged.length === 0) || sending || disabled) return
+        setEmojiOpen(false)
         setSending(true)
         stopTyping()
         try {
@@ -184,7 +221,7 @@ const MessageInput = ({
             )}
 
             <div
-                className="px-4 py-3 shrink-0"
+                className="relative px-4 py-3 shrink-0"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                     e.preventDefault()
@@ -193,6 +230,38 @@ const MessageInput = ({
                     }
                 }}
             >
+                {emojiOpen && (
+                    <div className="absolute bottom-full right-4 mb-2 z-40">
+                        <EmojiPicker
+                            onSelect={(emoji) => insertEmojiAt(emoji)}
+                            onClose={() => setEmojiOpen(false)}
+                        />
+                    </div>
+                )}
+
+                {shortcodeMatch && !emojiOpen && (
+                    <div className="flex flex-wrap items-center gap-1.5 bg-raised border border-line rounded-xl px-2.5 py-1.5 mb-2 shadow-lg">
+                        {shortcodeMatch.matches.map((entry, idx) => (
+                            <button
+                                key={entry.emoji}
+                                type="button"
+                                onMouseDown={(e) => {
+                                    e.preventDefault()
+                                    insertEmojiAt(entry.emoji, shortcodeMatch.start, shortcodeMatch.end)
+                                }}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs cursor-pointer transition ${
+                                    idx === 0
+                                        ? "bg-brand-soft text-fg"
+                                        : "hover:bg-hover text-fg-2"
+                                }`}
+                            >
+                                <span className="text-sm leading-none">{entry.emoji}</span>
+                                <span className="font-mono text-[11px]">:{entry.shortcodes[0]}:</span>
+                            </button>
+                        ))}
+                        <span className="text-[10px] text-fg-muted ml-auto pr-1">Tab to insert</span>
+                    </div>
+                )}
                 {replyTo && (
                     <div className="flex items-center justify-between bg-raised border border-b-0 border-line rounded-t-xl px-3.5 py-1.5 text-xs">
                         <p className="text-fg-2 truncate">
@@ -274,7 +343,18 @@ const MessageInput = ({
                         maxLength={2000}
                         onChange={handleChange}
                         onPaste={handlePaste}
+                        onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? value.length)}
+                        onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? value.length)}
                         onKeyDown={(e) => {
+                            if (e.key === "Tab" && shortcodeMatch && shortcodeMatch.matches[0]) {
+                                e.preventDefault()
+                                insertEmojiAt(
+                                    shortcodeMatch.matches[0].emoji,
+                                    shortcodeMatch.start,
+                                    shortcodeMatch.end
+                                )
+                                return
+                            }
                             if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault()
                                 void handleSend()
@@ -283,6 +363,19 @@ const MessageInput = ({
                         placeholder={sending && staged.length > 0 ? "Uploading image..." : placeholder}
                         className="bg-transparent text-fg text-sm outline-none w-full resize-none leading-5 py-0.5 placeholder:text-fg-muted disabled:opacity-50 no-scrollbar"
                     />
+
+                    <button
+                        type="button"
+                        disabled={disabled || sending}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={() => setEmojiOpen((v) => !v)}
+                        title="Insert emoji"
+                        className={`transition disabled:opacity-40 pb-0.5 cursor-pointer ${
+                            emojiOpen ? "text-brand-text" : "text-fg-2 hover:text-fg"
+                        }`}
+                    >
+                        <Smile size={18} />
+                    </button>
 
                     <button
                         type="button"

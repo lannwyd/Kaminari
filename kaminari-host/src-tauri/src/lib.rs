@@ -194,26 +194,66 @@ fn find_livekit(app: &AppHandle) -> Option<PathBuf> {
     find_in_path(exe)
 }
 
-fn find_server_dir(app: &AppHandle, override_dir: Option<&str>) -> Option<PathBuf> {
+fn strip_verbatim_prefix(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(s) = path.to_str() {
+            if let Some(stripped) = s.strip_prefix(r"\\?\") {
+                return PathBuf::from(stripped);
+            }
+        }
+    }
+    path
+}
+
+fn as_valid_server_dir(dir: &std::path::Path) -> Option<PathBuf> {
+    let clean = strip_verbatim_prefix(dir.to_path_buf());
+    if clean.join("package.json").is_file() {
+        Some(clean)
+    } else {
+        None
+    }
+}
+
+/// Resolve the `kaminari-server` directory from explicit override, Tauri v2 resource paths,
+/// or ancestor directories when running from source / `target/`.
+fn resolve_server_dir_from_roots(
+    override_dir: Option<&str>,
+    resource_dir: Option<PathBuf>,
+    exe_dir: Option<PathBuf>,
+    current_dir: Option<PathBuf>,
+) -> Option<PathBuf> {
     if let Some(raw) = override_dir {
-        let p = PathBuf::from(raw.trim());
-        if p.join("package.json").is_file() {
-            return Some(p);
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let p = PathBuf::from(trimmed);
+            if let Some(valid) = as_valid_server_dir(&p) {
+                return Some(valid);
+            }
+            if let Some(valid) = as_valid_server_dir(&p.join("kaminari-server")) {
+                return Some(valid);
+            }
         }
     }
 
-    if let Ok(res_dir) = app.path().resource_dir() {
-        let bundled = res_dir.join("kaminari-server");
-        if bundled.join("package.json").is_file() {
-            return Some(bundled);
+    // Tauri v2 bundles `"resources": ["resources/kaminari-server"]` under `<resource_dir>/resources/kaminari-server`.
+    for root in [resource_dir.as_deref(), exe_dir.as_deref()].into_iter().flatten() {
+        let clean_root = strip_verbatim_prefix(root.to_path_buf());
+        for candidate in [
+            clean_root.join("resources").join("kaminari-server"),
+            clean_root.join("kaminari-server"),
+        ] {
+            if let Some(valid) = as_valid_server_dir(&candidate) {
+                return Some(valid);
+            }
         }
     }
 
-    if let Ok(mut cur) = std::env::current_dir() {
-        for _ in 0..5 {
-            let candidate = cur.join("kaminari-server");
-            if candidate.join("package.json").is_file() {
-                return Some(candidate);
+    for start in [current_dir, exe_dir].into_iter().flatten() {
+        let mut cur = strip_verbatim_prefix(start);
+        for _ in 0..6 {
+            if let Some(valid) = as_valid_server_dir(&cur.join("kaminari-server")) {
+                return Some(valid);
             }
             if !cur.pop() {
                 break;
@@ -221,6 +261,18 @@ fn find_server_dir(app: &AppHandle, override_dir: Option<&str>) -> Option<PathBu
         }
     }
     None
+}
+
+fn find_server_dir(app: &AppHandle, override_dir: Option<&str>) -> Option<PathBuf> {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    resolve_server_dir_from_roots(
+        override_dir,
+        app.path().resource_dir().ok(),
+        exe_dir,
+        std::env::current_dir().ok(),
+    )
 }
 
 fn check_node() -> bool {
@@ -800,4 +852,51 @@ pub fn run() {
                 });
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_server_dir_from_roots;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn make_temp_dir(name: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("kaminari-host-test-{name}-{nonce}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn resolves_tauri_windows_resources_subfolder() {
+        let root = make_temp_dir("resources-sub");
+        let bundled = root.join("resources").join("kaminari-server");
+        fs::create_dir_all(&bundled).unwrap();
+        fs::write(bundled.join("package.json"), "{}").unwrap();
+
+        let found = resolve_server_dir_from_roots(None, Some(root.clone()), None, None);
+        assert_eq!(found, Some(bundled));
+
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn resolves_explicit_override_and_parent_override() {
+        let root = make_temp_dir("override");
+        let srv = root.join("kaminari-server");
+        fs::create_dir_all(&srv).unwrap();
+        fs::write(srv.join("package.json"), "{}").unwrap();
+
+        let direct = resolve_server_dir_from_roots(Some(srv.to_str().unwrap()), None, None, None);
+        assert_eq!(direct, Some(srv.clone()));
+
+        let parent = resolve_server_dir_from_roots(Some(root.to_str().unwrap()), None, None, None);
+        assert_eq!(parent, Some(srv));
+
+        let _ = fs::remove_dir_all(root);
+    }
 }

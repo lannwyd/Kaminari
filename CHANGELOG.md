@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Pre-upload `ImageAdjustModal` for zooming, panning, rotating, and cropping avatars, server icons, and chat attachments before upload.
   - Consecutive message grouping within 5 minutes, date dividers (`Today`, `Yesterday`, formatted dates), smart auto-scroll with unread "Jump to latest" pill, and MRU in-memory `chatCache`.
   - Real-time `user:updated` socket propagation so avatar/username updates refresh across active chats, cached messages, members, DMs, and friends immediately.
+  - Categorized, searchable chat emoji picker (`EmojiPicker`), `:shortcode:` autocomplete (`Tab` to insert) and Markdown resolution, plus a full `+` reaction picker beyond the 6 quick presets.
 - **Database Performance**:
   - Migration adding indexes across `messages`, `direct_messages`, `attachments`, and `message_reactions`, paired with parallelized message history queries.
 
@@ -30,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Replaced chat header placeholder icons with `Hash` channel icons, updated custom engraved lightning logos for both **Kaminari** and **Kaminari Server**, and tracked Windows icon changes in both desktop build scripts.
 
 ### Fixed
+- Auto-detected bundled `resources\kaminari-server` and Windows verbatim paths cleanly inside installed builds of **Kaminari Server**.
+- Kept red unread indicators visible on text channels when viewing a voice channel (`view === "channel"` check).
 - Guarded duplicate voice room joins via sequence tracking (`joinSeq`) when switching channels or mounts.
 - Cleared stale authentication sessions cleanly on `401`/`404` responses when switching hosts or databases.
 

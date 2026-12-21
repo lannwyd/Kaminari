@@ -15,6 +15,7 @@ const { useConnection } = await import("../src/store/useConnection")
 const { normalizeServerUrl, isValidServerUrl, isNetworkError } = await import("../src/lib/api")
 const { getCachedChat, setCachedChat, patchUserInCache, clearChatCache } = await import("../src/lib/chatCache")
 const { dayKey, formatDayLabel, shouldGroupMessage } = await import("../src/lib/messageFeed")
+const { replaceEmojiShortcodes, searchEmojis, recordRecentEmoji, getRecentEmojis } = await import("../src/lib/emojis")
 const { APP_VERSION } = await import("../src/lib/version")
 
 describe("client stores", () => {
@@ -126,5 +127,17 @@ describe("client stores", () => {
         const pkg = (await import("../package.json", { with: { type: "json" } })).default
         expect(APP_VERSION).toBe(pkg.version)
         expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+/)
+    })
+
+    it("resolves emoji shortcodes, searches catalog, and tracks recent emojis", () => {
+        expect(replaceEmojiShortcodes("GG :fire: :thumbsup: :unknown_code:")).toBe("GG 🔥 👍 :unknown_code:")
+        expect(searchEmojis("zap", 5).some((e) => e.emoji === "⚡")).toBe(true)
+        expect(searchEmojis("heart", 5).length).toBeGreaterThan(0)
+
+        storage.clear()
+        recordRecentEmoji("🔥")
+        recordRecentEmoji("⚡")
+        recordRecentEmoji("🔥")
+        expect(getRecentEmojis()).toEqual(["🔥", "⚡"])
     })
 })

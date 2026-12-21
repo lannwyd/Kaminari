@@ -1,4 +1,0 @@
-209bdab83584b9f9efce35f820cf4dc1cd6c8f79533f9d0777bf5836826759ad  Kaminari_0.2.0_x64-setup.exe
-3e29bb230bb5484ba1060ed01cea33dc8463e978ff1df11f7a9ab2f773d09402  Kaminari_0.2.0_x64_en-US.msi
-a063eceaa1dad5d0f4def15446218002d4d60fe6c8bb1c779ca8736091e602ac  Kaminari Server_0.2.0_x64-setup.exe
-6e6cdfaab96ffb663b719c3907b5c7fe3a856b2c06f67fb6916815b27129acc2  Kaminari Server_0.2.0_x64_en-US.msi
