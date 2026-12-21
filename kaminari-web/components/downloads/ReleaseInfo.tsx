@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { CheckCircle, DownloadSimple, FileText, Info, ShieldCheck, TerminalWindow } from "@phosphor-icons/react/ssr";
+import type { ChangelogEntry } from "@/lib/changelog";
+import type { ParsedRelease } from "@/lib/releases";
+
+interface ReleaseInfoProps {
+  latestRelease: ParsedRelease | null;
+  latestChangelog: ChangelogEntry | null;
+}
+
+export function ReleaseInfo({
+  latestRelease,
+  latestChangelog,
+}: ReleaseInfoProps) {
+  const checksumRows = [
+    latestRelease?.client.exe,
+    latestRelease?.client.msi,
+    latestRelease?.server.exe,
+    latestRelease?.server.msi,
+  ]
+    .filter((a): a is NonNullable<typeof a> => Boolean(a && a.sha256))
+    .map((a) => ({ name: a.name, sha256: a.sha256! }));
+
+  return (
+    <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* System Requirements */}
+      <section className="rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-7">
+        <div className="flex items-center gap-2.5 text-[#F5F0FF]">
+          <TerminalWindow weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+          <h3 className="text-base font-semibold">System Requirements</h3>
+        </div>
+        <div className="mt-4 space-y-4 text-sm text-[#A99CC7]">
+          <div>
+            <p className="font-semibold text-[#F5F0FF]">Kaminari (Desktop Client)</p>
+            <ul className="mt-1.5 space-y-1 list-disc pl-5 text-xs sm:text-sm">
+              <li>Windows 10 / 11 (64-bit x64).</li>
+              <li>An active <code className="text-[#C9B7FF]">https://</code> host join link shared by whoever is hosting.</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-[#F5F0FF]">Kaminari Server (Host Launcher)</p>
+            <ul className="mt-1.5 space-y-1 list-disc pl-5 text-xs sm:text-sm">
+              <li>Windows 10 / 11 (64-bit x64) with strong upload bandwidth for low latency.</li>
+              <li>One-click built-in binary manager inside the launcher (no container setup required).</li>
+              <li>An external persistent database and optional shared media store configured for the group.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Installation & SmartScreen notice */}
+      <section className="rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-7">
+        <div className="flex items-center gap-2.5 text-[#F5F0FF]">
+          <CheckCircle weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+          <h3 className="text-base font-semibold">Installation Instructions</h3>
+        </div>
+        <ol className="mt-4 space-y-2.5 list-decimal pl-5 text-xs sm:text-sm text-[#A99CC7] leading-relaxed">
+          <li>
+            Download the <code className="text-[#C9B7FF]">.exe</code> setup installer or{" "}
+            <code className="text-[#C9B7FF]">.msi</code> package for the application you need.
+          </li>
+          <li>
+            If Windows SmartScreen displays <em>&quot;Windows protected your PC&quot;</em> (installers
+            are currently unsigned), click <strong className="text-[#F5F0FF]">More info</strong>,
+            then <strong className="text-[#F5F0FF]">Run anyway</strong>.
+          </li>
+          <li>
+            In <strong className="text-[#F5F0FF]">Kaminari</strong>, paste tonight&apos;s host URL
+            into <strong className="text-[#F5F0FF]">Server address</strong>, click{" "}
+            <strong className="text-[#F5F0FF]">Test</strong>, and sign in.
+          </li>
+        </ol>
+        <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[#30204F]/70 pt-4 text-xs">
+          <Link href="/docs#troubleshooting" className="text-[#C9B7FF] hover:text-[#F5F0FF]">
+            Troubleshooting guide →
+          </Link>
+          <Link href="/docs#getting-started" className="text-[#A99CC7] hover:text-[#F5F0FF]">
+            Full Getting Started docs
+          </Link>
+        </div>
+      </section>
+
+      {/* Release Notes */}
+      <section className="rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-7">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-[#F5F0FF]">
+            <FileText weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+            <h3 className="text-base font-semibold">Release Notes</h3>
+          </div>
+          <Link href="/changelog" className="text-xs text-[#C9B7FF] hover:text-[#F5F0FF]">
+            Full changelog →
+          </Link>
+        </div>
+
+        {latestRelease?.body ? (
+          <div className="mt-4 whitespace-pre-wrap rounded-xl border border-[#30204F]/70 bg-[#0B061C]/70 p-4 text-xs leading-relaxed text-[#A99CC7]">
+            {latestRelease.body}
+          </div>
+        ) : latestChangelog ? (
+          <div className="mt-4 space-y-3 text-xs sm:text-sm text-[#A99CC7]">
+            {latestChangelog.sections.slice(0, 2).map((sec) => (
+              <div key={sec.title}>
+                <p className="font-semibold text-[#F5F0FF]">{sec.title}</p>
+                <ul className="mt-1 space-y-1 list-disc pl-5 text-xs">
+                  {sec.items.slice(0, 3).map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-xs sm:text-sm text-[#A99CC7]">
+            View release history in the changelog.
+          </p>
+        )}
+      </section>
+
+      {/* SHA-256 Checksums */}
+      <section className="rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-7">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-[#F5F0FF]">
+            <ShieldCheck weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+            <h3 className="text-base font-semibold">SHA-256 Checksums</h3>
+          </div>
+          {latestRelease?.checksumFiles[0] && (
+            <a
+              href={latestRelease.checksumFiles[0].url}
+              download={latestRelease.checksumFiles[0].name}
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#C9B7FF] hover:text-[#F5F0FF]"
+            >
+              <DownloadSimple weight="duotone" className="h-3.5 w-3.5 text-[#A65BFF]" />
+              <span>{latestRelease.checksumFiles[0].name}</span>
+            </a>
+          )}
+        </div>
+
+        {checksumRows.length > 0 ? (
+          <div className="mt-4 space-y-2.5">
+            {checksumRows.map((row) => (
+              <div
+                key={row.name}
+                className="rounded-xl border border-[#30204F]/70 bg-[#0B061C]/80 px-3.5 py-2.5 text-xs"
+              >
+                <p className="font-mono font-medium text-[#F5F0FF]">{row.name}</p>
+                <p className="mt-1 break-all font-mono text-[11px] text-[#C9B7FF] select-all">
+                  {row.sha256}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#30204F]/70 bg-[#0B061C]/70 p-4 text-xs text-[#A99CC7] leading-relaxed">
+            <Info weight="duotone" className="mt-0.5 h-4 w-4 shrink-0 text-[#A65BFF]" />
+            <p>
+              SHA-256 verification hashes appear automatically here once the Windows installer
+              packages are built and staged.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
