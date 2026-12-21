@@ -145,7 +145,7 @@ export default function HostWaitScreen() {
                                             setNextUrl(e.target.value)
                                             setSwitchError("")
                                         }}
-                                        placeholder="https://....trycloudflare.com"
+                                        placeholder="https://host-address.example"
                                         className="flex-1 bg-field border border-line text-fg placeholder:text-fg-muted font-mono text-xs rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                                     />
                                     <button

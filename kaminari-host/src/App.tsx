@@ -204,7 +204,7 @@ export default function App() {
             setUnlockPass("");
             setLocalPrefs(null);
             await refreshEnv(next.serverDir);
-            setNotice("Shared Neon DB unlocked! Click Start Server to host.");
+            setNotice("Server unlocked! Click Start Server to host.");
             setTab("dashboard");
         } catch (err: any) {
             setError(err?.message ?? String(err));
@@ -240,7 +240,7 @@ export default function App() {
         setError("");
         setNotice("");
         if (!config.databaseUrl.trim() || !config.jwtSecret.trim()) {
-            setError("Neon Database URL and shared JWT Secret are required.");
+            setError("Database URL and Session Secret are required.");
             return;
         }
         try {
@@ -379,12 +379,12 @@ export default function App() {
                         }
                         className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     >
-                        <option value="cloud">LiveKit Cloud (Recommended — Zero Setup)</option>
-                        <option value="local">Local livekit-server.exe (Advanced — Requires UPnP / Port Forward)</option>
+                        <option value="cloud">Cloud Voice (Recommended)</option>
+                        <option value="local">Local Voice (Advanced)</option>
                     </select>
                 </div>
                 <div>
-                    <label className="text-xs text-fg-2 mb-1 block">Local Express Port</label>
+                    <label className="text-xs text-fg-2 mb-1 block">Local Port</label>
                     <input
                         type="number"
                         value={config.port}
@@ -400,28 +400,28 @@ export default function App() {
                         type="text"
                         value={config.livekitUrl ?? ""}
                         onChange={(e) => setConfig({ ...config, livekitUrl: e.target.value })}
-                        placeholder="wss://...livekit.cloud"
+                        placeholder="wss://voice-host.example"
                         className="bg-field border border-line text-fg text-xs rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
                     <input
                         type="text"
                         value={config.livekitApiKey ?? ""}
                         onChange={(e) => setConfig({ ...config, livekitApiKey: e.target.value })}
-                        placeholder="LiveKit API Key"
+                        placeholder="Voice API Key"
                         className="bg-field border border-line text-fg text-xs rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
                     <input
                         type="password"
                         value={config.livekitApiSecret ?? ""}
                         onChange={(e) => setConfig({ ...config, livekitApiSecret: e.target.value })}
-                        placeholder="LiveKit API Secret"
+                        placeholder="Voice API Secret"
                         className="bg-field border border-line text-fg text-xs rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                     />
                 </div>
             )}
 
             <div>
-                <label className="text-xs text-fg-2 mb-1 block">Optional `kaminari-server` Path Override</label>
+                <label className="text-xs text-fg-2 mb-1 block">Optional Backend Folder Override</label>
                 <input
                     type="text"
                     value={config.serverDir ?? ""}
@@ -446,7 +446,7 @@ export default function App() {
                             </span>
                         </div>
                         <p className="text-[11px] text-fg-muted">
-                            {isLockedMode ? "Shared Neon Group Host" : "Friend-Hosted Launcher"}
+                            {isLockedMode ? "Group Host" : "Host Launcher"}
                         </p>
                     </div>
                 </div>
@@ -511,7 +511,7 @@ export default function App() {
                                     <p className="text-xs text-fg-2 mt-1">
                                         {bundleChangedPrompt
                                             ? "This build contains updated group credentials. Re-enter the Group Passphrase once to sync."
-                                            : "Your group's shared Neon database is pre-locked inside this app. Enter the Group Passphrase once to host."}
+                                            : "Your group's settings are built into this app. Enter the Group Passphrase once to host."}
                                     </p>
                                 </div>
                             </div>
@@ -556,14 +556,14 @@ export default function App() {
                                                 </p>
                                                 {isLockedMode && (
                                                     <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-field border border-line text-fg-2 font-medium">
-                                                        <Lock size={10} className="text-online" /> Locked DB
+                                                        <Lock size={10} className="text-online" /> Configured
                                                     </span>
                                                 )}
                                             </div>
                                             <p className="text-xs text-fg-muted mt-0.5">
                                                 {config.voiceMode === "local"
-                                                    ? "Voice: Local livekit-server + /livekit proxy (UPnP)"
-                                                    : "Voice: LiveKit Cloud"}
+                                                    ? "Voice: Local (Advanced)"
+                                                    : "Voice: Cloud"}
                                             </p>
                                         </div>
 
@@ -617,9 +617,9 @@ export default function App() {
                                                 title={status.upnp.message}
                                             >
                                                 {status.upnp.cgnatWarning
-                                                    ? "CGNAT detected (switch to LiveKit Cloud)"
+                                                    ? "NAT restricted — use Cloud Voice"
                                                     : status.upnp.mapped
-                                                        ? `UPnP mapped (${status.upnp.externalIp ?? "ok"})`
+                                                        ? `Ports mapped (${status.upnp.externalIp ?? "ok"})`
                                                         : "Manual forward: 7881/TCP, 7882/UDP"}
                                             </span>
                                         )}
@@ -628,10 +628,10 @@ export default function App() {
 
                                 <div className="bg-surface border border-line rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                                        {statusDot(Boolean(env?.nodeAvailable), "Node.js")}
-                                        {statusDot(Boolean(env?.serverDir), "Backend", env?.serverDir ? (env.serverBuilt ? "built" : "source") : "missing")}
-                                        {statusDot(Boolean(env?.cloudflaredPath), "cloudflared")}
-                                        {config.voiceMode === "local" && statusDot(Boolean(env?.livekitPath), "livekit-server")}
+                                        {statusDot(Boolean(env?.nodeAvailable), "Runtime")}
+                                        {statusDot(Boolean(env?.serverDir), "Backend", env?.serverDir ? (env.serverBuilt ? "ready" : "source") : "missing")}
+                                        {statusDot(Boolean(env?.cloudflaredPath), "Tunnel")}
+                                        {config.voiceMode === "local" && statusDot(Boolean(env?.livekitPath), "Voice Engine")}
                                     </div>
 
                                     <div className="flex items-center gap-2">
@@ -643,7 +643,7 @@ export default function App() {
                                                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                                             >
                                                 <Download size={13} />
-                                                {installingTool === "cloudflared" ? "Installing..." : "Install cloudflared"}
+                                                {installingTool === "cloudflared" ? "Installing..." : "Install Tunnel"}
                                             </button>
                                         )}
                                         {config.voiceMode === "local" && !env?.livekitPath && (
@@ -654,7 +654,7 @@ export default function App() {
                                                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                                             >
                                                 <Download size={13} />
-                                                {installingTool === "livekit" ? "Installing..." : "Install livekit-server"}
+                                                {installingTool === "livekit" ? "Installing..." : "Install Voice Engine"}
                                             </button>
                                         )}
                                         <button
@@ -693,7 +693,7 @@ export default function App() {
                                             <h2 className="text-sm font-semibold text-fg">Locked to Shared Group Database</h2>
                                         </div>
                                         <p className="text-xs text-fg-2 mt-1">
-                                            Neon Postgres URL, JWT signing key, and media storage are locked in this build so only the host machine changes.
+                                            Shared server settings are built into this app so only the active host changes.
                                         </p>
                                     </div>
                                     {!isPlainLocked && (
@@ -728,7 +728,7 @@ export default function App() {
                                 <div>
                                     <h2 className="text-base font-semibold text-fg">Join as a Co-Host</h2>
                                     <p className="text-xs text-fg-2 mt-1">
-                                        Paste the encrypted Group Host Bundle (`kaminari-host-v1:...`) shared by your group creator, or run `npm run bundle:pack` to bake one into builds so hosts only enter the Group Passphrase.
+                                        Paste the encrypted Group Host Bundle shared by your group creator to configure this host machine.
                                     </p>
                                 </div>
 
@@ -738,7 +738,7 @@ export default function App() {
                                         rows={4}
                                         value={importBundle}
                                         onChange={(e) => setImportBundle(e.target.value)}
-                                        placeholder="kaminari-host-v1:..."
+                                        placeholder="Paste host bundle"
                                         required
                                         className="w-full bg-field border border-line text-fg text-xs font-mono rounded-lg p-3 outline-none focus:ring-2 focus:ring-brand"
                                     />
@@ -791,30 +791,30 @@ export default function App() {
                                     </div>
 
                                     <div>
-                                        <label className="text-xs text-fg-2 mb-1 block">Neon / PostgreSQL `DATABASE_URL`</label>
+                                        <label className="text-xs text-fg-2 mb-1 block">Database URL</label>
                                         <input
                                             type="password"
                                             value={config.databaseUrl}
                                             onChange={(e) => setConfig({ ...config, databaseUrl: e.target.value })}
-                                            placeholder="postgresql://...?sslmode=require"
+                                            placeholder="Database connection URL"
                                             required
                                             className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs text-fg-2 mb-1 block">Optional Direct Migration URL (`DIRECT_URL`)</label>
+                                        <label className="text-xs text-fg-2 mb-1 block">Optional Direct Database URL</label>
                                         <input
                                             type="password"
                                             value={config.directUrl ?? ""}
                                             onChange={(e) => setConfig({ ...config, directUrl: e.target.value })}
-                                            placeholder="Optional non-pooled Neon URL for migrations"
+                                            placeholder="Optional direct connection URL for migrations"
                                             className="w-full bg-field border border-line text-fg text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs text-fg-2 mb-1 block">Shared `JWT_SECRET` (must match across co-hosts)</label>
+                                        <label className="text-xs text-fg-2 mb-1 block">Session Secret (must match across co-hosts)</label>
                                         <div className="flex gap-2">
                                             <input
                                                 type="password"
@@ -836,7 +836,7 @@ export default function App() {
                                     {renderHostMachineFields()}
 
                                     <div>
-                                        <p className="text-xs text-fg-2 mb-1">Optional Shared Cloudinary (for avatars/icons/images)</p>
+                                        <p className="text-xs text-fg-2 mb-1">Optional Media Storage (for avatars, icons, and images)</p>
                                         <div className="grid grid-cols-3 gap-2">
                                             <input
                                                 type="text"
@@ -876,7 +876,7 @@ export default function App() {
                                         <div>
                                             <h3 className="text-sm font-semibold text-fg">Share or Bake Encrypted Group Host Bundle</h3>
                                             <p className="text-xs text-fg-2 mt-0.5">
-                                                Export here to share manually, or run `npm run bundle:pack` in `kaminari-host` to bake this encrypted bundle into locked `Kaminari Server` installers (`VITE_LOCKED_HOST_BUNDLE`).
+                                                Export an encrypted bundle here to share your group settings with another host.
                                             </p>
                                         </div>
                                     </div>

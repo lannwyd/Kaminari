@@ -1,0 +1,38 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs & OS/editor files
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+dist-ssr/
+target/
+gen/schemas/
+resources/
+
+# Installers & archives
+*.exe
+*.msi
+*.zip
+*.tar
+*.tar.gz
+
+# Runtime data
+backups/
+uploads/
+*.sqlite*

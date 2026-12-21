@@ -493,7 +493,7 @@ async fn install_tool(
             }
             let target = bdir.join("cloudflared.exe");
             let temp_target = bdir.join("cloudflared.exe.download");
-            push_log(&runtime, &app, "[setup] Downloading pinned cloudflared 2026.12.2...".into()).await;
+            push_log(&runtime, &app, "[setup] Downloading tunnel component...".into()).await;
             let mut cmd = Command::new("curl.exe");
             cmd.args(["-fsSL", CLOUDFLARED_URL, "-o"]).arg(&temp_target);
             configure_hidden_command(&mut cmd);
@@ -510,7 +510,7 @@ async fn install_tool(
                 let _ = std::fs::remove_file(&temp_target);
                 format!("Failed to finalize cloudflared.exe: {e}")
             })?;
-            push_log(&runtime, &app, "[setup] cloudflared.exe verified (SHA-256) and installed.".into()).await;
+            push_log(&runtime, &app, "[setup] Tunnel component verified and installed.".into()).await;
             Ok(target.to_string_lossy().to_string())
         }
         "livekit" => {
@@ -519,7 +519,7 @@ async fn install_tool(
             }
             let zip_path = bdir.join("livekit.zip.download");
             let exe_path = bdir.join("livekit-server.exe");
-            push_log(&runtime, &app, "[setup] Downloading pinned LiveKit v1.14.1...".into()).await;
+            push_log(&runtime, &app, "[setup] Downloading voice engine...".into()).await;
             let mut dl_cmd = Command::new("curl.exe");
             dl_cmd.args(["-fsSL", LIVEKIT_ZIP_URL, "-o"]).arg(&zip_path);
             configure_hidden_command(&mut dl_cmd);
@@ -542,7 +542,7 @@ async fn install_tool(
             let _ = std::fs::remove_file(&zip_path);
             extract_res?;
 
-            push_log(&runtime, &app, "[setup] livekit-server.exe verified (SHA-256) and installed.".into()).await;
+            push_log(&runtime, &app, "[setup] Voice engine verified and installed.".into()).await;
             Ok(exe_path.to_string_lossy().to_string())
         }
         _ => Err(format!("Unknown tool: {tool}")),
@@ -563,7 +563,7 @@ async fn run_db_migrations(
         return Err("Selected server folder is missing package.json.".into());
     }
     let runtime = state.runtime.clone();
-    push_log(&runtime, &app, "[db] Running Drizzle migrations...".into()).await;
+    push_log(&runtime, &app, "[db] Applying database migrations...".into()).await;
 
     let npm_cmd = if cfg!(windows) { "npm.cmd" } else { "npm" };
     let mut cmd = Command::new(npm_cmd);
@@ -625,10 +625,10 @@ async fn start_host(
     if !use_local_lk {
         let trimmed_url = lk_cloud_url.trim();
         if trimmed_url.is_empty() || lk_key.trim().is_empty() || lk_secret.trim().is_empty() {
-            return Err("LiveKit Cloud URL, API Key, and API Secret are required for Cloud voice mode.".into());
+            return Err("Cloud voice URL, API key, and API secret are required.".into());
         }
         if !trimmed_url.starts_with("wss://") && !trimmed_url.starts_with("https://") {
-            return Err("LiveKit Cloud URL must start with wss:// or https://.".into());
+            return Err("Voice server URL must start with wss:// or https://.".into());
         }
     }
 
@@ -646,7 +646,7 @@ async fn start_host(
     if use_local_lk {
         let Some(lk_exe) = find_livekit(&app) else {
             stop_runtime(&runtime, &app).await;
-            return Err("livekit-server.exe not found. Click Install LiveKit first or switch to LiveKit Cloud fallback.".into());
+            return Err("Local voice engine not found. Install it from the dashboard or switch to Cloud Voice.".into());
         };
 
         lk_key = format!("km_{}", random_hex(6));
