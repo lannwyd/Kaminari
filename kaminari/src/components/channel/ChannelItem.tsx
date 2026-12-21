@@ -1,4 +1,4 @@
-import { ScrollText, Volume2, Pencil, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
+import { Hash, Volume2, Pencil, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { useUnread } from "../../store/useUnread";
@@ -222,7 +222,7 @@ const ChannelItem = ({
             <div onContextMenu={handleRightClick} onClick={handleClick}>
                 <div className={`flex flex-row gap-2 items-center rounded-md px-2 py-1.5 cursor-pointer transition ${active ? "bg-brand-soft text-fg" : "text-fg-2 hover:bg-hover hover:text-fg"}`}>
                     {type === "text"
-                        ? <ScrollText size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
+                        ? <Hash size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
                         : <Volume2 size={16} className={active ? "text-brand-text shrink-0" : "text-fg-muted shrink-0"} />
                     }
                     <p className={`text-[13px] truncate flex-1 ${active ? "font-semibold text-fg" : unreadCount > 0 ? "text-fg font-semibold" : "font-medium"}`}>{name}</p>

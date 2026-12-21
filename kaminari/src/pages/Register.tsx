@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { api, getServerUrl, isValidServerUrl, normalizeServerUrl, setServerUrl } from "../lib/api"
 import { useAuth } from "../store/useAuth"
 import ServerField from "../components/ServerField"
+import { APP_VERSION } from "../lib/version"
 
 export default function Register() {
     const navigate = useNavigate()
@@ -49,8 +50,11 @@ export default function Register() {
         <div className="min-h-screen bg-base flex flex-col items-center justify-center p-6">
             <div className="w-full max-w-[390px] flex flex-col gap-5">
                 <div className="flex items-center justify-center gap-2.5">
-                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="h-8 w-8 object-contain" />
+                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="h-8 w-8 rounded-lg object-cover" />
                     <span className="text-lg font-bold tracking-tight text-fg">Kaminari</span>
+                    <span className="text-[11px] font-mono text-fg-muted bg-surface border border-line rounded-md px-1.5 py-0.5">
+                        v{APP_VERSION}
+                    </span>
                 </div>
 
                 <div className="bg-surface border border-line rounded-xl p-6 shadow-2xl">

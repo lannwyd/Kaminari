@@ -14,6 +14,8 @@ const { useToast } = await import("../src/store/useToast")
 const { useConnection } = await import("../src/store/useConnection")
 const { normalizeServerUrl, isValidServerUrl, isNetworkError } = await import("../src/lib/api")
 const { getCachedChat, setCachedChat, patchUserInCache, clearChatCache } = await import("../src/lib/chatCache")
+const { dayKey, formatDayLabel, shouldGroupMessage } = await import("../src/lib/messageFeed")
+const { APP_VERSION } = await import("../src/lib/version")
 
 describe("client stores", () => {
     beforeEach(() => {
@@ -104,5 +106,25 @@ describe("client stores", () => {
         const entry = getCachedChat("h:c:1")
         expect(entry?.messages[0]?.user.avatar).toBe("/new.png")
         expect(entry?.messages[0]?.user.username).toBe("newname")
+    })
+
+    it("groups consecutive messages within 5 minutes and detects day boundaries", () => {
+        const base = new Date("2026-12-20T12:00:00.000Z")
+        const t1 = "2026-12-20T12:00:00.000Z"
+        const t2 = "2026-12-20T12:03:00.000Z"
+        const t3 = "2026-12-20T12:12:00.000Z"
+
+        expect(formatDayLabel(t1, base)).toBe("Today")
+        expect(dayKey(t1)).toBe(dayKey(t2))
+        expect(shouldGroupMessage({ user: { id: "u1" }, createdAt: t2 }, { user: { id: "u1" }, createdAt: t1 }, true)).toBe(true)
+        expect(shouldGroupMessage({ user: { id: "u1" }, createdAt: t2, replyTo: { id: "m0" } }, { user: { id: "u1" }, createdAt: t1 }, true)).toBe(false)
+        expect(shouldGroupMessage({ user: { id: "u1" }, createdAt: t3 }, { user: { id: "u1" }, createdAt: t1 }, true)).toBe(false)
+        expect(shouldGroupMessage({ user: { id: "u2" }, createdAt: t2 }, { user: { id: "u1" }, createdAt: t1 }, true)).toBe(false)
+    })
+
+    it("injects APP_VERSION matching package.json", async () => {
+        const pkg = (await import("../package.json", { with: { type: "json" } })).default
+        expect(APP_VERSION).toBe(pkg.version)
+        expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+/)
     })
 })

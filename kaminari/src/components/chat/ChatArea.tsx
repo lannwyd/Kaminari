@@ -1,4 +1,4 @@
-import { UsersRound, ScrollText, AtSign } from "lucide-react";
+import { UsersRound, Hash, AtSign, ArrowDown } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import MembersList from '../members/MembersList';
 import Message, { type ChatMessage, type MessageAttachment, type MessageReaction } from "./Message";
@@ -11,6 +11,7 @@ import { useUnread } from "../../store/useUnread";
 import { useConnection } from "../../store/useConnection";
 import { api, getServerUrl, isNetworkError } from "../../lib/api";
 import { applyUserPatchToMessages, getCachedChat, setCachedChat } from "../../lib/chatCache";
+import { dayKey, formatDayLabel, shouldGroupMessage } from "../../lib/messageFeed";
 import { onUserUpdated } from "../../lib/syncUser";
 import { socket } from "../../lib/socket"
 import type { DirectMessage } from "../../store/useDms";
@@ -44,11 +45,14 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
     const [showMembers, setShowMembers] = useState(true)
     const [replyTo, setReplyTo] = useState<{ id: string; username: string; content: string } | null>(null)
     const [typingIds, setTypingIds] = useState<string[]>([])
+    const [showJump, setShowJump] = useState(false)
+    const [unseenBelow, setUnseenBelow] = useState(0)
 
     const typingTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
     const scrollContainerRef = useRef<HTMLDivElement>(null)
     const bottomRef = useRef<HTMLDivElement>(null)
     const skipNextAutoScroll = useRef(false)
+    const nearBottomRef = useRef(true)
     const prevChannelRef = useRef<string | undefined>(undefined)
     const prevDmRef = useRef<string | undefined>(undefined)
 
@@ -112,6 +116,9 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         const cached = getCachedChat(key)
         if (targetChanged) {
             setReplyTo(null)
+            nearBottomRef.current = true
+            setShowJump(false)
+            setUnseenBelow(0)
             if (cached) {
                 setMessages(cached.messages)
                 setHasMore(cached.hasMore)
@@ -163,6 +170,9 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         const cached = getCachedChat(key)
         if (targetChanged) {
             setReplyTo(null)
+            nearBottomRef.current = true
+            setShowJump(false)
+            setUnseenBelow(0)
             if (cached) {
                 setMessages(cached.messages)
                 setHasMore(cached.hasMore)
@@ -265,6 +275,11 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
         const onNew = (msg: Live) => {
             if (msg.channelId !== channelId) return
             clearTypingFor(msg.user.id)
+            if (!nearBottomRef.current && msg.user.id !== me?.id) {
+                skipNextAutoScroll.current = true
+                setShowJump(true)
+                setUnseenBelow((n) => n + 1)
+            }
             updateMessagesAndCache(cacheKey, (prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])
             if (msg.user.id !== me?.id) void useUnread.getState().markChannelRead(channelId)
         }
@@ -330,6 +345,11 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                 (m.senderId === dmUserId && m.receiverId === me?.id) ||
                 (m.senderId === me?.id && m.receiverId === dmUserId)
             if (!belongs) return
+            if (!nearBottomRef.current && m.senderId !== me?.id) {
+                skipNextAutoScroll.current = true
+                setShowJump(true)
+                setUnseenBelow((n) => n + 1)
+            }
             updateMessagesAndCache(cacheKey, (prev) => prev.some((x) => x.id === m.id) ? prev : [...prev, toChatMessage(m)])
             if (m.senderId === dmUserId) void useUnread.getState().markDmRead(dmUserId)
         }
@@ -429,13 +449,32 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
 
     const title = isDM ? selectedDM?.username ?? "Direct Message" : selectedChannel?.name ?? "No channel"
 
+    const handleScroll = () => {
+        const el = scrollContainerRef.current
+        if (!el) return
+        const dist = el.scrollHeight - el.scrollTop - el.clientHeight
+        const near = dist < 80
+        nearBottomRef.current = near
+        setShowJump(dist > 220)
+        if (near) {
+            setUnseenBelow(0)
+        }
+    }
+
+    const jumpToBottom = () => {
+        nearBottomRef.current = true
+        setShowJump(false)
+        setUnseenBelow(0)
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+    }
+
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
             <div className="h-12 flex flex-row items-center justify-between border-b border-line px-4 shrink-0">
                 <div className="flex flex-row gap-2 items-center min-w-0">
                     {isDM
                         ? <AtSign size={17} className="text-fg-2 shrink-0" />
-                        : <ScrollText size={17} className="text-fg-2 shrink-0" />
+                        : <Hash size={17} className="text-fg-2 shrink-0" />
                     }
                     <p className="text-fg text-sm font-semibold tracking-tight truncate">{title}</p>
                 </div>
@@ -454,8 +493,8 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
             </div>
 
             <div className="flex flex-row flex-1 overflow-hidden">
-                <div className="flex-1 flex flex-col overflow-hidden">
-                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4">
+                <div className="relative flex-1 flex flex-col overflow-hidden">
+                    <div ref={scrollContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto px-4">
                         {hasMore ? (
                             <div className="flex justify-center py-4">
                                 <button
@@ -468,46 +507,71 @@ const ChatArea = ({ isDM }: ChatAreaProps) => {
                                 </button>
                             </div>
                         ) : (
-                            <div className="pt-8 pb-5 mb-4 border-b border-line/70 flex items-start gap-3.5">
-                                <div className="w-11 h-11 rounded-xl bg-field border border-line flex items-center justify-center text-fg-2 shrink-0">
-                                    {isDM ? <AtSign size={20} /> : <ScrollText size={20} />}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-lg font-bold tracking-tight text-fg truncate">
-                                        {isDM ? selectedDM?.username ?? "" : `#${selectedChannel?.name ?? ""}`}
-                                    </p>
-                                    <p className="text-xs text-fg-muted mt-0.5">
-                                        {isDM
-                                            ? `Direct messages with ${selectedDM?.username ?? "this user"}.`
-                                            : `Beginning of the #${selectedChannel?.name ?? "channel"} channel.`}
-                                    </p>
-                                </div>
+                            <div className="pt-8 pb-5 mb-4 border-b border-line/70">
+                                <p className="text-xl font-bold tracking-tight text-fg truncate">
+                                    {isDM ? selectedDM?.username ?? "" : `#${selectedChannel?.name ?? ""}`}
+                                </p>
+                                <p className="text-xs text-fg-muted mt-1">
+                                    {isDM
+                                        ? `Direct messages with ${selectedDM?.username ?? "this user"}.`
+                                        : `This is the start of #${selectedChannel?.name ?? "channel"}.`}
+                                </p>
                             </div>
                         )}
 
                         {loading && <p className="text-center text-fg-muted text-sm py-4">Loading...</p>}
 
-                        <div className="flex flex-col gap-3 pb-4">
-                            {messages.map((msg) => {
+                        <div className="flex flex-col pb-4">
+                            {messages.map((msg, idx) => {
+                                const prev = messages[idx - 1]
+                                const curDay = dayKey(msg.createdAt)
+                                const prevDay = prev ? dayKey(prev.createdAt) : ""
+                                const showDivider = Boolean(curDay && curDay !== prevDay)
+                                const grouped = shouldGroupMessage(msg, prev, !showDivider)
                                 const mine = msg.user.id === me?.id
+
                                 return (
-                                    <Message
-                                        key={msg.id}
-                                        message={msg}
-                                        myId={me?.id}
-                                        canEdit={mine}
-                                        canDelete={isDM ? mine : (mine || isAdmin)}
-                                        canReact={!isDM}
-                                        onReply={(m) => setReplyTo({ id: m.id, username: m.user.username, content: m.content })}
-                                        onReact={handleReact}
-                                        onEdit={handleEdit}
-                                        onDelete={handleDelete}
-                                    />
+                                    <div key={msg.id}>
+                                        {showDivider && (
+                                            <div className="flex items-center gap-3 my-4">
+                                                <div className="flex-1 h-px bg-line/70" />
+                                                <span className="text-[11px] font-medium text-fg-muted px-2">
+                                                    {formatDayLabel(msg.createdAt)}
+                                                </span>
+                                                <div className="flex-1 h-px bg-line/70" />
+                                            </div>
+                                        )}
+                                        <Message
+                                            message={msg}
+                                            grouped={grouped}
+                                            myId={me?.id}
+                                            canEdit={mine}
+                                            canDelete={isDM ? mine : (mine || isAdmin)}
+                                            canReact={!isDM}
+                                            onReply={(m) => setReplyTo({ id: m.id, username: m.user.username, content: m.content })}
+                                            onReact={handleReact}
+                                            onEdit={handleEdit}
+                                            onDelete={handleDelete}
+                                        />
+                                    </div>
                                 )
                             })}
                         </div>
                         <div ref={bottomRef} />
                     </div>
+
+                    {showJump && (
+                        <button
+                            type="button"
+                            onClick={jumpToBottom}
+                            className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-raised border border-line hover:bg-hover text-xs font-medium text-fg shadow-xl cursor-pointer transition"
+                        >
+                            <ArrowDown size={13} className="text-brand-text" />
+                            {unseenBelow > 0
+                                ? `${unseenBelow} new ${unseenBelow === 1 ? "message" : "messages"}`
+                                : "Jump to latest"}
+                        </button>
+                    )}
 
                     {typingLabel && (
                         <p className="px-5 pb-0.5 text-xs text-fg-muted italic shrink-0">{typingLabel}</p>

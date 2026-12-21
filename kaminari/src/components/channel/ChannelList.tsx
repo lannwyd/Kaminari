@@ -1,4 +1,4 @@
-import { UserRoundPlus, Plus, X, ScrollText, Volume2 } from "lucide-react";
+import { UserRoundPlus, Plus, X, Hash, Volume2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import ChannelItem from "./ChannelItem";
 import { useStore } from "../../store/useStore";
@@ -69,7 +69,7 @@ const CreateChannelModal = ({
 
                 <div className="flex flex-row items-center gap-3 bg-surface border border-line rounded-lg p-3">
                     {type === "text"
-                        ? <ScrollText size={20} className="text-fg-2 shrink-0" />
+                        ? <Hash size={20} className="text-fg-2 shrink-0" />
                         : <Volume2 size={20} className="text-fg-2 shrink-0" />
                     }
                     <p className="text-fg-2 text-sm">{type === "text" ? "Text Channel" : "Voice Channel"}</p>

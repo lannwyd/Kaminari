@@ -18,3 +18,17 @@ A lightweight, friend-hosted Discord-like chat, voice, and video app for a frien
 ## Hosting the server
 
 See [docs/HOSTING.md](docs/HOSTING.md) for setting up your shared **Neon** Postgres database, optional **Cloudinary** image uploads, and the **Kaminari Server** launcher app.
+
+## Versioning & Releases
+
+All three packages (`kaminari`, `kaminari-host`, and `kaminari-server`) are tracked together from root [VERSION](VERSION) and documented in [CHANGELOG.md](CHANGELOG.md).
+
+```powershell
+# Check version & verify all manifests match VERSION
+node scripts/version.mjs --check
+
+# Bump VERSION and sync package.json, package-lock.json, tauri.conf.json, and Cargo.toml files
+node scripts/version.mjs 0.3.0
+```
+
+Tagging a release (`git tag -a v0.2.0 -m "Release v0.2.0"`) triggers [.github/workflows/release.yml](.github/workflows/release.yml) to build Windows `.msi` and `.exe` installers for both apps.

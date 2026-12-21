@@ -6,6 +6,8 @@ import {
     validateSafeUrl,
 } from '../src/utils/validation.js'
 import { detectImageType } from '../src/utils/storage.js'
+import { APP_VERSION } from '../src/utils/version.js'
+import fs from 'node:fs'
 
 describe('validation helpers', () => {
     it('validates usernames', () => {
@@ -49,5 +51,15 @@ describe('detectImageType', () => {
 
     it('rejects non-image payloads', () => {
         expect(detectImageType(Buffer.from('<html><script>alert(1)</script></html>'))).toBeNull()
+    })
+})
+
+describe('APP_VERSION', () => {
+    it('matches kaminari-server/package.json version', () => {
+        const pkg = JSON.parse(
+            fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+        ) as { version: string }
+        expect(APP_VERSION).toBe(pkg.version)
+        expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+/)
     })
 })

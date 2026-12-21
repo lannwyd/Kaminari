@@ -4,6 +4,7 @@ import { api, resolveAssetUrl } from "../../lib/api"
 import { useStore } from "../../store/useStore"
 import { useToast } from "../../store/useToast"
 import Avatar from "../Avatar"
+import ImageAdjustModal from "../ImageAdjustModal"
 
 interface ServerSettingsModalProps {
     serverId: string
@@ -40,12 +41,21 @@ export default function ServerSettingsModal({ serverId, isOwner, onClose }: Serv
     const [name, setName] = useState(server?.name ?? "")
     const [saving, setSaving] = useState(false)
     const [uploadingIcon, setUploadingIcon] = useState(false)
+    const [pendingIconFile, setPendingIconFile] = useState<File | null>(null)
     const iconRef = useRef<HTMLInputElement>(null)
 
     const [invites, setInvites] = useState<InviteRow[]>([])
     const [bans, setBans] = useState<BanRow[]>([])
     const [loadingList, setLoadingList] = useState(false)
     const [copiedCode, setCopiedCode] = useState<string | null>(null)
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !pendingIconFile) onClose()
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [onClose, pendingIconFile])
 
     useEffect(() => {
         if (tab === "invites") {
@@ -140,7 +150,21 @@ export default function ServerSettingsModal({ serverId, isOwner, onClose }: Serv
     const iconUrl = resolveAssetUrl(server?.icon)
 
     return (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <>
+            {pendingIconFile && (
+                <ImageAdjustModal
+                    file={pendingIconFile}
+                    shape="rounded"
+                    title="Adjust Server Icon"
+                    confirmLabel="Save Icon"
+                    onCancel={() => setPendingIconFile(null)}
+                    onConfirm={async (edited) => {
+                        await handleIconUpload(edited)
+                        setPendingIconFile(null)
+                    }}
+                />
+            )}
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
             <div className="bg-raised border border-line rounded-xl w-full max-w-xl h-[460px] flex overflow-hidden shadow-2xl">
                 <div className="w-44 bg-base/60 border-r border-line p-3 flex flex-col gap-1 shrink-0">
                     <p className="text-[11px] uppercase font-semibold text-fg-muted px-2 mb-1 truncate">
@@ -188,7 +212,7 @@ export default function ServerSettingsModal({ serverId, isOwner, onClose }: Serv
                                             className="hidden"
                                             onChange={(e) => {
                                                 const f = e.target.files?.[0]
-                                                if (f) void handleIconUpload(f)
+                                                if (f) setPendingIconFile(f)
                                                 e.target.value = ""
                                             }}
                                         />
@@ -303,5 +327,6 @@ export default function ServerSettingsModal({ serverId, isOwner, onClose }: Serv
                 </div>
             </div>
         </div>
+        </>
     )
 }

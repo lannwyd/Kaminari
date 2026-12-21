@@ -19,6 +19,9 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Verify version sync
+        run: node scripts/version.mjs --check
+
       - name: Check kaminari-server
         working-directory: kaminari-server
         run: |

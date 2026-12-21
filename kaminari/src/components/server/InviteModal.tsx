@@ -1,5 +1,5 @@
 import { X, Copy, Check } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { api } from "../../lib/api"
 
 interface InviteModalProps {
@@ -16,6 +16,14 @@ const InviteModal = ({ serverId, serverName, onClose }: InviteModalProps) => {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [copied, setCopied] = useState(false)
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose()
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [onClose])
 
     const handleCreate = async () => {
         if (loading) return

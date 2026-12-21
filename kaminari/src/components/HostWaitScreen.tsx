@@ -11,6 +11,7 @@ import {
     switchHostUrl,
 } from "../lib/api"
 import Avatar from "./Avatar"
+import { APP_VERSION } from "../lib/version"
 
 /**
  * Full-workspace reloading & host-handoff screen displayed inside /app whenever
@@ -62,8 +63,11 @@ export default function HostWaitScreen() {
             <div className="w-full max-w-[420px] flex flex-col gap-5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="h-7 w-7 object-contain" />
+                        <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="h-7 w-7 rounded-lg object-cover" />
                         <span className="text-sm font-bold tracking-tight text-fg">Kaminari</span>
+                        <span className="text-[11px] font-mono text-fg-muted bg-surface border border-line rounded-md px-1.5 py-0.5">
+                            v{APP_VERSION}
+                        </span>
                     </div>
 
                     {me && (

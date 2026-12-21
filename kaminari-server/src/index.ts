@@ -8,6 +8,7 @@ import { initSocket, getIO } from './socket.js'
 import { checkDbHealth, pool } from './db.js'
 import { attachLivekitProxy } from './utils/livekitProxy.js'
 import { LOCAL_UPLOADS_DIR } from './utils/storage.js'
+import { APP_VERSION } from './utils/version.js'
 
 import authRouter from './routes/auth.js'
 import serverRouter from './routes/server.js'
@@ -79,14 +80,14 @@ app.use('/api/invites', invitesRouter)
 app.get('/health', async (req: Request, res: Response) => {
     if (req.query.db === '1') {
         const dbOk = await checkDbHealth()
-        res.status(dbOk ? 200 : 503).json({ ok: dbOk, db: dbOk })
+        res.status(dbOk ? 200 : 503).json({ ok: dbOk, db: dbOk, version: APP_VERSION })
         return
     }
-    res.json({ ok: true })
+    res.json({ ok: true, version: APP_VERSION })
 })
 
 app.get('/', (_req: Request, res: Response) => {
-    res.json({ message: 'Kaminari server running' })
+    res.json({ message: 'Kaminari server running', version: APP_VERSION })
 })
 
 app.use((_req: Request, res: Response) => {
@@ -121,5 +122,5 @@ process.on('SIGINT', () => { void shutdown('SIGINT') })
 process.on('SIGTERM', () => { void shutdown('SIGTERM') })
 
 httpServer.listen(PORT, () => {
-    console.log(`⚡️ Server running at http://localhost:${PORT}`)
+    console.log(`⚡️ Kaminari server v${APP_VERSION} running at http://localhost:${PORT}`)
 })

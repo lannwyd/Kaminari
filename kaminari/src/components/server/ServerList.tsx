@@ -4,40 +4,52 @@ import ServerItem from "./ServerItem"
 import { useStore } from "../../store/useStore"
 import { useToast } from "../../store/useToast"
 import { useConnection } from "../../store/useConnection"
-import { api, isNetworkError, onServerUrlChange, resolveAssetUrl } from "../../lib/api"
+import { api, isNetworkError, onServerUrlChange } from "../../lib/api"
 import JoinServerModal from "./JoinServerModal"
+import ImageAdjustModal from "../ImageAdjustModal"
 
 const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: () => void }) => {
     const [name, setName] = useState("")
-    const [iconUrl, setIconUrl] = useState<string | null>(null)
-    const [uploading, setUploading] = useState(false)
+    const [rawIconFile, setRawIconFile] = useState<File | null>(null)
+    const [stagedIconFile, setStagedIconFile] = useState<File | null>(null)
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const fileRef = useRef<HTMLInputElement>(null)
     const { servers, setServers, setSelectedServer } = useStore()
 
-    const handleUploadIcon = async (file: File) => {
-        setUploading(true)
-        setError("")
-        try {
-            const form = new FormData()
-            form.append("file", file)
-            const res = await api.post("/uploads?kind=icon", form, {
-                headers: { "Content-Type": "multipart/form-data" },
-            })
-            setIconUrl(res.data.url)
-        } catch (err: any) {
-            setError(err.response?.data?.message ?? "Failed to upload icon")
-        } finally {
-            setUploading(false)
+    useEffect(() => {
+        if (!stagedIconFile) {
+            setPreviewUrl(null)
+            return
         }
-    }
+        const url = URL.createObjectURL(stagedIconFile)
+        setPreviewUrl(url)
+        return () => URL.revokeObjectURL(url)
+    }, [stagedIconFile])
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !rawIconFile) onClose()
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [onClose, rawIconFile])
 
     const handleCreate = async () => {
-        if (!name.trim() || loading || uploading) return
+        if (!name.trim() || loading) return
         setLoading(true)
         setError("")
         try {
+            let iconUrl: string | null = null
+            if (stagedIconFile) {
+                const form = new FormData()
+                form.append("file", stagedIconFile)
+                const up = await api.post("/uploads?kind=icon", form, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                })
+                iconUrl = up.data.url
+            }
             const res = await api.post("/servers", {
                 name: name.trim(),
                 ...(iconUrl ? { icon: iconUrl } : {}),
@@ -52,47 +64,79 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
         }
     }
 
-    const preview = resolveAssetUrl(iconUrl)
-
     return (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
-                <div className="flex flex-row items-center justify-between">
-                    <p className="text-fg font-semibold text-lg">Create a Server</p>
-                    <button onClick={onClose} className="text-fg-muted hover:text-fg transition cursor-pointer">
-                        <X size={18} />
-                    </button>
-                </div>
+        <>
+            {rawIconFile && (
+                <ImageAdjustModal
+                    file={rawIconFile}
+                    shape="rounded"
+                    title="Adjust Server Icon"
+                    confirmLabel="Use Icon"
+                    onCancel={() => setRawIconFile(null)}
+                    onConfirm={(edited) => {
+                        setStagedIconFile(edited)
+                        setRawIconFile(null)
+                    }}
+                />
+            )}
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+                <div className="bg-raised border border-line rounded-xl p-6 w-80 flex flex-col gap-4 shadow-2xl">
+                    <div className="flex flex-row items-center justify-between">
+                        <p className="text-fg font-semibold text-lg">Create a Server</p>
+                        <button onClick={onClose} className="text-fg-muted hover:text-fg transition cursor-pointer">
+                            <X size={18} />
+                        </button>
+                    </div>
 
-                <div className="flex flex-col items-center gap-2">
-                    <input
-                        ref={fileRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="hidden"
-                        onChange={(e) => {
-                            const f = e.target.files?.[0]
-                            if (f) void handleUploadIcon(f)
-                            e.target.value = ""
-                        }}
-                    />
-                    <button
-                        type="button"
-                        disabled={uploading}
-                        onClick={() => fileRef.current?.click()}
-                        className="w-16 h-16 rounded-2xl border border-dashed border-line bg-field hover:bg-hover flex flex-col items-center justify-center overflow-hidden cursor-pointer transition"
-                        title="Upload server icon"
-                    >
-                        {preview ? (
-                            <img src={preview} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                            <>
-                                <Upload size={16} className="text-fg-2" />
-                                <span className="text-[10px] text-fg-muted mt-1">{uploading ? "..." : "Icon"}</span>
-                            </>
+                    <div className="flex flex-col items-center gap-2">
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="hidden"
+                            onChange={(e) => {
+                                const f = e.target.files?.[0]
+                                if (f) setRawIconFile(f)
+                                e.target.value = ""
+                            }}
+                        />
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => (stagedIconFile ? setRawIconFile(stagedIconFile) : fileRef.current?.click())}
+                                className="w-16 h-16 rounded-2xl border border-dashed border-line bg-field hover:bg-hover flex flex-col items-center justify-center overflow-hidden cursor-pointer transition"
+                                title={stagedIconFile ? "Adjust or change icon" : "Upload server icon"}
+                            >
+                                {previewUrl ? (
+                                    <img src={previewUrl} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                    <>
+                                        <Upload size={16} className="text-fg-2" />
+                                        <span className="text-[10px] text-fg-muted mt-1">Icon</span>
+                                    </>
+                                )}
+                            </button>
+                            {stagedIconFile && (
+                                <button
+                                    type="button"
+                                    onClick={() => setStagedIconFile(null)}
+                                    title="Remove icon"
+                                    className="absolute -top-1.5 -right-1.5 bg-raised border border-line rounded-full p-0.5 text-fg hover:text-danger cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            )}
+                        </div>
+                        {stagedIconFile && (
+                            <button
+                                type="button"
+                                onClick={() => setRawIconFile(stagedIconFile)}
+                                className="text-[11px] text-brand-text hover:underline cursor-pointer"
+                            >
+                                Adjust or change picture
+                            </button>
                         )}
-                    </button>
-                </div>
+                    </div>
 
                 <div>
                     <label className="text-fg-2 text-xs mb-1 block">Server Name</label>
@@ -117,7 +161,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                     </button>
                     <button
                         onClick={() => void handleCreate()}
-                        disabled={!name.trim() || loading || uploading}
+                        disabled={!name.trim() || loading}
                         className="flex-1 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         {loading ? "Creating..." : "Create"}
@@ -132,6 +176,7 @@ const CreateServerModal = ({ onClose, onJoin }: { onClose: () => void; onJoin: (
                 </button>
             </div>
         </div>
+        </>
     )
 }
 
@@ -177,10 +222,10 @@ const ServerList = () => {
             <div className="w-16 bg-base border-r border-line flex flex-col items-center py-3 gap-2 shrink-0">
                 <div
                     onClick={() => { setSelectedServer(null); setView("friends") }}
-                    className="flex items-center justify-center bg-raised border border-line p-1.5 rounded-xl cursor-pointer hover:border-brand/50 hover:bg-hover transition-all w-11 h-11 overflow-hidden"
+                    className="flex items-center justify-center bg-raised border border-line rounded-xl cursor-pointer hover:border-brand/50 transition-all hover:rounded-2xl w-11 h-11 overflow-hidden"
                     title="Friends & Direct Messages"
                 >
-                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="w-full h-full object-contain" />
+                    <img src="/logo/kaminarilogocropped.png" alt="Kaminari" className="w-full h-full object-cover" />
                 </div>
                 <div className="w-7 h-px bg-line my-0.5" />
                 <div className="relative flex-1 overflow-hidden w-full flex flex-col items-center">

@@ -414,9 +414,14 @@ export default function App() {
         <div className="h-screen flex flex-col bg-base text-fg select-none">
             <header className="flex items-center justify-between px-5 py-3 border-b border-line bg-surface shrink-0">
                 <div className="flex items-center gap-2.5">
-                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="h-8 w-8 object-contain" />
+                    <img src="/logo/kaminarilogocropped.png" alt="logo" className="h-8 w-8 rounded-lg object-cover" />
                     <div>
-                        <p className="font-bold text-sm text-fg leading-tight">Kaminari Server</p>
+                        <div className="flex items-center gap-2">
+                            <p className="font-bold text-sm text-fg leading-tight">Kaminari Server</p>
+                            <span className="text-[11px] font-mono text-fg-muted bg-field border border-line rounded px-1.5 py-0.5 leading-none">
+                                v{typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0"}
+                            </span>
+                        </div>
                         <p className="text-[11px] text-fg-muted">
                             {isLockedMode ? "Shared Neon Group Host" : "Friend-Hosted Launcher"}
                         </p>

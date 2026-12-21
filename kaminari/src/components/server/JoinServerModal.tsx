@@ -1,5 +1,5 @@
 import { X } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { api } from "../../lib/api"
 import { useStore } from "../../store/useStore"
 
@@ -8,6 +8,14 @@ const JoinServerModal = ({ onClose }: { onClose: () => void }) => {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const { servers, setServers, setSelectedServer } = useStore()
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose()
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [onClose])
 
     const handleJoin = async () => {
         const value = code.trim()

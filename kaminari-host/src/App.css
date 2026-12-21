@@ -2,40 +2,40 @@
 
 :root,
 [data-theme="dark"] {
-  --base: #0A0B0E;
-  --surface: #111318;
-  --field: #161920;
-  --raised: #1B1E27;
-  --hover: #212531;
-  --line: #232734;
-  --fg: #F0F2F5;
-  --fg-2: #A6ADBB;
-  --fg-muted: #6C7484;
-  --brand: #4F7BFF;
-  --brand-hover: #6289FF;
-  --brand-text: #7AA0FF;
-  --brand-soft: #1B2541;
-  --online: #34D399;
-  --danger: #F87171;
+  --base: #0E0D16;
+  --surface: #151421;
+  --field: #1D1B2D;
+  --raised: #221F38;
+  --hover: #272444;
+  --line: #2E2A47;
+  --fg: #EDEBFA;
+  --fg-2: #B4B0CF;
+  --fg-muted: #8A85A8;
+  --brand: #6650E6;
+  --brand-hover: #7560F0;
+  --brand-text: #9B8CFF;
+  --brand-soft: #272050;
+  --online: #3DDC97;
+  --danger: #FF6B7A;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --base: #F2F4F8;
-  --surface: #FFFFFF;
-  --field: #F7F8FB;
+  --base: #E7E5F5;
+  --surface: #F6F5FC;
+  --field: #FFFFFF;
   --raised: #FFFFFF;
-  --hover: #E7EAF2;
-  --line: #E1E5EE;
-  --fg: #111318;
-  --fg-2: #4B5565;
-  --fg-muted: #768094;
-  --brand: #3B66F5;
-  --brand-hover: #2D55DC;
-  --brand-text: #2D55DC;
-  --brand-soft: #E9EEFF;
-  --online: #10B981;
-  --danger: #E11D48;
+  --hover: #DAD6F0;
+  --line: #D8D4EE;
+  --fg: #1B1830;
+  --fg-2: #4B476B;
+  --fg-muted: #6B6788;
+  --brand: #6650E6;
+  --brand-hover: #5440C7;
+  --brand-text: #5440C7;
+  --brand-soft: #E3DEFF;
+  --online: #1E9E67;
+  --danger: #D63A4C;
   color-scheme: light;
 }
 

@@ -1,4 +1,4 @@
-import { X, User, Palette, Radio, Check, Upload, Mic, RefreshCw } from "lucide-react"
+import { X, User, Palette, Radio, Check, Upload, Mic, RefreshCw, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import axios from "axios"
 import { Room } from "livekit-client"
@@ -16,6 +16,8 @@ import {
     switchHostUrl,
 } from "../../lib/api"
 import Avatar from "../Avatar"
+import ImageAdjustModal from "../ImageAdjustModal"
+import { APP_VERSION } from "../../lib/version"
 
 export type SettingsTab = "account" | "appearance" | "voice" | "connection"
 
@@ -42,6 +44,7 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
     const [username, setUsername] = useState(me?.username ?? "")
     const [savingProfile, setSavingProfile] = useState(false)
     const [uploadingAvatar, setUploadingAvatar] = useState(false)
+    const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null)
     const [profileError, setProfileError] = useState("")
     const avatarInputRef = useRef<HTMLInputElement>(null)
 
@@ -83,6 +86,14 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
         if (tab === "voice") void refreshDevices()
     }, [tab])
 
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !pendingAvatarFile) onClose()
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [onClose, pendingAvatarFile])
+
     const usernameChanged = username.trim() !== (me?.username ?? "")
 
     const handleAvatarUpload = async (file: File) => {
@@ -99,6 +110,21 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
             toast.success("Avatar updated")
         } catch (err: any) {
             setProfileError(err.response?.data?.message ?? "Failed to upload avatar")
+        } finally {
+            setUploadingAvatar(false)
+        }
+    }
+
+    const handleRemoveAvatar = async () => {
+        if (uploadingAvatar) return
+        setUploadingAvatar(true)
+        setProfileError("")
+        try {
+            const res = await api.patch("/users/me", { avatar: null })
+            applyUserUpdate(res.data)
+            toast.info("Avatar removed")
+        } catch (err: any) {
+            setProfileError(err.response?.data?.message ?? "Failed to remove avatar")
         } finally {
             setUploadingAvatar(false)
         }
@@ -190,7 +216,21 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
         }`
 
     return (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <>
+            {pendingAvatarFile && (
+                <ImageAdjustModal
+                    file={pendingAvatarFile}
+                    shape="circle"
+                    title="Adjust Profile Picture"
+                    confirmLabel="Save Picture"
+                    onCancel={() => setPendingAvatarFile(null)}
+                    onConfirm={async (edited) => {
+                        await handleAvatarUpload(edited)
+                        setPendingAvatarFile(null)
+                    }}
+                />
+            )}
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
             <div className="bg-raised border border-line rounded-xl w-full max-w-xl h-[460px] flex overflow-hidden shadow-2xl">
                 <div className="w-44 bg-base/60 border-r border-line p-3 flex flex-col gap-1 shrink-0">
                     <p className="text-[11px] uppercase font-semibold text-fg-muted px-2 mb-1">Settings</p>
@@ -206,6 +246,10 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                     <button type="button" onClick={() => setTab("connection")} className={navItemClass(tab === "connection")}>
                         <Radio size={14} /> Host Connection
                     </button>
+                    <div className="mt-auto pt-3 border-t border-line/70 px-2 flex items-center justify-between text-[11px] font-mono text-fg-muted">
+                        <span>Version</span>
+                        <span>v{APP_VERSION}</span>
+                    </div>
                 </div>
 
                 <div className="flex-1 flex flex-col min-w-0">
@@ -241,7 +285,7 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                                                     className="hidden"
                                                     onChange={(e) => {
                                                         const f = e.target.files?.[0]
-                                                        if (f) void handleAvatarUpload(f)
+                                                        if (f) setPendingAvatarFile(f)
                                                         e.target.value = ""
                                                     }}
                                                 />
@@ -252,8 +296,18 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                                                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-field border border-line hover:bg-hover text-xs text-fg cursor-pointer disabled:opacity-50"
                                                 >
                                                     <Upload size={12} />
-                                                    {uploadingAvatar ? "Uploading..." : "Change Avatar"}
+                                                    {uploadingAvatar ? "Uploading..." : "Change Picture"}
                                                 </button>
+                                                {me?.avatar && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={uploadingAvatar}
+                                                        onClick={() => void handleRemoveAvatar()}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-field border border-line hover:text-danger text-xs text-fg-2 cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        <Trash2 size={12} /> Remove
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -460,5 +514,6 @@ export default function SettingsModal({ initialTab = "account", onClose }: Setti
                 </div>
             </div>
         </div>
+        </>
     )
 }

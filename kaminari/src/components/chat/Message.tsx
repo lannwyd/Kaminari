@@ -1,5 +1,5 @@
 import { Pencil, Trash2, Reply, SmilePlus, X } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { renderMarkdown } from "../../lib/markdown"
 import { resolveAssetUrl } from "../../lib/api"
 import { useAuth } from "../../store/useAuth"
@@ -44,6 +44,11 @@ const formatTime = (iso: string | null) => {
     return isToday ? `today at ${time}` : `${d.toLocaleDateString()} ${time}`
 }
 
+const formatShortTime = (iso: string | null) => {
+    if (!iso) return ""
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+}
+
 const wasEdited = (m: ChatMessage) => {
     if (!m.createdAt || !m.updatedAt) return false
     return new Date(m.updatedAt).getTime() - new Date(m.createdAt).getTime() > 1000
@@ -51,6 +56,7 @@ const wasEdited = (m: ChatMessage) => {
 
 interface MessageProps {
     message: ChatMessage
+    grouped?: boolean
     myId?: string
     canEdit?: boolean
     canDelete?: boolean
@@ -63,6 +69,7 @@ interface MessageProps {
 
 const Message = ({
     message,
+    grouped = false,
     myId,
     canEdit,
     canDelete,
@@ -83,6 +90,15 @@ const Message = ({
     const isMe = Boolean(me && message.user.id === me.id)
     const displayAvatar = isMe && me?.avatar !== undefined ? me.avatar : message.user.avatar
     const displayName = isMe && me?.username ? me.username : message.user.username
+
+    useEffect(() => {
+        if (!lightboxUrl) return
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setLightboxUrl(null)
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [lightboxUrl])
 
     const startEdit = () => {
         setValue(message.content)
@@ -165,24 +181,32 @@ const Message = ({
                 </div>
             )}
 
-            <div className="group relative flex flex-row rounded-lg px-2 py-1 hover:bg-hover/40">
+            <div className={`group relative flex flex-row rounded-lg px-2 hover:bg-hover/40 ${grouped ? "py-0.5" : "py-1.5 mt-2"}`}>
                 <div className="w-14 shrink-0 pt-0.5">
-                    <Avatar src={displayAvatar} size="h-10 w-10" />
+                    {grouped ? (
+                        <span className="hidden group-hover:inline-block text-[10px] font-mono text-fg-muted pl-1 pt-0.5 select-none">
+                            {formatShortTime(message.createdAt)}
+                        </span>
+                    ) : (
+                        <Avatar src={displayAvatar} size="h-10 w-10" />
+                    )}
                 </div>
 
-                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                     {message.replyTo && (
-                        <div className="flex items-center gap-1.5 text-xs text-fg-muted pl-2 border-l-2 border-brand/60">
+                        <div className="flex items-center gap-1.5 text-xs text-fg-muted pl-2 border-l-2 border-brand/60 mb-0.5">
                             <span className="font-semibold text-fg-2">@{message.replyTo.username}</span>
                             <span className="truncate">{message.replyTo.content || "Attachment"}</span>
                         </div>
                     )}
 
-                    <div className="flex flex-row items-baseline gap-2">
-                        <p className="text-sm font-semibold text-fg">{displayName}</p>
-                        <p className="text-xs text-fg-muted">{formatTime(message.createdAt)}</p>
-                        {wasEdited(message) && <p className="text-xs text-fg-muted">(edited)</p>}
-                    </div>
+                    {!grouped && (
+                        <div className="flex flex-row items-baseline gap-2">
+                            <p className="text-sm font-semibold text-fg">{displayName}</p>
+                            <p className="text-xs text-fg-muted">{formatTime(message.createdAt)}</p>
+                            {wasEdited(message) && <p className="text-xs text-fg-muted">(edited)</p>}
+                        </div>
+                    )}
 
                     {editing ? (
                         <>

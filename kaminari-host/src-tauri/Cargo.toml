@@ -1,6 +1,6 @@
 [package]
 name = "kaminari-host"
-version = "0.1.0"
+version = "0.2.0"
 description = "Kaminari Server Launcher"
 authors = ["you"]
 edition = "2021"
