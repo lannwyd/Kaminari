@@ -20,11 +20,13 @@ import {
 } from "lucide-react";
 import type { EnvStatus, HostConfig, HostStatus } from "./types";
 import {
+    decodePlainHostBundle,
     decryptHostBundle,
     digestBundle,
     encryptHostBundle,
     generateHexSecret,
     getLockedBundle,
+    isPlainHostBundle,
     mergeLockedConfig,
 } from "./crypto";
 
@@ -49,12 +51,13 @@ type Tab = "dashboard" | "host" | "setup" | "import";
 export default function App() {
     const lockedBundle = getLockedBundle();
     const isLockedMode = lockedBundle !== null;
+    const isPlainLocked = isPlainHostBundle(lockedBundle);
 
     const [tab, setTab] = useState<Tab>("dashboard");
     const [config, setConfig] = useState<HostConfig>(EMPTY_CONFIG);
     const [localPrefs, setLocalPrefs] = useState<Partial<HostConfig> | null>(null);
     const [hasSavedConfig, setHasSavedConfig] = useState(false);
-    const [needsUnlock, setNeedsUnlock] = useState(isLockedMode);
+    const [needsUnlock, setNeedsUnlock] = useState(isLockedMode && !isPlainLocked);
     const [bundleChangedPrompt, setBundleChangedPrompt] = useState(false);
     const [env, setEnv] = useState<EnvStatus | null>(null);
     const [status, setStatus] = useState<HostStatus>({
@@ -109,6 +112,26 @@ export default function App() {
                         setNeedsUnlock(false);
                         setTab("dashboard");
                         await refreshEnv(saved.serverDir);
+                    } else if (isPlainHostBundle(lockedBundle)) {
+                        const prefs: Partial<HostConfig> | null = saved
+                            ? {
+                                  port: saved.port,
+                                  voiceMode: saved.voiceMode,
+                                  livekitUrl: saved.livekitUrl,
+                                  livekitApiKey: saved.livekitApiKey,
+                                  livekitApiSecret: saved.livekitApiSecret,
+                                  serverDir: saved.serverDir,
+                              }
+                            : null;
+                        const decoded = decodePlainHostBundle(lockedBundle);
+                        const next = mergeLockedConfig({ ...EMPTY_CONFIG, ...decoded }, prefs, expectedDigest);
+                        await invoke("save_config", { config: next });
+                        setConfig(next);
+                        setHasSavedConfig(true);
+                        setNeedsUnlock(false);
+                        setBundleChangedPrompt(false);
+                        setTab("dashboard");
+                        await refreshEnv(next.serverDir);
                     } else {
                         if (saved) {
                             setLocalPrefs({
@@ -673,16 +696,18 @@ export default function App() {
                                             Neon Postgres URL, JWT signing key, and media storage are locked in this build so only the host machine changes.
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        disabled={status.running}
-                                        onClick={() => void handleLockReset()}
-                                        title={status.running ? "Stop server before locking" : "Clear unlocked local cache"}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-field border border-line hover:bg-hover text-fg-2 hover:text-danger text-xs cursor-pointer shrink-0 disabled:opacity-50"
-                                    >
-                                        <Lock size={13} />
-                                        Lock
-                                    </button>
+                                    {!isPlainLocked && (
+                                        <button
+                                            type="button"
+                                            disabled={status.running}
+                                            onClick={() => void handleLockReset()}
+                                            title={status.running ? "Stop server before locking" : "Clear unlocked local cache"}
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-field border border-line hover:bg-hover text-fg-2 hover:text-danger text-xs cursor-pointer shrink-0 disabled:opacity-50"
+                                        >
+                                            <Lock size={13} />
+                                            Lock
+                                        </button>
+                                    )}
                                 </div>
 
                                 <form onSubmit={handleSaveConfig} className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-4">

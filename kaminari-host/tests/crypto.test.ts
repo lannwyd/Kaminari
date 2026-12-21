@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
+    decodePlainHostBundle,
     decryptHostBundle,
     digestBundle,
     encryptHostBundle,
     generateHexSecret,
     getLockedBundle,
+    isPlainHostBundle,
     mergeLockedConfig,
 } from "../src/crypto"
-import { packHostBundle, parseEnvFile } from "../scripts/pack-bundle.mjs"
+import { packHostBundle, packPlainHostBundle, parseEnvFile } from "../scripts/pack-bundle.mjs"
 import type { HostConfig } from "../src/types"
 
 describe("group host bundle encryption & locked mode", () => {
@@ -72,5 +74,16 @@ describe("group host bundle encryption & locked mode", () => {
         expect(merged.voiceMode).toBe("cloud")
         expect(merged.serverDir).toBe("C:\\srv")
         expect(merged.lockedBundleDigest).toBe(digest)
+    })
+
+    it("encodes and decodes password-free auto-unlock bundles", () => {
+        const plain = packPlainHostBundle(sample)
+        expect(isPlainHostBundle(plain)).toBe(true)
+        expect(isPlainHostBundle("kaminari-host-v1:abc")).toBe(false)
+
+        const decoded = decodePlainHostBundle(plain)
+        expect(decoded.databaseUrl).toBe(sample.databaseUrl)
+        expect(decoded.jwtSecret).toBe(sample.jwtSecret)
+        expect(decoded.serverDir).toBeNull()
     })
 })

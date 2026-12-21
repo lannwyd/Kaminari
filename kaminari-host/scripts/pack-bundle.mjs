@@ -4,7 +4,33 @@ import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 
 const BUNDLE_PREFIX = "kaminari-host-v1:";
+const PLAIN_BUNDLE_PREFIX = "kaminari-host-plain-v1:";
 const ITERATIONS = 200_000;
+
+/** Encode a shared group host configuration without a passphrase (for private distribution only). */
+export function packPlainHostBundle(config) {
+    if (!config.databaseUrl?.trim()) {
+        throw new Error("DATABASE_URL is required to pack a locked group bundle.");
+    }
+    if (!config.jwtSecret?.trim()) {
+        throw new Error("JWT_SECRET is required to pack a locked group bundle.");
+    }
+    const shareable = {
+        databaseUrl: config.databaseUrl.trim(),
+        directUrl: config.directUrl?.trim() || null,
+        jwtSecret: config.jwtSecret.trim(),
+        port: Number(config.port) || 3000,
+        voiceMode: config.voiceMode === "cloud" ? "cloud" : "local",
+        livekitUrl: config.livekitUrl?.trim() || "",
+        livekitApiKey: config.livekitApiKey?.trim() || "",
+        livekitApiSecret: config.livekitApiSecret?.trim() || "",
+        cloudinaryCloudName: config.cloudinaryCloudName?.trim() || "",
+        cloudinaryApiKey: config.cloudinaryApiKey?.trim() || "",
+        cloudinaryApiSecret: config.cloudinaryApiSecret?.trim() || "",
+        serverDir: null,
+    };
+    return `${PLAIN_BUNDLE_PREFIX}${Buffer.from(JSON.stringify(shareable), "utf8").toString("base64")}`;
+}
 
 /** Parse key=value pairs from a dotenv file without extra dependencies. */
 export function parseEnvFile(content) {
@@ -142,6 +168,7 @@ async function main() {
                 "  --env <path>           Path to server .env (default: ../kaminari-server/.env)",
                 "  --out <path>           Output .env.local path (default: .env.local)",
                 "  --passphrase <secret>  Group passphrase (or set KAMINARI_PASSPHRASE)",
+                "  --no-passphrase        Encode bundle without a passphrase (private builds only)",
                 "  --database-url <url>   Override DATABASE_URL",
                 "  --direct-url <url>     Override DIRECT_URL",
                 "  --jwt-secret <hex>     Override JWT_SECRET",
@@ -171,8 +198,9 @@ async function main() {
     const cloudinaryApiKey = flags["api-key"] ?? fileEnv.CLOUDINARY_API_KEY ?? "";
     const cloudinaryApiSecret = flags["api-secret"] ?? fileEnv.CLOUDINARY_API_SECRET ?? "";
     let passphrase = flags.passphrase ?? process.env.KAMINARI_PASSPHRASE ?? "";
+    const noPassphrase = flags["no-passphrase"] === "true";
 
-    const needsPrompt = !databaseUrl.trim() || !passphrase.trim();
+    const needsPrompt = !databaseUrl.trim() || (!noPassphrase && !passphrase.trim());
     let rl = null;
     if (needsPrompt && process.stdin.isTTY) {
         rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -190,7 +218,7 @@ async function main() {
                 const enteredDirect = (await rl.question("Optional DIRECT_URL [Enter to skip]: ")).trim();
                 if (enteredDirect) directUrl = enteredDirect;
             }
-            if (!passphrase) {
+            if (!noPassphrase && !passphrase) {
                 passphrase = (
                     await rl.question("Group Passphrase (recommend 10+ chars for distributed builds): ")
                 ).trim();
@@ -208,21 +236,21 @@ async function main() {
     if (/localhost|127\.0\.0\.1/i.test(databaseUrl)) {
         console.warn("[bundle:pack] Warning: DATABASE_URL points to localhost instead of a shared cloud Postgres (e.g. Neon).");
     }
-    if (passphrase.length < 8) {
+    if (!noPassphrase && passphrase.length < 8) {
         console.warn("[bundle:pack] Note: Short passphrases are easier to brute-force if the installer binary is shared widely.");
     }
 
-    const bundle = await packHostBundle(
-        {
-            databaseUrl,
-            directUrl: directUrl || null,
-            jwtSecret,
-            cloudinaryCloudName: cloudinaryCloudName || null,
-            cloudinaryApiKey: cloudinaryApiKey || null,
-            cloudinaryApiSecret: cloudinaryApiSecret || null,
-        },
-        passphrase
-    );
+    const bundlePayload = {
+        databaseUrl,
+        directUrl: directUrl || null,
+        jwtSecret,
+        cloudinaryCloudName: cloudinaryCloudName || null,
+        cloudinaryApiKey: cloudinaryApiKey || null,
+        cloudinaryApiSecret: cloudinaryApiSecret || null,
+    };
+    const bundle = noPassphrase
+        ? packPlainHostBundle(bundlePayload)
+        : await packHostBundle(bundlePayload, passphrase);
 
     if (flags["stdout-only"] !== "true") {
         const existing = fs.existsSync(outPath) ? fs.readFileSync(outPath, "utf8") : "";

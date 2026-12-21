@@ -1,6 +1,7 @@
 import type { HostConfig } from "./types"
 
 const BUNDLE_PREFIX = "kaminari-host-v1:"
+export const PLAIN_BUNDLE_PREFIX = "kaminari-host-plain-v1:"
 const ITERATIONS = 200_000
 
 const toBase64 = (bytes: Uint8Array): string => {
@@ -100,6 +101,29 @@ export async function encryptHostBundle(config: HostConfig, passphrase: string):
         d: toBase64(ciphertext),
     })
     return `${BUNDLE_PREFIX}${toBase64(new TextEncoder().encode(payload))}`
+}
+
+/** Check whether a locked host bundle is password-free (`kaminari-host-plain-v1:...`). */
+export function isPlainHostBundle(bundle: string | null | undefined): boolean {
+    return Boolean(bundle && bundle.trim().startsWith(PLAIN_BUNDLE_PREFIX))
+}
+
+/** Decode a password-free shared host bundle into HostConfig. */
+export function decodePlainHostBundle(bundle: string): HostConfig {
+    const clean = bundle.trim()
+    if (!clean.startsWith(PLAIN_BUNDLE_PREFIX)) {
+        throw new Error("Invalid plain bundle format (expected kaminari-host-plain-v1:...)")
+    }
+    const rawJson = new TextDecoder().decode(fromBase64(clean.slice(PLAIN_BUNDLE_PREFIX.length)))
+    const cfg = JSON.parse(rawJson) as HostConfig
+    if (!cfg.databaseUrl || !cfg.jwtSecret) {
+        throw new Error("Bundle is missing required credentials")
+    }
+    return {
+        ...cfg,
+        port: cfg.port || 3000,
+        voiceMode: cfg.voiceMode === "cloud" ? "cloud" : "local",
+    }
 }
 
 /** Decrypt a shared group host bundle created by encryptHostBundle. */
