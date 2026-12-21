@@ -5,12 +5,15 @@ import { motion } from "framer-motion";
 import { GithubLogo } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
 import { WindowsIcon } from "@/components/ui/WindowsIcon";
+import { LANDING_COPY } from "@/lib/landing-copy";
 
 interface FinalCTAProps {
   repoUrl: string;
 }
 
 export function FinalCTA({ repoUrl }: FinalCTAProps) {
+  const copy = LANDING_COPY.finalCta;
+
   return (
     <section className="relative overflow-hidden border-t border-[#30204F] bg-[#0B061C] py-24 sm:py-32">
       {/* Atmospheric violet clouds & subtle diagonal horizon */}
@@ -37,11 +40,11 @@ export function FinalCTA({ repoUrl }: FinalCTAProps) {
         </div>
 
         <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F5F0FF]">
-          Ready to join?
+          {copy.heading}
         </h2>
 
         <p className="mt-4 max-w-lg text-base sm:text-lg leading-relaxed text-[#A99CC7]">
-          Download Kaminari today and start chatting with your friends.
+          {copy.description}
         </p>
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
@@ -50,7 +53,7 @@ export function FinalCTA({ repoUrl }: FinalCTAProps) {
             className="inline-flex items-center gap-2.5 rounded-xl bg-[#873CFF] px-7 py-3.5 text-sm font-semibold text-[#F5F0FF] shadow-[0_12px_30px_-10px_rgba(135,60,255,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#9752FF]"
           >
             <WindowsIcon className="h-4 w-4" />
-            Download for Windows
+            {copy.primaryCta}
           </Link>
 
           <a
@@ -60,7 +63,7 @@ export function FinalCTA({ repoUrl }: FinalCTAProps) {
             className="inline-flex items-center gap-2 rounded-xl border border-[#30204F] bg-[#120A2B]/85 px-6 py-3.5 text-sm font-semibold text-[#F5F0FF] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#873CFF]/60 hover:bg-[#1A1038]"
           >
             <GithubLogo weight="regular" className="h-4 w-4 text-[#C9B7FF]" />
-            View on GitHub
+            {copy.secondaryCta}
           </a>
         </div>
       </motion.div>

@@ -2,35 +2,18 @@
 
 import { motion } from "framer-motion";
 import { ChatsCircle, Crop, Hash, SpeakerHigh } from "@phosphor-icons/react/ssr";
+import { LANDING_COPY } from "@/lib/landing-copy";
 
-const FEATURES = [
-  {
-    icon: Hash,
-    title: "Servers, Channels & Roles",
-    description:
-      "Organize communities with text and voice channels, role permissions, invite codes, and synced unread counters.",
-  },
-  {
-    icon: SpeakerHigh,
-    title: "Voice, Video & Screen Share",
-    description:
-      "Join low-latency voice rooms with camera sharing, screen streaming, mute/deafen controls, and per-user volume sliders.",
-  },
-  {
-    icon: Crop,
-    title: "Image Editor & Live Sync",
-    description:
-      "Zoom, pan, rotate, and crop avatars, server icons, and multi-image attachments before sending — updating live across active chats.",
-  },
-  {
-    icon: ChatsCircle,
-    title: "Friends, DMs & Presence",
-    description:
-      "Send friend requests, start direct messages, manage blocks, and track online or active voice status in real time.",
-  },
-];
+const FEATURE_ICONS = {
+  servers: Hash,
+  voice: SpeakerHigh,
+  media: Crop,
+  dms: ChatsCircle,
+} as const;
 
 export function Features() {
+  const copy = LANDING_COPY.features;
+
   return (
     <section
       id="features"
@@ -49,22 +32,22 @@ export function Features() {
             <div className="lg:sticky lg:top-28">
               <div className="h-0.5 w-10 bg-[#873CFF]" />
               <h2 className="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-[#F5F0FF] leading-tight">
-                Everything you need, nothing{" "}
-                <span className="text-[#A65BFF]">you don&apos;t.</span>
+                {copy.headingLead}{" "}
+                <span className="text-[#A65BFF]">{copy.headingHighlight}</span>
               </h2>
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#A99CC7]">
-                Focused desktop chat and voice features built for fast daily hangouts — without bloat.
+                {copy.description}
               </p>
             </div>
           </motion.div>
 
           {/* 2x2 Feature grid */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {FEATURES.map((feature, index) => {
-              const Icon = feature.icon;
+            {copy.cards.map((feature, index) => {
+              const Icon = FEATURE_ICONS[feature.id];
               return (
                 <motion.article
-                  key={feature.title}
+                  key={feature.id}
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}

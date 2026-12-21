@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowsClockwise, ArrowSquareOut, Warning } from "@phosphor-icons/react/ssr";
+import { ArrowsClockwise, Warning } from "@phosphor-icons/react/ssr";
 import type { ChangelogEntry } from "@/lib/changelog";
 import type { ReleaseSnapshot } from "@/lib/releases";
 import { formatReleaseDate } from "@/lib/utils";
@@ -81,38 +81,24 @@ export function DownloadsClientView({
               weight="bold"
               className={`h-3.5 w-3.5 text-[#A65BFF] ${refreshing ? "animate-spin" : ""}`}
             />
-            <span>{refreshing ? "Checking..." : "Refresh Releases"}</span>
+            <span>{refreshing ? "Checking..." : "Check Updates"}</span>
           </button>
         </div>
       </div>
 
-      {/* Explicit status notice when GitHub has no release yet or returns an API error */}
+      {/* Explicit status notice only if no local or remote installers exist yet */}
       {snapshot.status !== "ok" && (
-        <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-[#873CFF]/45 bg-[#1A1038]/80 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <Warning weight="duotone" className="mt-0.5 h-5 w-5 shrink-0 text-[#A65BFF]" />
-            <div className="text-sm">
-              <p className="font-semibold text-[#F5F0FF]">
-                {snapshot.status === "empty"
-                  ? "Waiting for published GitHub release assets"
-                  : "Unable to retrieve live GitHub Releases"}
-              </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#A99CC7]">
-                {snapshot.errorMessage ||
-                  "Direct installer downloads will populate here automatically as soon as the release is published on GitHub."}
-              </p>
-            </div>
+        <div className="mt-8 flex items-start gap-3 rounded-2xl border border-[#873CFF]/45 bg-[#1A1038]/80 p-5">
+          <Warning weight="duotone" className="mt-0.5 h-5 w-5 shrink-0 text-[#A65BFF]" />
+          <div className="text-sm">
+            <p className="font-semibold text-[#F5F0FF]">
+              Installers are currently being prepared
+            </p>
+            <p className="mt-1 text-xs sm:text-sm text-[#A99CC7]">
+              {snapshot.errorMessage ||
+                "Once the Windows installers are staged, one-click downloads will appear below."}
+            </p>
           </div>
-
-          <a
-            href={snapshot.config.releasesUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#30204F] bg-[#0B061C] px-4 py-2.5 text-xs font-semibold text-[#F5F0FF] transition-colors hover:border-[#873CFF]/70"
-          >
-            <span>Open GitHub Releases</span>
-            <ArrowSquareOut weight="regular" className="h-3.5 w-3.5 text-[#A65BFF]" />
-          </a>
         </div>
       )}
 
@@ -129,21 +115,19 @@ export function DownloadsClientView({
           installers={clientInstallers}
           primaryLabel="Download for Windows"
           secondaryLink={{ label: "View changelog", href: "/changelog" }}
-          releasesUrl={snapshot.config.releasesUrl}
         />
 
         <ApplicationCard
           kind="server"
           title="Kaminari Server"
           subtitle="Host Launcher"
-          description="Host your community from the fastest connection and let everyone stay synced."
+          description="Host your server."
           version={snapshot.latestVersion}
           compatibility="Windows 10 / 11 (x64)"
           formats=".exe / .msi"
           installers={serverInstallers}
           primaryLabel="Download Server"
           secondaryLink={{ label: "Read hosting documentation", href: "/docs#hosting" }}
-          releasesUrl={snapshot.config.releasesUrl}
         />
       </div>
 
@@ -151,7 +135,6 @@ export function DownloadsClientView({
       <ReleaseInfo
         latestRelease={snapshot.latestRelease}
         latestChangelog={latestChangelog}
-        releasesUrl={snapshot.config.releasesUrl}
       />
     </div>
   );

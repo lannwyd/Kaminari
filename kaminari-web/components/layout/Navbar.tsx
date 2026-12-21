@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { GithubLogo, List, X } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
+import { LANDING_COPY } from "@/lib/landing-copy";
 import { cn } from "@/lib/utils";
 
 interface NavbarProps {
@@ -13,14 +14,8 @@ interface NavbarProps {
   repoUrl: string;
 }
 
-const NAV_LINKS = [
-  { label: "Features", href: "/#features" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Downloads", href: "/downloads" },
-  { label: "Documentation", href: "/docs" },
-];
-
 export function Navbar({ version, repoUrl }: NavbarProps) {
+  const copy = LANDING_COPY.navbar;
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -56,14 +51,14 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
           className="flex items-center gap-2.5 text-[#F5F0FF] transition-opacity hover:opacity-90"
         >
           <BoltLogo className="h-7 w-7" />
-          <span className="text-base font-bold tracking-tight">Kaminari</span>
+          <span className="text-base font-bold tracking-tight">{copy.brand}</span>
         </Link>
 
         <nav
           aria-label="Primary"
           className="hidden md:flex items-center gap-8 text-sm font-medium"
         >
-          {NAV_LINKS.map((link) => (
+          {copy.links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -119,7 +114,7 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
             className="md:hidden overflow-hidden border-t border-[#30204F] bg-[#0B061C]/95 backdrop-blur-md"
           >
             <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4">
-              {NAV_LINKS.map((link) => (
+              {copy.links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -142,7 +137,7 @@ export function Navbar({ version, repoUrl }: NavbarProps) {
                   className="inline-flex items-center gap-2 text-xs font-medium text-[#A99CC7] hover:text-[#F5F0FF]"
                 >
                   <GithubLogo weight="regular" className="h-4 w-4" />
-                  GitHub Repository
+                  {copy.mobileGithubLabel}
                 </a>
                 <Link
                   href="/changelog"

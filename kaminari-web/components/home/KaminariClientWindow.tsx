@@ -14,23 +14,29 @@ import {
   Users,
 } from "@phosphor-icons/react/ssr";
 import { BoltLogo } from "@/components/ui/BoltLogo";
+import { LANDING_COPY } from "@/lib/landing-copy";
+import { cn } from "@/lib/utils";
 
 interface KaminariClientWindowProps {
   version: string;
 }
 
-/**
- * Architectural preview of the Kaminari desktop client window
- * styled with the actual desktop app palette (#0E0D16, #151421, #6650E6, #3DDC97).
- */
+const MSG_AVATAR_STYLES = [
+  "bg-[#382C7A] text-[#C9B7FF]",
+  "bg-[#6650E6] text-white",
+  "bg-[#1E9E67]/30 border border-[#3DDC97]/40 text-[#3DDC97]",
+];
+
 export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
+  const copy = LANDING_COPY.previewWindow;
+
   return (
     <div className="relative rounded-2xl border border-[#30204F] bg-[#0E0D16] shadow-[0_32px_90px_-24px_rgba(7,3,18,0.95),0_0_55px_-20px_rgba(135,60,255,0.28)] overflow-hidden text-left select-none">
       {/* Subtle Windows title bar */}
       <div className="flex h-8 items-center justify-between border-b border-[#2E2A47] bg-[#0B061C] px-3.5 text-[11px] text-[#8A85A8]">
         <div className="flex items-center gap-2">
           <BoltLogo className="h-3.5 w-3.5" decorative />
-          <span className="font-medium text-[#EDEBFA]">Kaminari</span>
+          <span className="font-medium text-[#EDEBFA]">{copy.appName}</span>
           <span className="font-mono text-[10px] text-[#8A85A8]">v{version}</span>
         </div>
         <div className="flex items-center gap-2 text-[#8A85A8]" aria-hidden="true">
@@ -63,62 +69,67 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
         {/* Channel sidebar + MiniProfile */}
         <div className="hidden sm:flex w-44 shrink-0 flex-col border-r border-[#2E2A47] bg-[#12111D]">
           <div className="flex h-11 items-center justify-between border-b border-[#2E2A47] px-3">
-            <span className="truncate text-xs font-semibold text-[#EDEBFA]">Late Night</span>
+            <span className="truncate text-xs font-semibold text-[#EDEBFA]">{copy.serverName}</span>
             <span className="rounded bg-[#272050] px-1.5 py-0.5 font-mono text-[9px] text-[#9B8CFF]">
-              LIVE
+              {copy.serverBadge}
             </span>
           </div>
 
           <div className="flex-1 overflow-hidden px-2 py-3 space-y-4 text-xs">
             <div>
               <p className="mb-1.5 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A85A8]">
-                Text Channels
+                {copy.textChannelsHeading}
               </p>
               <div className="space-y-0.5">
-                <div className="flex items-center gap-2 rounded-md bg-[#221F38] px-2 py-1.5 font-medium text-[#EDEBFA]">
-                  <Hash weight="bold" className="h-3.5 w-3.5 text-[#9B8CFF]" />
-                  <span>general</span>
-                </div>
-                <div className="flex items-center justify-between rounded-md px-2 py-1.5 text-[#8A85A8]">
-                  <span className="flex items-center gap-2">
-                    <Hash weight="bold" className="h-3.5 w-3.5" />
-                    <span>clips</span>
-                  </span>
-                  <span className="rounded-full bg-[#6650E6] px-1.5 text-[9px] font-semibold text-white">
-                    2
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[#8A85A8]">
-                  <Hash weight="bold" className="h-3.5 w-3.5" />
-                  <span>watch-party</span>
-                </div>
+                {copy.textChannels.map((ch) => (
+                  <div
+                    key={ch.name}
+                    className={cn(
+                      "flex items-center justify-between rounded-md px-2 py-1.5",
+                      ch.active ? "bg-[#221F38] font-medium text-[#EDEBFA]" : "text-[#8A85A8]"
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Hash
+                        weight="bold"
+                        className={cn("h-3.5 w-3.5", ch.active && "text-[#9B8CFF]")}
+                      />
+                      <span>{ch.name}</span>
+                    </span>
+                    {ch.unread && (
+                      <span className="rounded-full bg-[#6650E6] px-1.5 text-[9px] font-semibold text-white">
+                        {ch.unread}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
             <div>
               <p className="mb-1.5 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A85A8]">
-                Voice Channels
+                {copy.voiceChannelsHeading}
               </p>
               <div className="space-y-1">
                 <div className="flex items-center gap-2 rounded-md bg-[#272050]/70 px-2 py-1.5 text-[#EDEBFA]">
                   <SpeakerHigh weight="duotone" className="h-3.5 w-3.5 text-[#3DDC97]" />
-                  <span>General Voice</span>
+                  <span>{copy.voiceChannelName}</span>
                 </div>
                 <div className="ml-4 space-y-1.5 pt-0.5 text-[11px] text-[#B4B0CF]">
-                  <div className="flex items-center gap-2">
-                    <span className="relative h-4 w-4 rounded-full bg-[#6650E6] text-[9px] font-bold text-white flex items-center justify-center">
-                      R
-                      <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#3DDC97] ring-1 ring-[#12111D]" />
-                    </span>
-                    <span>Ren</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="relative h-4 w-4 rounded-full bg-[#382C7A] text-[9px] font-bold text-[#C9B7FF] flex items-center justify-center">
-                      S
-                      <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#3DDC97] ring-1 ring-[#12111D]" />
-                    </span>
-                    <span>Sora</span>
-                  </div>
+                  {copy.voiceParticipants.map((name, i) => (
+                    <div key={name} className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "relative h-4 w-4 rounded-full text-[9px] font-bold flex items-center justify-center",
+                          i === 0 ? "bg-[#6650E6] text-white" : "bg-[#382C7A] text-[#C9B7FF]"
+                        )}
+                      >
+                        {name[0]}
+                        <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#3DDC97] ring-1 ring-[#12111D]" />
+                      </span>
+                      <span>{name}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -128,12 +139,14 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           <div className="flex items-center justify-between border-t border-[#2E2A47] bg-[#0E0D16]/90 px-2.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6650E6] text-[11px] font-bold text-white">
-                R
+                {copy.profileName[0]}
                 <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-[#3DDC97] ring-2 ring-[#0E0D16]" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-[#EDEBFA]">Ren</p>
-                <p className="text-[10px] text-[#3DDC97]">Online</p>
+                <p className="truncate text-[11px] font-semibold text-[#EDEBFA]">
+                  {copy.profileName}
+                </p>
+                <p className="text-[10px] text-[#3DDC97]">{copy.profileStatus}</p>
               </div>
             </div>
             <GearSix weight="regular" className="h-3.5 w-3.5 text-[#8A85A8]" />
@@ -146,7 +159,9 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           <div className="flex h-11 items-center justify-between border-b border-[#2E2A47] px-4 shrink-0">
             <div className="flex items-center gap-2">
               <Hash weight="bold" className="h-4 w-4 text-[#8A85A8]" />
-              <span className="text-xs font-semibold text-[#EDEBFA]">general</span>
+              <span className="text-xs font-semibold text-[#EDEBFA]">
+                {copy.textChannels[0]?.name}
+              </span>
             </div>
             <div className="flex items-center gap-3 text-[#8A85A8]">
               <MagnifyingGlass weight="regular" className="h-3.5 w-3.5" />
@@ -158,63 +173,42 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           <div className="flex-1 overflow-hidden px-4 py-3 space-y-3 text-xs">
             <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-[#2E2A47]" />
-              <span className="text-[10px] font-medium text-[#8A85A8]">Today</span>
+              <span className="text-[10px] font-medium text-[#8A85A8]">{copy.dayDivider}</span>
               <div className="h-px flex-1 bg-[#2E2A47]" />
             </div>
 
-            <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#382C7A] text-[11px] font-bold text-[#C9B7FF]">
-                S
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-semibold text-[#EDEBFA]">Sora</span>
-                  <span className="text-[10px] text-[#8A85A8]">today at 21:14</span>
+            {copy.messages.map((msg, i) => (
+              <div key={msg.author} className="flex items-start gap-2.5">
+                <div
+                  className={cn(
+                    "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                    MSG_AVATAR_STYLES[i % MSG_AVATAR_STYLES.length]
+                  )}
+                >
+                  {msg.initial}
                 </div>
-                <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">
-                  Server is live on my fiber line — join link sent in DMs.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6650E6] text-[11px] font-bold text-white">
-                R
-              </div>
-              <div className="min-w-0">
-                <div className="mb-1 flex items-center gap-1.5 border-l-2 border-[#6650E6]/70 pl-2 text-[10px] text-[#8A85A8]">
-                  <span>Replying to</span>
-                  <span className="font-medium text-[#C9B7FF]">@Sora</span>
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="font-semibold text-[#EDEBFA]">Ren</span>
-                  <span className="text-[10px] text-[#8A85A8]">today at 21:15</span>
-                </div>
-                <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">
-                  Switched hosts without logging out. Hopping into General Voice.
-                </p>
-                <div className="mt-1.5 inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#6650E6]/50 bg-[#272050] px-1.5 py-0.5 text-[10px] text-[#EDEBFA]">
-                    ⚡ <span>3</span>
-                  </span>
+                <div className="min-w-0">
+                  {msg.replyTo && (
+                    <div className="mb-1 flex items-center gap-1.5 border-l-2 border-[#6650E6]/70 pl-2 text-[10px] text-[#8A85A8]">
+                      <span>Replying to</span>
+                      <span className="font-medium text-[#C9B7FF]">{msg.replyTo}</span>
+                    </div>
+                  )}
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-semibold text-[#EDEBFA]">{msg.author}</span>
+                    <span className="text-[10px] text-[#8A85A8]">{msg.time}</span>
+                  </div>
+                  <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">{msg.body}</p>
+                  {msg.reaction && (
+                    <div className="mt-1.5 inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#6650E6]/50 bg-[#272050] px-1.5 py-0.5 text-[10px] text-[#EDEBFA]">
+                        {msg.reaction}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E9E67]/30 border border-[#3DDC97]/40 text-[11px] font-bold text-[#3DDC97]">
-                M
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-semibold text-[#EDEBFA]">Mina</span>
-                  <span className="text-[10px] text-[#8A85A8]">today at 21:16</span>
-                </div>
-                <p className="mt-0.5 text-[#B4B0CF] leading-relaxed">
-                  Audio is super clean, screen share is up too.
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
 
           {/* Floating Voice Communication Panel */}
@@ -224,12 +218,12 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
                 <SpeakerHigh weight="duotone" className="h-3.5 w-3.5 shrink-0 text-[#3DDC97]" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold leading-tight text-[#3DDC97]">
-                    Voice Connected
+                    {copy.voicePanelStatus}
                   </p>
-                  <p className="truncate text-[11px] text-[#EDEBFA]">General Voice</p>
+                  <p className="truncate text-[11px] text-[#EDEBFA]">{copy.voicePanelChannel}</p>
                 </div>
               </div>
-              <span className="font-mono text-[9px] text-[#8A85A8]">18 ms</span>
+              <span className="font-mono text-[9px] text-[#8A85A8]">{copy.voicePanelLatency}</span>
             </div>
 
             <div className="mt-2 grid grid-cols-3 gap-1">
@@ -249,7 +243,7 @@ export function KaminariClientWindow({ version }: KaminariClientWindowProps) {
           <div className="px-3 pb-3 shrink-0">
             <div className="flex items-center gap-2 rounded-lg border border-[#2E2A47] bg-[#1D1B2D] px-3 py-2 text-xs text-[#8A85A8]">
               <ImageSquare weight="regular" className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">Message #general</span>
+              <span className="flex-1 truncate">{copy.composerPlaceholder}</span>
               <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6650E6] text-white">
                 <PaperPlaneRight weight="fill" className="h-3 w-3" />
               </div>

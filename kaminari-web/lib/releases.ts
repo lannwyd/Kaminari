@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fetchGitHubReleases, getRepoConfig, type GitHubAsset, type GitHubRelease, type RepoConfig } from "./github";
+import { loadLocalInstallers } from "./installers";
 
 export interface InstallerAsset {
   name: string;
@@ -30,6 +31,7 @@ export interface ParsedRelease {
 
 export interface ReleaseSnapshot {
   status: "ok" | "empty" | "error";
+  source: "website" | "github" | "none";
   config: RepoConfig;
   fallbackVersion: string;
   latestVersion: string;
@@ -145,19 +147,51 @@ export function classifyRelease(release: GitHubRelease): ParsedRelease {
 
 export async function getReleaseSnapshot(): Promise<ReleaseSnapshot> {
   const fallbackVersion = readProjectVersion();
-  const result = await fetchGitHubReleases();
-  const config = result.config ?? getRepoConfig();
+  const config = getRepoConfig();
+  const local = loadLocalInstallers();
 
+  if (local) {
+    const version = local.version || fallbackVersion;
+    const localRelease: ParsedRelease = {
+      id: 0,
+      tagName: `v${version}`,
+      version,
+      name: `Kaminari v${version}`,
+      publishedAt: local.publishedAt,
+      prerelease: false,
+      htmlUrl: "/downloads",
+      body: "",
+      client: local.client,
+      server: local.server,
+      checksumFiles: local.checksumFiles,
+    };
+
+    return {
+      status: "ok",
+      source: "website",
+      config,
+      fallbackVersion,
+      latestVersion: version,
+      isLiveRelease: true,
+      latestRelease: localRelease,
+      releases: [localRelease],
+      errorMessage: null,
+    };
+  }
+
+  // Fallback to GitHub Releases only if no static website installers exist yet
+  const result = await fetchGitHubReleases();
   if (result.status !== "ok" || result.releases.length === 0) {
     return {
-      status: result.status,
+      status: "empty",
+      source: "none",
       config,
       fallbackVersion,
       latestVersion: fallbackVersion,
       isLiveRelease: false,
       latestRelease: null,
       releases: [],
-      errorMessage: result.errorMessage,
+      errorMessage: "Windows installers have not been staged on the website yet.",
     };
   }
 
@@ -166,6 +200,7 @@ export async function getReleaseSnapshot(): Promise<ReleaseSnapshot> {
 
   return {
     status: "ok",
+    source: "github",
     config,
     fallbackVersion,
     latestVersion: stable?.version || fallbackVersion,

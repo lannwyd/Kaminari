@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, HardDrives } from "@phosphor-icons/react/ssr";
+import { ArrowUpRight } from "@phosphor-icons/react/ssr";
 import type { AppInstallers } from "@/lib/releases";
 import { formatBytes } from "@/lib/utils";
 import { BoltLogo } from "@/components/ui/BoltLogo";
@@ -16,7 +16,6 @@ interface ApplicationCardProps {
   installers: AppInstallers;
   primaryLabel: string;
   secondaryLink: { label: string; href: string };
-  releasesUrl: string;
 }
 
 export function ApplicationCard({
@@ -30,7 +29,6 @@ export function ApplicationCard({
   installers,
   primaryLabel,
   secondaryLink,
-  releasesUrl,
 }: ApplicationCardProps) {
   const primaryAsset = installers.exe ?? installers.msi;
   const availableSizes = [installers.exe?.size, installers.msi?.size]
@@ -40,19 +38,11 @@ export function ApplicationCard({
 
   return (
     <section className="flex flex-col rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(7,3,18,0.8)]">
-      {/* App Header with standalone engraved lightning bolt */}
+      {/* App Header with standalone bolt (client) or bolt+gear (server) */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#30204F] bg-[#0B061C]">
-            <BoltLogo className="h-9 w-9" />
-            {kind === "server" && (
-              <span
-                title="Host Launcher"
-                className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-md border border-[#30204F] bg-[#1A1038] text-[#A65BFF]"
-              >
-                <HardDrives weight="duotone" className="h-3.5 w-3.5" />
-              </span>
-            )}
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#30204F] bg-[#0B061C]">
+            <BoltLogo variant={kind} className="h-10 w-10" />
           </div>
           <div>
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#A65BFF]">
@@ -88,17 +78,16 @@ export function ApplicationCard({
         <div>
           <dt className="text-[#A99CC7]">File Size</dt>
           <dd className="mt-1 font-mono text-[#F5F0FF]">
-            {availableSizes.length > 0 ? availableSizes.join(" / ") : "Available on release"}
+            {availableSizes.length > 0 ? availableSizes.join(" / ") : "Available once staged"}
           </dd>
         </div>
       </dl>
 
-      {/* Download Buttons */}
+      {/* Direct Website Download Buttons */}
       <div className="mt-6 space-y-3">
         <DownloadButton
           label={primaryLabel}
           asset={primaryAsset}
-          releasesUrl={releasesUrl}
           variant="primary"
         />
 
@@ -106,13 +95,11 @@ export function ApplicationCard({
           <DownloadButton
             label="Windows Installer (.exe)"
             asset={installers.exe}
-            releasesUrl={releasesUrl}
             formatTag=".exe"
           />
           <DownloadButton
             label="Windows Installer (.msi)"
             asset={installers.msi}
-            releasesUrl={releasesUrl}
             formatTag=".msi"
           />
         </div>
@@ -126,14 +113,7 @@ export function ApplicationCard({
           <span>{secondaryLink.label}</span>
           <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
         </Link>
-        <a
-          href={releasesUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[#A99CC7] transition-colors hover:text-[#F5F0FF]"
-        >
-          All release assets
-        </a>
+        <span className="font-mono text-[11px] text-[#A99CC7]">Direct download</span>
       </div>
     </section>
   );

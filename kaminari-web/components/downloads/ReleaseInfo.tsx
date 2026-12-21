@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { CheckCircle, FileText, Info, ShieldCheck, TerminalWindow } from "@phosphor-icons/react/ssr";
+import { CheckCircle, DownloadSimple, FileText, Info, ShieldCheck, TerminalWindow } from "@phosphor-icons/react/ssr";
 import type { ChangelogEntry } from "@/lib/changelog";
 import type { ParsedRelease } from "@/lib/releases";
 
 interface ReleaseInfoProps {
   latestRelease: ParsedRelease | null;
   latestChangelog: ChangelogEntry | null;
-  releasesUrl: string;
 }
 
 export function ReleaseInfo({
   latestRelease,
   latestChangelog,
-  releasesUrl,
 }: ReleaseInfoProps) {
   const checksumRows = [
     latestRelease?.client.exe,
@@ -120,9 +118,21 @@ export function ReleaseInfo({
 
       {/* SHA-256 Checksums */}
       <section className="rounded-2xl border border-[#30204F] bg-[#120A2B] p-6 sm:p-7">
-        <div className="flex items-center gap-2.5 text-[#F5F0FF]">
-          <ShieldCheck weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
-          <h3 className="text-base font-semibold">SHA-256 Checksums</h3>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-[#F5F0FF]">
+            <ShieldCheck weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+            <h3 className="text-base font-semibold">SHA-256 Checksums</h3>
+          </div>
+          {latestRelease?.checksumFiles[0] && (
+            <a
+              href={latestRelease.checksumFiles[0].url}
+              download={latestRelease.checksumFiles[0].name}
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#C9B7FF] hover:text-[#F5F0FF]"
+            >
+              <DownloadSimple weight="duotone" className="h-3.5 w-3.5 text-[#A65BFF]" />
+              <span>{latestRelease.checksumFiles[0].name}</span>
+            </a>
+          )}
         </div>
 
         {checksumRows.length > 0 ? (
@@ -139,37 +149,13 @@ export function ReleaseInfo({
               </div>
             ))}
           </div>
-        ) : (latestRelease?.checksumFiles.length ?? 0) > 0 ? (
-          <div className="mt-4 space-y-2">
-            {latestRelease!.checksumFiles.map((file) => (
-              <a
-                key={file.name}
-                href={file.url}
-                download={file.name}
-                className="flex items-center justify-between rounded-xl border border-[#30204F] bg-[#0B061C]/80 px-4 py-2.5 font-mono text-xs text-[#C9B7FF] hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
-              >
-                <span>{file.name}</span>
-                <span>Download checksum file</span>
-              </a>
-            ))}
-          </div>
         ) : (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#30204F]/70 bg-[#0B061C]/70 p-4 text-xs text-[#A99CC7] leading-relaxed">
             <Info weight="duotone" className="mt-0.5 h-4 w-4 shrink-0 text-[#A65BFF]" />
-            <div>
-              <p>
-                SHA-256 verification hashes are displayed automatically when GitHub Release assets
-                include a <code className="text-[#C9B7FF]">sha256</code> digest or checksum file.
-              </p>
-              <a
-                href={releasesUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block text-[#C9B7FF] hover:text-[#F5F0FF]"
-              >
-                Inspect releases on GitHub →
-              </a>
-            </div>
+            <p>
+              SHA-256 verification hashes appear automatically here once the Windows installer
+              packages are built and staged.
+            </p>
           </div>
         )}
       </section>

@@ -1,4 +1,4 @@
-import { ArrowSquareOut, DownloadSimple } from "@phosphor-icons/react/ssr";
+import { Clock, DownloadSimple } from "@phosphor-icons/react/ssr";
 import type { InstallerAsset } from "@/lib/releases";
 import { cn, formatBytes } from "@/lib/utils";
 import { WindowsIcon } from "@/components/ui/WindowsIcon";
@@ -6,7 +6,6 @@ import { WindowsIcon } from "@/components/ui/WindowsIcon";
 interface DownloadButtonProps {
   label: string;
   asset: InstallerAsset | null;
-  releasesUrl: string;
   variant?: "primary" | "option";
   formatTag?: string;
 }
@@ -14,7 +13,6 @@ interface DownloadButtonProps {
 export function DownloadButton({
   label,
   asset,
-  releasesUrl,
   variant = "option",
   formatTag,
 }: DownloadButtonProps) {
@@ -23,15 +21,13 @@ export function DownloadButton({
   if (!asset) {
     if (variant === "primary") {
       return (
-        <a
-          href={releasesUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#30204F] bg-[#1A1038] px-5 py-3.5 text-sm font-semibold text-[#F5F0FF] transition-colors hover:border-[#873CFF]/60 hover:bg-[#23154B]"
+        <div
+          aria-disabled="true"
+          className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#30204F] bg-[#1A1038]/70 px-5 py-3.5 text-sm font-semibold text-[#A99CC7] select-none"
         >
-          <ArrowSquareOut weight="regular" className="h-4 w-4 text-[#A65BFF]" />
-          <span>View Releases on GitHub</span>
-        </a>
+          <Clock weight="duotone" className="h-4 w-4 text-[#A65BFF]" />
+          <span>Installer Preparing</span>
+        </div>
       );
     }
 
@@ -39,7 +35,7 @@ export function DownloadButton({
       <div className="flex items-center justify-between rounded-xl border border-[#30204F]/70 bg-[#0B061C]/60 px-4 py-3 text-xs text-[#A99CC7]/75">
         <span className="font-medium">{label}</span>
         <span className="font-mono text-[11px]">
-          {formatTag ? `${formatTag} · pending release` : "Pending release"}
+          {formatTag ? `${formatTag} · pending upload` : "Pending upload"}
         </span>
       </div>
     );

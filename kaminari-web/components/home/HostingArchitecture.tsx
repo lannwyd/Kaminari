@@ -2,35 +2,17 @@
 
 import { motion } from "framer-motion";
 import { Check, Database, HardDrives, Monitor } from "@phosphor-icons/react/ssr";
+import { LANDING_COPY } from "@/lib/landing-copy";
 
-const NODES = [
-  {
-    icon: Monitor,
-    title: "Kaminari Desktop Client",
-    subtitle: "Desktop App",
-    detail: "Installed by every member for messaging, direct messages, and voice rooms.",
-  },
-  {
-    icon: HardDrives,
-    title: "Kaminari Server",
-    subtitle: "Host Launcher",
-    detail: "Run by whoever in your group has the fastest, most reliable connection.",
-  },
-  {
-    icon: Database,
-    title: "Shared Persistent Storage",
-    subtitle: "External Database & Media",
-    detail: "A single shared store keeps accounts, servers, and chat history synced across hosts.",
-  },
-];
-
-const POINTS = [
-  "Best connection hosts.",
-  "One shared persistent store.",
-  "No permanently rented application server.",
-];
+const NODE_ICONS = {
+  client: Monitor,
+  server: HardDrives,
+  storage: Database,
+} as const;
 
 export function HostingArchitecture() {
+  const copy = LANDING_COPY.architecture;
+
   return (
     <section
       id="how-it-works"
@@ -74,10 +56,10 @@ export function HostingArchitecture() {
           >
             <div className="rounded-2xl border border-[#30204F] bg-[#0B061C]/90 p-6 sm:p-8">
               <div className="flex flex-col items-stretch">
-                {NODES.map((node, index) => {
-                  const Icon = node.icon;
+                {copy.nodes.map((node, index) => {
+                  const Icon = NODE_ICONS[node.id];
                   return (
-                    <div key={node.title} className="flex flex-col items-stretch">
+                    <div key={node.id} className="flex flex-col items-stretch">
                       <div className="flex items-start gap-4 rounded-xl border border-[#30204F] bg-[#1A1038]/80 px-5 py-4 transition-colors hover:border-[#873CFF]/50">
                         <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#30204F] bg-[#120A2B] text-[#A65BFF]">
                           <Icon weight="duotone" className="h-5 w-5" />
@@ -97,7 +79,7 @@ export function HostingArchitecture() {
                         </div>
                       </div>
 
-                      {index < NODES.length - 1 && (
+                      {index < copy.nodes.length - 1 && (
                         <div className="flex flex-col items-center py-1" aria-hidden="true">
                           <div className="h-4 w-px bg-[#873CFF]/70" />
                           <div className="flex h-4 w-4 items-center justify-center rounded-full border border-[#873CFF]/50 bg-[#120A2B] text-[10px] text-[#C9B7FF]">
@@ -112,8 +94,7 @@ export function HostingArchitecture() {
               </div>
 
               <p className="mt-5 border-t border-[#30204F]/70 pt-4 text-xs text-[#A99CC7] leading-relaxed">
-                Your group connects its own external storage — Kaminari never locks your history
-                to a single host machine.
+                {copy.diagramFootnote}
               </p>
             </div>
           </motion.div>
@@ -127,21 +108,20 @@ export function HostingArchitecture() {
             className="lg:col-span-6"
           >
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#A65BFF]">
-              FLEXIBLE HOSTING
+              {copy.eyebrow}
             </span>
 
             <h2 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-[#F5F0FF] leading-tight">
-              Take turns hosting with{" "}
-              <span className="text-[#A65BFF]">your friends.</span>
+              {copy.headingLead}{" "}
+              <span className="text-[#A65BFF]">{copy.headingHighlight}</span>
             </h2>
 
             <p className="mt-5 text-base leading-relaxed text-[#A99CC7]">
-              Whoever has the fastest network and hardware can host the server from their own PC,
-              while everyone keeps the same accounts, servers, channels, and chat history.
+              {copy.description}
             </p>
 
             <ul className="mt-7 space-y-3.5">
-              {POINTS.map((point) => (
+              {copy.points.map((point) => (
                 <li key={point} className="flex items-center gap-3 text-sm sm:text-base text-[#F5F0FF]">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#873CFF]/45 bg-[#1A1038] text-[#A65BFF]">
                     <Check weight="bold" className="h-3.5 w-3.5" />

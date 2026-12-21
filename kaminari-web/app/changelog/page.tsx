@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/ssr";
+import { DownloadSimple } from "@phosphor-icons/react/ssr";
 import { mergeChangelogWithReleases } from "@/lib/changelog";
 import { getReleaseSnapshot } from "@/lib/releases";
 import { cn, formatReleaseDate } from "@/lib/utils";
@@ -25,28 +25,16 @@ export default async function ChangelogPage() {
       />
 
       <div className="relative mx-auto max-w-4xl px-5 pt-28 pb-20 sm:px-8 sm:pt-32 sm:pb-24">
-        <div className="border-b border-[#30204F] pb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#A65BFF]">
-              RELEASE HISTORY
-            </span>
-            <h1 className="mt-3 text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F5F0FF]">
-              Changelog
-            </h1>
-            <p className="mt-4 max-w-xl text-base text-[#A99CC7]">
-              Release notes synced from the project changelog and live GitHub Releases.
-            </p>
-          </div>
-
-          <a
-            href={snapshot.config.releasesUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#30204F] bg-[#120A2B] px-4 py-2.5 text-xs font-semibold text-[#C9B7FF] transition-colors hover:border-[#873CFF]/60 hover:text-[#F5F0FF]"
-          >
-            <span>GitHub Releases</span>
-            <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
-          </a>
+        <div className="border-b border-[#30204F] pb-10">
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#A65BFF]">
+            RELEASE HISTORY
+          </span>
+          <h1 className="mt-3 text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F5F0FF]">
+            Changelog
+          </h1>
+          <p className="mt-4 max-w-xl text-base text-[#A99CC7]">
+            Release notes for Kaminari Desktop Client and Kaminari Server.
+          </p>
         </div>
 
         <div className="mt-10 space-y-8">
@@ -80,10 +68,10 @@ export default async function ChangelogPage() {
                     )}
                   </div>
 
-                  {/* Only show download links on the latest release; older releases never show download buttons */}
+                  {/* Direct download links on latest release only; older releases stay read-only */}
                   {isLatest && (
                     <div className="flex flex-wrap items-center gap-2.5">
-                      {rel ? (
+                      {rel && (rel.client.exe || rel.server.exe) ? (
                         <>
                           {rel.client.exe && (
                             <a
@@ -105,15 +93,6 @@ export default async function ChangelogPage() {
                               <span>Server (.exe)</span>
                             </a>
                           )}
-                          <a
-                            href={rel.htmlUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#30204F] bg-[#0B061C] px-3 py-1.5 text-xs text-[#C9B7FF] hover:border-[#873CFF]/60"
-                          >
-                            <span>Release page</span>
-                            <ArrowUpRight weight="regular" className="h-3.5 w-3.5" />
-                          </a>
                         </>
                       ) : (
                         <Link

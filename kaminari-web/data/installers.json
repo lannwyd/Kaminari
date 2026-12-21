@@ -1,0 +1,34 @@
+{
+  "version": "0.2.0",
+  "publishedAt": "2026-12-21",
+  "client": {
+    "exe": {
+      "name": "Kaminari_0.2.0_x64-setup.exe",
+      "size": 2196649,
+      "sha256": "209bdab83584b9f9efce35f820cf4dc1cd6c8f79533f9d0777bf5836826759ad"
+    },
+    "msi": {
+      "name": "Kaminari_0.2.0_x64_en-US.msi",
+      "size": 2936832,
+      "sha256": "3e29bb230bb5484ba1060ed01cea33dc8463e978ff1df11f7a9ab2f773d09402"
+    }
+  },
+  "server": {
+    "exe": {
+      "name": "Kaminari Server_0.2.0_x64-setup.exe",
+      "size": 4946885,
+      "sha256": "a063eceaa1dad5d0f4def15446218002d4d60fe6c8bb1c779ca8736091e602ac"
+    },
+    "msi": {
+      "name": "Kaminari Server_0.2.0_x64_en-US.msi",
+      "size": 10878453,
+      "sha256": "6e6cdfaab96ffb663b719c3907b5c7fe3a856b2c06f67fb6916815b27129acc2"
+    }
+  },
+  "checksumFiles": [
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 394
+    }
+  ]
+}

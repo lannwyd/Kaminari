@@ -127,6 +127,17 @@ export function syncVersions(nextVersion, repoRoot = REPO_ROOT) {
         }
     }
 
+    const rootChangelog = path.join(repoRoot, "CHANGELOG.md");
+    const webChangelog = path.join(repoRoot, "kaminari-web", "data", "CHANGELOG.md");
+    if (fs.existsSync(rootChangelog) && fs.existsSync(path.dirname(webChangelog))) {
+        const changelogRaw = fs.readFileSync(rootChangelog, "utf8");
+        const currentWeb = fs.existsSync(webChangelog) ? fs.readFileSync(webChangelog, "utf8") : null;
+        if (currentWeb !== changelogRaw) {
+            fs.writeFileSync(webChangelog, changelogRaw, "utf8");
+            updated.push("kaminari-web/data/CHANGELOG.md");
+        }
+    }
+
     return { version, updated };
 }
 

@@ -1,24 +1,34 @@
 import { cn } from "@/lib/utils";
 
 interface BoltLogoProps {
+  variant?: "client" | "server";
   className?: string;
   decorative?: boolean;
   alt?: string;
 }
 
 /**
- * Renders the original standalone engraved black-and-white Kaminari lightning bolt.
- * Never uses the gear variant and preserves original engraved monochrome artwork.
+ * Renders the original engraved monochrome Kaminari logo artwork.
+ * Uses the standalone bolt for Kaminari and the bolt-with-gear icon for Kaminari Server.
  */
 export function BoltLogo({
+  variant = "client",
   className,
   decorative = false,
-  alt = "Kaminari engraved lightning bolt logo",
+  alt,
 }: BoltLogoProps) {
+  const src =
+    variant === "server" ? "/logos/kaminari-server-bolt.png" : "/logos/kaminari-bolt.png";
+  const resolvedAlt =
+    alt ??
+    (variant === "server"
+      ? "Kaminari Server engraved lightning bolt and gear logo"
+      : "Kaminari engraved lightning bolt logo");
+
   return (
     <img
-      src="/logos/kaminari-bolt.png"
-      alt={decorative ? "" : alt}
+      src={src}
+      alt={decorative ? "" : resolvedAlt}
       aria-hidden={decorative ? true : undefined}
       draggable={false}
       className={cn(
