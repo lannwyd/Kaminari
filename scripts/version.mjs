@@ -19,6 +19,8 @@ export const VERSION_TARGETS = [
     { path: "kaminari-host/src-tauri/Cargo.toml", kind: "cargo-toml" },
     { path: "kaminari-server/package.json", kind: "json-pkg" },
     { path: "kaminari-server/package-lock.json", kind: "json-lock" },
+    { path: "kaminari-web/package.json", kind: "json-pkg" },
+    { path: "kaminari-web/package-lock.json", kind: "json-lock" },
 ];
 
 export function parseSemver(raw) {
